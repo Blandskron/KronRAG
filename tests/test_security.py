@@ -386,3 +386,29 @@ def test_metrics_need_a_token(client, monkeypatch):
     assert client.get("/metrics").status_code == 401
     shown = client.get("/metrics", headers={"Authorization": "Bearer abc"})
     assert "kronrag_http_seconds" in shown.text
+
+
+def test_database_errors_do_not_log_content(database):
+    """PostgreSQL y SQLAlchemy citan en el error los valores de la sentencia."""
+    import logging
+    import sys
+
+    from sqlalchemy import text
+
+    from kronrag.core.db import transaction
+    from kronrag.core.logs import JsonFormatter
+
+    # Fuera del «try»: el registro sí lleva las líneas de código por las que pasa.
+    content = {"v": "RUT 76.543.210-K"}
+    try:
+        with transaction() as session:
+            session.execute(text("SELECT CAST(:v AS uuid)"), content)
+    except Exception as error:
+        try:
+            raise RuntimeError("falló") from error
+        except RuntimeError:
+            record = logging.LogRecord("x", logging.ERROR, "", 0, "Falló", None, sys.exc_info())
+    line = JsonFormatter().format(record)
+    assert "76.543" not in line
+    assert "SQLSTATE 22P02" in line
+    assert "RuntimeError: falló" in line

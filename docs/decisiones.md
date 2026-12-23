@@ -9,7 +9,7 @@
 | P-01 | Confirmar Apache-2.0 ([ADR-16](#adr-16)) | Aceptar contribuciones |
 | P-02 | Logotipo y color de KronRAG, y registrar la marca en KronDesignSystem | Consola. Mientras, la marca `blandskron` y un nombre en texto |
 | P-03 | Proteger `main` y `develop`, y activar los avisos privados de seguridad en GitHub | Aceptar contribuciones |
-| P-04 | Autorizada la imagen en Docker Hub. Falta el secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio ([ADR-20](#adr-20)) | Publicar la 0.1 |
+| P-04 | **Resuelta:** imagen publicada en Docker Hub desde la 0.1.0 ([ADR-20](#adr-20)) | — |
 | P-05 | Activar GitHub Pages | Página del proyecto |
 
 ## ADR-01
@@ -67,6 +67,7 @@
 
 - **Porque** `ts_rank` no es BM25, y las extensiones que sí lo son exigen AGPL o precargar una biblioteca, algo que un PostgreSQL gestionado puede no permitir.
 - **Ventaja:** las estadísticas se calculan solo sobre lo que esa consulta puede ver. La frecuencia de un término no revela documentos ajenos.
+- **Códigos:** PostgreSQL parte «CT-2024-00123» en trozos que nadie escribe. Se indexa también el código sin separadores y sus cifras, al guardar y al consultar. En [14 búsquedas](../tests/regression/codigos.json) de RUT, contratos, SKU y facturas, recall@10 pasó de 0,86 a 1.
 - **Coste:** crece con los fragmentos que contienen los términos. Con palabras que están en casi todos, 5000 fragmentos ya rozan los 200 ms de p95: [mediciones](operacion.md#rendimiento-medido).
 - **Revisar si** supera 200 ms de p95 en una base real: `pg_textsearch` sería un adaptador opcional.
 
@@ -179,3 +180,13 @@
 - Se suben las imágenes que pasaron la CI, sin construir otras, para `amd64` y `arm64`, y se firma su procedencia.
 - `compose.yaml` fija la versión, y una prueba comprueba que es la de `pyproject.toml`.
 - **Porque** construir de nuevo publicaría algo que nadie ha probado.
+
+## ADR-21
+
+**Las respuestas las juzga otro modelo, frase a frase, y cada ejecución comprueba al juez.**
+
+- El juez dice qué pasajes respaldan cada frase; el código divide las frases, compara con lo citado y calcula. No se le pide una nota global ni se le enseñan las citas: las daría por buenas.
+- **Sesgos conocidos** de un modelo que juzga: aprueba lo que escribiría él, prefiere respuestas largas y se deja influir por el orden y por el texto que juzga. Por eso se avisa si juez y modelo son el mismo, no se comparan notas de jueces distintos y, en hasta 10 preguntas, se le dan una frase copiada de sus pasajes y otra de documentos ajenos.
+- **Límite:** esos controles son fáciles. Un juez que los falla no sirve; uno que los pasa puede fallar con matices. No sustituyen revisar a mano una muestra.
+- Un veredicto ilegible se repite una vez y, si sigue mal, esa pregunta no puntúa. Un fallo de red repite el trabajo desde lo ya medido.
+- **Descartado:** RAGAS y similares. Traen sus dependencias, sus instrucciones en inglés y sus propias llamadas de red.

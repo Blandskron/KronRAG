@@ -249,7 +249,10 @@ def search(actor: Actor, query: Query) -> Outcome:
         for chunk_id, score in fused
         if chunk_id in rows
     ]
-    elapsed = int((time.perf_counter() - started) * 1000)
+    seconds = time.perf_counter() - started
+    metrics.SEARCH.labels("total").observe(seconds)
+    metrics.RESULTS.observe(len(passages))
+    elapsed = int(seconds * 1000)
     used = [base.used for base in bases]
     return Outcome(passages, config.mode, warnings, elapsed, used, usage)
 

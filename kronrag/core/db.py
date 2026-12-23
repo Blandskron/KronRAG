@@ -29,6 +29,8 @@ def engine() -> Engine:
         pool_size=10,
         max_overflow=20,
         pool_pre_ping=True,
+        # Un error llevaría a los registros el texto de documentos y consultas.
+        hide_parameters=True,
         # Sin sentencias preparadas: el planificador ve los valores y puede usar los índices
         # parciales, y funciona detrás de PgBouncer.
         connect_args={"prepare_threshold": None, "connect_timeout": 10},

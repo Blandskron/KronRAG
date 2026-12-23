@@ -2,6 +2,19 @@
 
 Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/). Hasta la 1.0, una versión menor puede traer cambios incompatibles, que se anotan aquí.
 
+## Sin publicar
+
+### Añadido
+
+- **Medir respuestas:** fidelidad, citas exactas, relevancia, cobertura y si calla cuando debe, con un modelo juez que cada ejecución pone a prueba. Las preguntas admiten `facts` y `answerable`.
+- Los códigos (RUT, contratos, SKU, facturas) se encuentran aunque se escriban sin puntos, guiones o barras, o solo por su número. Lo ya indexado sigue igual hasta **reindexar**.
+- Cada pasaje de `/context` y `/answers` lleva su `score`.
+- Métricas `kronrag_retrieval_seconds{stage="total"}` y `kronrag_retrieval_results`.
+
+### Seguridad
+
+- Un error de la base de datos ya no escribe en los registros valores de la sentencia, que podían ser texto de documentos o consultas.
+
 ## 0.1.0
 
 Primera versión, con imagen en [Docker Hub](https://hub.docker.com/r/blandskron/kronrag).

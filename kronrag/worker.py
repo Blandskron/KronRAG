@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from kronrag.core import metrics
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
-from kronrag.core.errors import ProviderError
+from kronrag.core.errors import KronRAGError, ProviderError
 from kronrag.evaluation import runs
 from kronrag.extraction.model import ExtractionError
 from kronrag.ingestion import jobs, pipeline
@@ -38,6 +38,9 @@ def _describe(error: Exception) -> tuple[str, str, bool]:
         return error.code, error.detail, False
     if isinstance(error, ProviderError):
         return error.code, error.detail, error.retryable
+    if isinstance(error, KronRAGError):
+        # Falta algo que alguien quitó, como el modelo: repetir no lo devuelve.
+        return error.code, error.detail, False
     return "internal", f"Error interno ({type(error).__name__}). Está en los registros.", True
 
 

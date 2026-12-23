@@ -1,5 +1,6 @@
 """La consola en Chrome, contra ``kronrag serve`` en su propio proceso y con sus workers."""
 
+import json
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -9,6 +10,8 @@ import httpx
 import pytest
 import samples
 from conftest import PASSWORD
+from test_judge import _is_judge as is_judge
+from test_judge import _verdict as verdict
 
 pytestmark = pytest.mark.browser
 SHOTS = os.environ.get("KRONRAG_TEST_SCREENS")
@@ -133,6 +136,24 @@ def test_a_new_owner_reaches_a_cited_answer(server, browser, provider):
     audit(page, "comparison")
 
     page.go_back()
+    page.go_back()
+    cite = provider.reply
+
+    def answer_and_judge(messages):
+        if is_judge(messages):
+            return json.dumps(verdict(messages))
+        return f"{cite(messages)}\nAdemás, el envío es gratis."
+
+    provider.reply = answer_and_judge
+    page.get_by_label("Respuestas", exact=True).select_option(index=1)
+    page.get_by_label("Etiqueta").fill("Con juez")
+    page.get_by_role("button", name="Medir").click()
+    page.get_by_role("link", name="Con juez").click()
+    expect(page.get_by_text("tiende a aprobarse")).to_be_visible(timeout=30_000)
+    expect(page.get_by_text("Respondió falso y juzgó falso.")).to_be_visible()
+    expect(page.get_by_text("sin respaldo").first).to_be_visible()
+    audit(page, "run-answers")
+    provider.reply = cite
     page.go_back()
     page.get_by_role("link", name="Léxica, índice 1").click()
     page.get_by_role("button", name="Publicar", exact=True).click()

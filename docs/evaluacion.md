@@ -1,4 +1,4 @@
-# Medir la recuperación
+# Medir la recuperación y las respuestas
 
 Antes de cambiar el chunking, el modelo o el modo, mide. Bastan entre 30 y 50 preguntas reales.
 
@@ -49,8 +49,31 @@ uv run kronrag evaluate preguntas.jsonl --knowledge-base <id> -k 5 --baseline re
 
 La segunda termina con error si recall o nDCG bajan más de 0,02 en algún modo (`--max-drop`). También hay mínimos fijos: `--min-recall` y `--min-ndcg`.
 
-El propio KronRAG hace esto en cada cambio con [40 preguntas en español](../tests/regression/preguntas.jsonl): la búsqueda por palabras obtiene recall@5 de 0,96 y nDCG@5 de 0,91. Son 15 documentos cortos e inventados: vigila que nada se rompa, no predice tu resultado.
+El propio KronRAG hace esto en cada cambio con [40 preguntas en español](../tests/regression/preguntas.jsonl): la búsqueda por palabras obtiene recall@5 de 0,96 y nDCG@5 de 0,91. Con [14 búsquedas de códigos casi iguales](../tests/regression/codigos.json) y un documento que intenta salir siempre, recall@10 y nDCG@10 son 1. Son 15 documentos cortos e inventados: vigila que nada se rompa, no predice tu resultado.
 
-## Qué no mide todavía
+## 4. Mide las respuestas
 
-La fidelidad y la relevancia de las respuestas: es la tarea T2-04 del [roadmap](../ROADMAP.md). **KronRAG no se ha medido aún con un modelo real ni con un conjunto público.**
+Al medir, elige un **juez**: otra conexión de respuestas. KronRAG contesta cada pregunta con el modelo de la base, y el juez comprueba cada frase contra los pasajes. Son **dos llamadas o más por pregunta**, y el juez recibe los pasajes: si es externo, salen de tu infraestructura.
+
+Añade a tus preguntas lo que la respuesta tiene que decir, y alguna que la base no pueda contestar:
+
+```json
+{"query": "¿Cuántos días tengo para devolver algo?", "relevant": ["politica-devoluciones"], "facts": ["30 días naturales"]}
+{"query": "¿Tenéis tienda en Marte?", "answerable": false}
+```
+
+| Métrica | Pregunta que responde |
+|---|---|
+| Fidelidad | ¿Qué parte de lo que afirma está en los pasajes? |
+| Citas exactas | ¿Qué parte cita solo pasajes que lo dicen? Una frase sin cita no cuenta |
+| Relevancia | ¿Contesta la pregunta? 1, 0,5 o 0 |
+| Cobertura | ¿Cuántos de los `facts` dice? |
+| Acierta al callar | ¿Responde cuando puede y calla cuando no? No depende del juez |
+
+**El juez también se equivoca.** Tiende a aprobar lo que escribiría él: usa un modelo distinto del que responde. Cada ejecución lo prueba con frases ciertas y falsas conocidas y enseña cuántas acierta; por debajo del 90 %, no te fíes de sus notas. Son pruebas fáciles: revisa además una muestra a mano. El porqué, en [ADR-21](decisiones.md#adr-21).
+
+Las respuestas quedan guardadas con la ejecución hasta que la borres.
+
+## Qué no se ha medido
+
+**KronRAG no se ha medido aún con un modelo real, tampoco el juez, ni con un conjunto público.** Las pruebas usan uno simulado: comprueban el cálculo, no la calidad.

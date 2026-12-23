@@ -253,7 +253,8 @@ async function tryPage(id) {
 // --- Evaluar -----------------------------------------------------------------------------
 
 const METRICS = [["recall", "Recall"], ["precision", "Precision"], ["mrr", "MRR"], ["ndcg", "nDCG"]];
-const score = (value) => (value === undefined ? "—" : value.toLocaleString("es", { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+const ANSWERS = [["fidelity", "Fidelidad"], ["citations", "Citas exactas"], ["relevance", "Relevancia"], ["coverage", "Cobertura"], ["abstention", "Acierta al callar"]];
+const score = (value) => (value === undefined || value === null ? "—" : value.toLocaleString("es", { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
 const signed = (value) => (value > 0 ? "+" : "") + score(value);
 const modeName = (run) => Object.fromEntries(MODES)[run.retrieval.mode];
 const runName = (run) => run.label || `${modeName(run)}, índice ${run.index.number}`;
@@ -271,7 +272,9 @@ async function readCases(file) {
 }
 
 async function evaluatePage(id) {
-  const [base, sets, runs] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/evaluation-sets`), get(`/knowledge-bases/${id}/evaluation-runs?limit=100`)]);
+  const [base, sets, runs, connections] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/evaluation-sets`), get(`/knowledge-bases/${id}/evaluation-runs?limit=100`), get("/connections")]);
+  const judges = base.chat_id ? connections.items.filter((m) => m.kind === "chat") : [];
+  const answered = runs.items.some((r) => r.answers);
   if (runs.items.some((r) => ["queued", "running"].includes(r.status))) again(2000);
   const modes = base.embedding_id ? MODES : [["lexical", "Léxica"]];
   const example = '{"query": "¿Cuántos días tengo para devolver algo?", "relevant": ["politica-devoluciones"]}';
@@ -280,17 +283,18 @@ async function evaluatePage(id) {
       h("div", { class: "k-grid" },
         field("Conjunto", "set", { options: sets.items.map((s) => [s.id, `${s.name} · v${s.version} · ${number(s.size)} preguntas`]) }),
         field("Resultados que cuentan (k)", "k", { type: "number", min: 1, max: 50, value: 5, required: true }),
-        field("Etiqueta", "label", { maxlength: 120, placeholder: "Fragmentos de 600", hint: "Opcional. Para reconocerla después." })),
+        field("Etiqueta", "label", { maxlength: 120, placeholder: "Fragmentos de 600", hint: "Opcional. Para reconocerla después." }),
+        judges.length > 0 && field("Respuestas", "judge", { options: [["", "No medirlas"], ...judges.map((m) => [m.id, `Juez: ${m.name} · ${m.model}${m.boundary === "external" ? " · externo" : ""}`])], hint: "Responde a cada pregunta y otro modelo la juzga: dos llamadas o más por pregunta. Mejor un juez distinto del que responde." })),
       h("fieldset", { class: "app-tight" }, h("legend", {}, "Búsqueda"), modes.map(([value, text]) => check(text, "modes", value === (base.embedding_id ? base.retrieval.mode : "lexical"), value))),
     ], "Medir", async (data) => {
       if (!data.getAll("modes").length) throw new Error("Elige al menos una búsqueda.");
-      for (const mode of data.getAll("modes")) await post(`/evaluation-sets/${data.get("set")}/runs`, { k: Number(data.get("k")), label: data.get("label"), retrieval: { mode } });
+      for (const mode of data.getAll("modes")) await post(`/evaluation-sets/${data.get("set")}/runs`, { k: Number(data.get("k")), label: data.get("label"), retrieval: { mode }, judge_id: data.get("judge") || null });
       say("Midiendo."); route();
     })),
     sets.total > 0 && h("section", { class: "app-stack" }, h("h2", {}, "Ejecuciones"),
-      table("Ejecuciones", ["Ejecución", "Conjunto", "Búsqueda", "Índice", "Estado", "Recall", "nDCG", "p95"], runs.items.map((r) => [
+      table("Ejecuciones", ["Ejecución", "Conjunto", "Búsqueda", "Índice", "Estado", "Recall", "nDCG", ...(answered ? ["Fidelidad"] : []), "p95"], runs.items.map((r) => [
         link(`/runs/${r.id}`, runName(r)), `${r.set_name} · v${r.version} · k=${r.k}`, modeName(r), r.index.number, r.status === "running" ? `${number(r.done)} de ${number(r.total)}` : state(r.status),
-        score(r.metrics.recall), score(r.metrics.ndcg), r.metrics.p95_milliseconds === undefined ? "—" : `${number(r.metrics.p95_milliseconds)} ms`,
+        score(r.metrics.recall), score(r.metrics.ndcg), ...(answered ? [score(r.metrics.fidelity)] : []), r.metrics.p95_milliseconds === undefined ? "—" : `${number(r.metrics.p95_milliseconds)} ms`,
       ]), "Todavía no hay ninguna.")),
     card("Preguntas", h("p", {}, "Preguntas reales con los documentos que las responden. Con 30 o más ya se puede decidir algo."),
       sets.total > 0 && table("Conjuntos", ["Nombre", "Versión", "Preguntas", "Acciones"], sets.items.map((s) => [
@@ -300,7 +304,7 @@ async function evaluatePage(id) {
         h("div", { class: "k-grid" }, field("Nombre", "name", { required: true, maxlength: 120, hint: "Si ya existe, se publica otra versión." }),
           field("Archivo", "cases", { type: "file", required: true, accept: ".jsonl,.ndjson,.json,.txt", hint: "Una pregunta por línea, en JSON." })),
         h("pre", { class: "app-code", tabindex: "0", "aria-label": "Ejemplo de línea" }, example),
-        h("p", { class: "app-muted" }, "En «relevant» van los identificadores propios de los documentos, o los de KronRAG. Las preguntas se guardan: no incluyas datos personales."),
+        h("p", { class: "app-muted" }, "En «relevant» van los identificadores propios de los documentos, o los de KronRAG. Para medir respuestas, añade «facts» con lo que tienen que decir, y «answerable»: false si la base no la responde. Las preguntas se guardan: no incluyas datos personales."),
       ], "Importar", async (data) => {
         const name = data.get("name").trim(), cases = await readCases(data.get("cases"));
         const existing = sets.items.find((s) => s.name === name);
@@ -311,13 +315,30 @@ async function evaluatePage(id) {
 
 const documentsCell = (names, relevant) => (names.length ? names.map((n) => h("div", {}, relevant.includes(n) ? h("strong", {}, `${n} ✓`) : n)) : "Ninguno");
 
+/** Lo que el juez no dio por bueno, frase a frase. */
+function answersSection(run) {
+  const { model, judge, same_model: same, controls, unjudged } = run.answers;
+  const percent = (value) => value.toLocaleString("es", { style: "percent", maximumFractionDigits: 0 });
+  const doubtful = run.results.filter((r) => r.abstention === 0 || r.judged === false || [r.fidelity, r.citations, r.relevance, r.coverage].some((v) => v !== null && v < 1));
+  const fault = (s) => (!s.claim ? null : !s.supported.length ? "sin respaldo" : !s.cited.length ? "sin cita" : s.cited.some((n) => !s.supported.includes(n)) ? "cita otro pasaje" : null);
+  const text = (r) => (r.status === "no_evidence" ? "No respondió" : r.sentences.length ? r.sentences.map((s) => h("div", {}, s.text, fault(s) && [" ", h("span", { class: "k-badge", "data-status": s.supported.length ? "warning" : "error" }, fault(s))])) : r.answer);
+  const why = (r) => [r.abstention === 0 && (r.status === "no_evidence" ? "Tenía respuesta" : "Debía callar"), r.judged === false && "Sin veredicto", r.relevance !== null && r.relevance < 1 && "No contesta del todo", r.coverage !== null && r.coverage < 1 && "Faltan hechos"].filter(Boolean).map((reason) => h("div", {}, reason));
+  return h("section", { class: "app-stack" }, h("h2", {}, "Respuestas"),
+    h("div", { class: "k-grid" }, ANSWERS.map(([name, label]) => h("div", { class: "k-card app-tight" }, h("span", { class: "app-muted" }, label), h("span", { class: "app-stat" }, score(run.metrics[name]))))),
+    h("p", {}, `Respondió ${model} y juzgó ${judge}. `, controls?.questions ? `En ${number(controls.questions)} pruebas de resultado conocido, el juez aceptó el ${percent(controls.accepts_true)} de las frases ciertas y rechazó el ${percent(controls.rejects_false)} de las falsas.` : "No hubo pasajes suficientes para comprobar al juez."),
+    same && h("p", { class: "k-alert", "data-status": "warning" }, "El juez es el mismo modelo que responde: tiende a aprobarse."),
+    controls?.questions > 0 && Math.min(controls.accepts_true, controls.rejects_false) < 0.9 && h("p", { class: "k-alert", "data-status": "error" }, "El juez falla demasiado en las pruebas: no te fíes de estas notas."),
+    unjudged > 0 && h("p", { class: "k-alert", "data-status": "warning" }, `${number(unjudged)} respuestas sin veredicto: no cuentan en la media.`),
+    table("Respuestas que revisar", ["Pregunta", "Respuesta", "Motivo"], doubtful.map((r) => [r.query, text(r), why(r)]), "Nada que revisar."));
+}
+
 async function runPage(id) {
   const run = await get(`/evaluation-runs/${id}`);
   const busy = ["queued", "running"].includes(run.status);
   if (busy) again(2000);
   const { items } = await get(`/knowledge-bases/${run.knowledge_base_id}/evaluation-runs?limit=200`);
   const others = items.filter((r) => r.id !== run.id && r.status === "succeeded" && r.set_id === run.set_id && r.version === run.version && r.k === run.k);
-  const missed = run.results.filter((r) => r.recall < 1);
+  const missed = run.results.filter((r) => r.recall !== null && r.recall < 1);
   const stat = (label, value) => h("div", { class: "k-card app-tight" }, h("span", { class: "app-muted" }, label), h("span", { class: "app-stat" }, value));
   return h("div", { class: "app-stack" }, heading(runName(run), button("Eliminar", confirmed("¿Eliminar esta ejecución?", "Se pierden sus resultados.", "Eliminar ejecución", async () => { await request("DELETE", `/evaluation-runs/${id}`); go(`/bases/${run.knowledge_base_id}/evaluate`); }), { "data-variant": "danger" })),
     h("p", {}, link(`/bases/${run.knowledge_base_id}/evaluate`, "← Evaluaciones de la base")),
@@ -325,6 +346,7 @@ async function runPage(id) {
     run.error && h("p", { class: "k-alert", "data-status": "error" }, run.error),
     run.unknown.length > 0 && h("p", { class: "k-alert", "data-status": "warning" }, `No están en la base y bajan la nota: ${run.unknown.slice(0, 10).join(", ")}${run.unknown.length > 10 ? "…" : ""}`),
     run.status === "succeeded" && h("div", { class: "k-grid" }, METRICS.map(([name, text]) => stat(`${text}@${run.k}`, score(run.metrics[name])))),
+    run.status === "succeeded" && run.answers && answersSection(run),
     others.length > 0 && run.status === "succeeded" && card("Comparar", form([field("Con la referencia", "baseline", { options: others.map((r) => [r.id, measured(r)]) })], "Comparar", async (data) => go(`/runs/${id}/vs/${data.get("baseline")}`), { variant: "secondary" })),
     run.status === "succeeded" && !run.retrieval_version && card("Publicar esta búsqueda", h("p", {}, "La base usará esta configuración desde la siguiente consulta. El número de resultados no cambia, y puedes volver a la anterior en Configuración."),
       h("div", {}, button("Publicar", async () => {
@@ -335,6 +357,7 @@ async function runPage(id) {
     card("Con qué se midió", h("dl", { class: "app-facts" }, [
       ["Conjunto", `${run.set_name}, versión ${run.version}, ${number(run.total)} preguntas`], ["Búsqueda", `${modeName(run)}. ${run.retrieval_version ? `Configuración publicada, v${run.retrieval_version}` : "Sin publicar"}`], ["Índice", `N.º ${run.index.number}: ${run.index.chunking.strategy}, ${run.index.chunking.size}/${run.index.chunking.overlap}`],
       ["Modelo", run.index.model ?? "Ninguno"], ["Latencia", run.metrics.p50_milliseconds === undefined ? "—" : `mediana ${number(run.metrics.p50_milliseconds)} ms, p95 ${number(run.metrics.p95_milliseconds)} ms`], ["Tokens de embeddings", number(run.usage.embedding_tokens)],
+      ...(run.answers ? [["Tokens de respuestas", number((run.usage.input_tokens ?? 0) + (run.usage.output_tokens ?? 0))], ["Tokens del juez", number((run.usage.judge_input_tokens ?? 0) + (run.usage.judge_output_tokens ?? 0))]] : []),
     ].map(([name, value]) => [h("dt", {}, name), h("dd", {}, value)]))),
     run.status === "succeeded" && h("section", { class: "app-stack" }, h("h2", {}, `Preguntas a las que les falta algún documento (${number(missed.length)})`),
       table("Preguntas incompletas", ["Pregunta", "Esperado", "Encontrado"], missed.map((r) => [r.query, documentsCell(r.relevant, []), documentsCell(r.found, r.relevant)]), "Ninguna.")));
@@ -342,15 +365,16 @@ async function runPage(id) {
 
 async function comparisonPage(id, baseline) {
   const c = await get(`/evaluation-runs/${id}/comparison?baseline=${baseline}`);
-  const verdict = (d) => (!c.enough ? "Faltan preguntas" : d.low > 0 ? h("span", { class: "k-badge", "data-status": "success" }, "Mejora") : d.high < 0 ? h("span", { class: "k-badge", "data-status": "error" }, "Empeora") : "Sin diferencia clara");
+  const verdict = (d) => (!c.enough || d.questions < 30 ? "Faltan preguntas" : d.low > 0 ? h("span", { class: "k-badge", "data-status": "success" }, "Mejora") : d.high < 0 ? h("span", { class: "k-badge", "data-status": "error" }, "Empeora") : "Sin diferencia clara");
   const cases = (title, items) => h("section", { class: "app-stack" }, h("h2", {}, `${title} (${number(items.length)})`),
     table(title, ["Pregunta", "Referencia", "Candidata", "nDCG"], items.map((i) => [i.query, documentsCell(i.baseline, i.relevant), documentsCell(i.candidate, i.relevant), signed(i.change)]), "Ninguna."));
   const latency = (run) => `${number(run.metrics.p95_milliseconds)} ms`;
   return h("div", { class: "app-stack" }, heading("Comparación"), h("p", {}, link(`/runs/${id}`, "← Volver a la ejecución")),
     h("dl", { class: "app-facts" }, h("dt", {}, "Referencia"), h("dd", {}, link(`/runs/${c.baseline.id}`, measured(c.baseline))), h("dt", {}, "Candidata"), h("dd", {}, link(`/runs/${c.candidate.id}`, measured(c.candidate)))),
     !c.enough && h("p", { class: "k-alert", "data-status": "warning" }, `Con ${number(c.candidate.total)} preguntas la diferencia puede ser casualidad. Usa 30 o más.`),
+    c.warnings.map((text) => h("p", { class: "k-alert", "data-status": "warning" }, text)),
     table("Métricas", ["Métrica", "Referencia", "Candidata", "Diferencia", "Intervalo del 95 %", "Conclusión"], [
-      ...METRICS.map(([name, text]) => { const d = c.metrics[name]; return [`${text}@${c.candidate.k}`, score(d.baseline), score(d.candidate), signed(d.change), `${signed(d.low)} a ${signed(d.high)}`, verdict(d)]; }),
+      ...[...METRICS.map(([name, text]) => [name, `${text}@${c.candidate.k}`]), ...ANSWERS].filter(([name]) => c.metrics[name]).map(([name, text]) => { const d = c.metrics[name]; return [text, score(d.baseline), score(d.candidate), signed(d.change), `${signed(d.low)} a ${signed(d.high)}`, verdict(d)]; }),
       ["Latencia p95", latency(c.baseline), latency(c.candidate), "", "", ""],
       ["Tokens de embeddings", number(c.baseline.usage.embedding_tokens), number(c.candidate.usage.embedding_tokens), "", "", ""],
     ], ""),

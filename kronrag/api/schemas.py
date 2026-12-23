@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from kronrag.access.actor import Scope
 from kronrag.chunking import ChunkingConfig
@@ -344,8 +344,17 @@ class Signal(Out):
     score: float
 
 
+OFFSETS = (
+    "Posición en el texto de esa versión, en caracteres Unicode: ni bytes de UTF-8 ni unidades "
+    "UTF-16, que es lo que cuenta JavaScript."
+)
+SCORE = "De la fusión. Ordena; no mide relevancia absoluta."
+
+
 class PassageOut(Out):
-    chunk_id: uuid.UUID
+    chunk_id: uuid.UUID = Field(
+        description="Cambia al reindexar. Para guardar una cita: `version_id` y su posición."
+    )
     document_id: uuid.UUID
     version_id: uuid.UUID
     knowledge_base_id: uuid.UUID
@@ -356,11 +365,11 @@ class PassageOut(Out):
     text: str
     context: str
     headings: list[str]
-    char_start: int
+    char_start: int = Field(description=OFFSETS)
     char_end: int
     page_start: int | None
     page_end: int | None
-    score: float = Field(description="De la fusión. Ordena; no mide relevancia absoluta.")
+    score: float = Field(description=SCORE)
     signals: dict[str, Signal] = Field(description="Similitud coseno y BM25, por separado.")
     trust: Literal["untrusted"] = "untrusted"
 
@@ -393,10 +402,11 @@ class SourceOut(Out):
     source_uri: str | None
     external_id: str | None
     text: str = Field(description="Literal: es `text[char_start:char_end]` de esa versión.")
-    char_start: int
+    char_start: int = Field(description=OFFSETS)
     char_end: int
     page_start: int | None
     page_end: int | None
+    score: float = Field(description=SCORE)
     tokens: int
     trust: Literal["untrusted"] = "untrusted"
 
@@ -436,10 +446,29 @@ class CaseIn(In):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
     relevant: Annotated[
         list[Annotated[str, StringConstraints(min_length=1, max_length=500)]],
-        Field(min_length=1, max_length=100),
-    ] = Field(description="`external_id` o identificador de los documentos que la responden.")
+        Field(max_length=100),
+    ] = Field(
+        default_factory=list,
+        description="`external_id` o identificador de los documentos que la responden.",
+    )
+    answerable: bool = Field(
+        default=True, description="Falso si la base no tiene la respuesta y lo correcto es callar."
+    )
+    facts: list[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Lo que una buena respuesta tiene que decir.",
+    )
     filters: dict[str, Any] = Field(default_factory=dict)
     principals: list[Principal] = Field(default_factory=list, max_length=1000)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.answerable and not self.relevant:
+            raise ValueError("faltan los documentos de «relevant», o «answerable»: false")
+        if not self.answerable and (self.relevant or self.facts):
+            raise ValueError("si no tiene respuesta, no lleva «relevant» ni «facts»")
+        return self
 
 
 Cases = Annotated[list[CaseIn], Field(min_length=1, max_length=2000)]
@@ -473,6 +502,31 @@ class EvaluationRunIn(In):
     version: int | None = Field(default=None, ge=1, description="Sin ella, la última.")
     k: int = Field(default=5, ge=1, le=50)
     retrieval: Tuning = Tuning()
+    judge_id: uuid.UUID | None = Field(
+        default=None,
+        description="Conexión de respuestas que hará de juez. Con ella se genera y se juzga una "
+        "respuesta por pregunta: son al menos dos llamadas de pago cada una.",
+    )
+
+
+class ControlsOut(Out):
+    """Frases de resultado conocido, para saber cuánto se equivoca el juez."""
+
+    questions: int
+    accepts_true: float | None = Field(description="Copiadas de sus pasajes, que da por buenas.")
+    rejects_false: float | None = Field(description="De otros documentos, que da por falsas.")
+
+
+class AnswersOut(Out):
+    model: str
+    instructions: str = Field(description="Las de la base al empezar.")
+    judge: str
+    same_model: bool = Field(description="El juez es el que responde: tiende a aprobarse.")
+    top_k: int
+    unjudged: int | None = Field(
+        default=None, description="Respuestas que el juez no evaluó en la forma pedida."
+    )
+    controls: ControlsOut | None = None
 
 
 class EvaluationRunOut(Out):
@@ -488,6 +542,7 @@ class EvaluationRunOut(Out):
     retrieval: dict[str, Any]
     retrieval_version: int | None = Field(description="La publicada en la base, si se midió esa.")
     index: dict[str, Any] = Field(description="Con qué índice se midió.")
+    answers: AnswersOut | None = Field(description="Si se midieron también las respuestas.")
     done: int
     total: int
     metrics: dict[str, float]
@@ -497,15 +552,33 @@ class EvaluationRunOut(Out):
     finished_at: datetime | None
 
 
+class SentenceOut(Out):
+    text: str
+    claim: bool = Field(description="Si dice algo comprobable.")
+    cited: list[int]
+    supported: list[int] = Field(description="Pasajes que la respaldan, según el juez.")
+
+
 class CaseResult(Out):
     query: str
     relevant: list[str]
     found: list[str]
-    recall: float
-    precision: float
-    mrr: float
-    ndcg: float
+    # Nulas donde no aplican, como el recall de una pregunta sin respuesta.
+    recall: float | None
+    precision: float | None
+    mrr: float | None
+    ndcg: float | None
     milliseconds: int
+    status: str | None = None
+    answer: str | None = None
+    sentences: list[SentenceOut] = []
+    fidelity: float | None = None
+    citations: float | None = None
+    relevance: float | None = None
+    coverage: float | None = None
+    abstention: float | None = None
+    judged: bool | None = None
+    answer_milliseconds: int | None = None
 
 
 class EvaluationRunDetail(EvaluationRunOut):
@@ -518,6 +591,7 @@ class DifferenceOut(Out):
     change: float
     low: float = Field(description="Intervalo del 95 % de la diferencia, por abajo.")
     high: float
+    questions: int = Field(description="En cuántas aplica a las dos.")
 
 
 class ComparedCase(Out):
@@ -532,6 +606,7 @@ class ComparisonOut(Out):
     baseline: EvaluationRunOut
     candidate: EvaluationRunOut
     metrics: dict[str, DifferenceOut]
+    warnings: list[str]
     enough: bool = Field(description="Si hay preguntas suficientes para concluir algo.")
     improved: list[ComparedCase]
     worsened: list[ComparedCase]

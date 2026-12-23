@@ -22,6 +22,9 @@ def load(path: Path) -> list[dict[str, Any]]:
             continue
         try:
             case = json.loads(line)
+            if case.get("answerable") is False:
+                # Sirve para medir respuestas; aquí no hay nada que encontrar.
+                continue
             valid = isinstance(case["query"], str) and bool(case["relevant"])
         except (ValueError, KeyError, TypeError) as error:
             raise SystemExit(f"Línea {number}: no es un caso válido.") from error
@@ -74,7 +77,7 @@ def run(
                 pairs = [(item["document_id"], item["external_id"]) for item in found["results"]]
                 scores = metrics.score(relevant, metrics.by_document(pairs, relevant), k)
                 results.append({**scores, "milliseconds": found["milliseconds"]})
-                if scores["recall"] < 1:
+                if scores["recall"] != 1:
                     missed.append(case["query"])
             report["modes"][mode] = {**metrics.summarize(results), "missed": missed[:20]}
     return report

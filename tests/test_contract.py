@@ -31,7 +31,15 @@ ALLOWED = {
         "chunking",
         "retrieval",
     },
-    "evaluation": {"core", "access", "ingestion", "retrieval"},
+    "evaluation": {
+        "core",
+        "access",
+        "catalog",
+        "providers",
+        "ingestion",
+        "retrieval",
+        "generation",
+    },
     "migrations": {"core"},
     "api": {
         "core",
