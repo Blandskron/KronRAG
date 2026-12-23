@@ -36,6 +36,8 @@ main { inline-size: 100%; }
 .kron .k-button[data-size="small"] { min-block-size: var(--kron-compact); }
 .kron textarea.k-input { min-block-size: 4.5rem; inline-size: 100%; resize: vertical; }
 .kron .k-input { inline-size: 100%; }
+/* Junto a un campo con ayuda, los demás no se estiran. */
+.kron .k-field { align-content: start; }
 .kron .k-check { inline-size: 1.2rem; }
 .app-check { display: flex; gap: var(--kron-space-2); align-items: flex-start; font-size: var(--kron-small); }
 .k-badge { white-space: nowrap; }

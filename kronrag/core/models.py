@@ -320,6 +320,62 @@ class Job(_Owned):
     finished_at: Mapped[datetime | None]
 
 
+class EvaluationSet(_Owned):
+    """Preguntas con los documentos que las responden, para una base."""
+
+    __tablename__ = "evaluation_set"
+    __table_args__ = (UniqueConstraint("knowledge_base_id", "name"),)
+
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("knowledge_base.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(String(120))
+
+
+class EvaluationSetVersion(_Owned):
+    """No cambia una vez creada."""
+
+    __tablename__ = "evaluation_set_version"
+    __table_args__ = (UniqueConstraint("set_id", "number"),)
+
+    set_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("evaluation_set.id", ondelete="CASCADE"))
+    number: Mapped[int]
+    size: Mapped[int]
+    cases: Mapped[list[Json]] = mapped_column(JSONB)
+
+
+class EvaluationRun(_Owned):
+    __tablename__ = "evaluation_run"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'succeeded', 'failed')", name="status"),
+    )
+
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("knowledge_base.id", ondelete="CASCADE"), index=True
+    )
+    set_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("evaluation_set.id", ondelete="CASCADE"), index=True
+    )
+    version_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("evaluation_set_version.id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+    error: Mapped[str | None] = mapped_column(Text)
+    k: Mapped[int]
+    # Copias: ni cambiar la base ni reindexar alteran con qué se midió.
+    retrieval: Mapped[Json]
+    index: Mapped[Json]
+    done: Mapped[int] = mapped_column(default=0)
+    total: Mapped[int]
+    metrics: Mapped[Json] = mapped_column(default=dict)
+    usage: Mapped[Json] = mapped_column(default=dict)
+    unknown: Mapped[list[str]] = mapped_column(default=list)
+    # Una entrada por pregunta, en el orden del conjunto.
+    results: Mapped[list[Json]] = mapped_column(JSONB, default=list)
+    finished_at: Mapped[datetime | None]
+
+
 class QueryRecord(_Owned):
     """Una consulta, sin su texto: no se guarda qué pregunta nadie."""
 

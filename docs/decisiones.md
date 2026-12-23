@@ -8,7 +8,7 @@
 |---|---|---|
 | P-01 | Confirmar Apache-2.0 ([ADR-16](#adr-16)) | Aceptar contribuciones |
 | P-02 | Logotipo y color de KronRAG, y registrar la marca en KronDesignSystem | Consola. Mientras, la marca `blandskron` y un nombre en texto |
-| P-03 | Crear `develop`, proteger ramas y activar los avisos privados de seguridad en GitHub | Primer pull request |
+| P-03 | Proteger `main` y `develop`, y activar los avisos privados de seguridad en GitHub | Aceptar contribuciones |
 | P-04 | Repositorio `blandskron/kronrag` en Docker Hub y autorización para publicar | Publicar la 0.1 |
 | P-05 | Activar GitHub Pages | Página del proyecto |
 

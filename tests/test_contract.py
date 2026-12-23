@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "kronrag"
 
-# Cada módulo y lo que puede importar. ``config`` y ``cli`` componen: nadie los importa.
+# Cada módulo y lo que puede importar. ``cli`` y ``worker`` componen: nadie los importa.
 ALLOWED = {
     "core": set(),
     "extraction": {"core"},
@@ -31,7 +31,7 @@ ALLOWED = {
         "chunking",
         "retrieval",
     },
-    "evaluation": set(),
+    "evaluation": {"core", "access", "ingestion", "retrieval"},
     "migrations": {"core"},
     "api": {
         "core",
@@ -40,6 +40,7 @@ ALLOWED = {
         "ingestion",
         "retrieval",
         "generation",
+        "evaluation",
         "chunking",
     },
 }

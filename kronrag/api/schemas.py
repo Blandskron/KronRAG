@@ -297,15 +297,20 @@ class DocumentText(Out):
 # --- Consultas ---
 
 
-class Overrides(In):
-    """Cambian, solo en esta consulta, la configuración de la base."""
+class Tuning(In):
+    """Cambian la configuración de la base. Al evaluar, cuántos resultados lo decide `k`."""
 
     mode: Literal["hybrid", "semantic", "lexical"] | None = None
-    top_k: int | None = Field(default=None, ge=1, le=50)
     candidates: int | None = Field(default=None, ge=1, le=200)
     semantic_weight: float | None = Field(default=None, ge=0, le=10)
     lexical_weight: float | None = Field(default=None, ge=0, le=10)
     min_similarity: float | None = Field(default=None, ge=-1, le=1)
+
+
+class Overrides(Tuning):
+    """Cambian, solo en esta consulta, la configuración de la base."""
+
+    top_k: int | None = Field(default=None, ge=1, le=50)
 
 
 class SearchIn(In):
@@ -404,6 +409,113 @@ class AnswerOut(Out):
     warnings: list[str]
     usage: dict[str, int]
     milliseconds: int
+
+
+# --- Evaluación ---
+
+
+class CaseIn(In):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
+    relevant: Annotated[
+        list[Annotated[str, StringConstraints(min_length=1, max_length=500)]],
+        Field(min_length=1, max_length=100),
+    ] = Field(description="`external_id` o identificador de los documentos que la responden.")
+    filters: dict[str, Any] = Field(default_factory=dict)
+    principals: list[Principal] = Field(default_factory=list, max_length=1000)
+
+
+Cases = Annotated[list[CaseIn], Field(min_length=1, max_length=2000)]
+
+
+class EvaluationSetIn(In):
+    name: Name
+    cases: Cases
+
+
+class EvaluationCasesIn(In):
+    cases: Cases
+
+
+class EvaluationSetOut(Out):
+    id: uuid.UUID
+    knowledge_base_id: uuid.UUID
+    name: str
+    version: int = Field(description="La última.")
+    size: int
+    created_at: datetime
+
+
+class EvaluationCasesOut(Out):
+    version: int
+    cases: list[CaseIn]
+
+
+class EvaluationRunIn(In):
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    version: int | None = Field(default=None, ge=1, description="Sin ella, la última.")
+    k: int = Field(default=5, ge=1, le=50)
+    retrieval: Tuning = Tuning()
+
+
+class EvaluationRunOut(Out):
+    id: uuid.UUID
+    knowledge_base_id: uuid.UUID
+    set_id: uuid.UUID
+    set_name: str
+    version: int
+    label: str
+    status: Literal["queued", "running", "succeeded", "failed"]
+    error: str | None
+    k: int
+    retrieval: dict[str, Any]
+    index: dict[str, Any] = Field(description="Con qué índice se midió.")
+    done: int
+    total: int
+    metrics: dict[str, float]
+    usage: dict[str, int]
+    unknown: list[str] = Field(description="Documentos esperados que no están en la base.")
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class CaseResult(Out):
+    query: str
+    relevant: list[str]
+    found: list[str]
+    recall: float
+    precision: float
+    mrr: float
+    ndcg: float
+    milliseconds: int
+
+
+class EvaluationRunDetail(EvaluationRunOut):
+    results: list[CaseResult]
+
+
+class DifferenceOut(Out):
+    baseline: float
+    candidate: float
+    change: float
+    low: float = Field(description="Intervalo del 95 % de la diferencia, por abajo.")
+    high: float
+
+
+class ComparedCase(Out):
+    query: str
+    relevant: list[str]
+    baseline: list[str]
+    candidate: list[str]
+    change: float = Field(description="En nDCG.")
+
+
+class ComparisonOut(Out):
+    baseline: EvaluationRunOut
+    candidate: EvaluationRunOut
+    metrics: dict[str, DifferenceOut]
+    enough: bool = Field(description="Si hay preguntas suficientes para concluir algo.")
+    improved: list[ComparedCase]
+    worsened: list[ComparedCase]
 
 
 # --- Operación ---
