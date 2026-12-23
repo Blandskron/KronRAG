@@ -54,6 +54,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
     foreign = {
         "set_id": questions,
         "run_id": run,
+        "number": "1",
         "base_id": base,
         "document_id": document,
         "connection_id": connection,

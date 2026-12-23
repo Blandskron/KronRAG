@@ -17,6 +17,7 @@ from kronrag.core.models import (
     Job,
     KnowledgeBase,
     KnowledgeIndex,
+    RetrievalVersion,
 )
 from kronrag.ingestion import jobs
 from kronrag.retrieval.config import RetrievalConfig
@@ -94,22 +95,82 @@ def create(session: Session, actor: Actor, values: dict[str, Any]) -> KnowledgeB
     base = KnowledgeBase(organization_id=actor.organization_id, **values)
     session.add(base)
     session.flush()
+    _publish(session, actor, base, base.retrieval)
     _new_index(session, base, "active")
     audit.record(session, actor, "knowledge_base.create", base.id, name=base.name)
+    return base
+
+
+def _publish(session: Session, actor: Actor, base: KnowledgeBase, config: dict[str, Any]) -> None:
+    last = session.scalar(
+        select(func.max(RetrievalVersion.number)).where(
+            RetrievalVersion.knowledge_base_id == base.id
+        )
+    )
+    row = RetrievalVersion(
+        organization_id=base.organization_id,
+        knowledge_base_id=base.id,
+        number=(last or 0) + 1,
+        config=config,
+        created_by=actor.label,
+    )
+    session.add(row)
+    base.retrieval, base.retrieval_version = config, row.number
+    session.flush()
+
+
+def retrieval_versions(
+    session: Session, actor: Actor, base_id: uuid.UUID
+) -> tuple[KnowledgeBase, list[RetrievalVersion]]:
+    base = get(session, actor, base_id)
+    rows = session.scalars(
+        select(RetrievalVersion)
+        .where(RetrievalVersion.knowledge_base_id == base.id)
+        .order_by(RetrievalVersion.number.desc())
+    )
+    return base, list(rows)
+
+
+def activate_retrieval(
+    session: Session, actor: Actor, base_id: uuid.UUID, number: int
+) -> KnowledgeBase:
+    """Vuelve a una versión publicada. Conserva su número: es la misma configuración."""
+    base = get(session, actor, base_id)
+    session.refresh(base, with_for_update=True)
+    row = session.scalar(
+        select(RetrievalVersion).where(
+            RetrievalVersion.knowledge_base_id == base.id, RetrievalVersion.number == number
+        )
+    )
+    if row is None:
+        raise NotFound("No existe esa versión de la configuración.")
+    before = base.retrieval_version
+    base.retrieval, base.retrieval_version = row.config, row.number
+    audit.record(session, actor, "retrieval.activate", base.id, version=row.number, previous=before)
     return base
 
 
 def update(
     session: Session, actor: Actor, base_id: uuid.UUID, values: dict[str, Any]
 ) -> KnowledgeBase:
-    """Cambia la configuración. Idioma, embeddings y chunking valen desde la reindexación."""
+    """Cambia la configuración. Idioma, embeddings y chunking valen desde la reindexación.
+
+    Cambiar la búsqueda publica otra versión, que vale desde la siguiente consulta.
+    """
     base = get(session, actor, base_id)
+    # Dos cambios a la vez no pueden publicar el mismo número.
+    session.refresh(base, with_for_update=True)
     values = _check(session, actor, values)
     name = values.get("name")
     if name and name != base.name and _name_taken(session, actor, name):
         raise Conflict("Ya existe una base con ese nombre.")
+    retrieval = values.get("retrieval")
     for field, value in values.items():
-        setattr(base, field, value)
+        if field != "retrieval":
+            setattr(base, field, value)
+    if retrieval is not None and retrieval != base.retrieval:
+        _publish(session, actor, base, retrieval)
+        audit.record(session, actor, "retrieval.publish", base.id, version=base.retrieval_version)
     audit.record(session, actor, "knowledge_base.update", base.id, fields=sorted(values))
     return base
 

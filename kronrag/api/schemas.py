@@ -195,11 +195,20 @@ class KnowledgeBaseOut(Out):
     chat_id: uuid.UUID | None
     chunking: dict[str, Any]
     retrieval: dict[str, Any]
+    retrieval_version: int
     instructions: str
     created_at: datetime
     documents: int
     chunks: int
     needs_reindex: bool = Field(description="La configuración cambió desde el índice activo.")
+
+
+class RetrievalVersionOut(Out):
+    number: int
+    active: bool
+    config: RetrievalConfig
+    created_by: str
+    created_at: datetime
 
 
 # --- Documentos ---
@@ -356,9 +365,16 @@ class PassageOut(Out):
     trust: Literal["untrusted"] = "untrusted"
 
 
+class ConfigurationOut(Out):
+    knowledge_base_id: uuid.UUID
+    version: int = Field(description="De la configuración de búsqueda publicada en la base.")
+    modified: bool = Field(description="La petición la cambió, solo para esta consulta.")
+
+
 class SearchOut(Out):
     results: list[PassageOut]
     mode: str
+    configurations: list[ConfigurationOut]
     warnings: list[str]
     milliseconds: int
 
@@ -390,6 +406,7 @@ class ContextOut(Out):
     sources: list[SourceOut]
     estimated_tokens: int
     truncated: bool
+    configurations: list[ConfigurationOut]
     warnings: list[str]
     milliseconds: int
 
@@ -406,6 +423,7 @@ class AnswerOut(Out):
     answer: str
     citations: list[SourceOut]
     sources: list[SourceOut]
+    configurations: list[ConfigurationOut]
     warnings: list[str]
     usage: dict[str, int]
     milliseconds: int
@@ -468,6 +486,7 @@ class EvaluationRunOut(Out):
     error: str | None
     k: int
     retrieval: dict[str, Any]
+    retrieval_version: int | None = Field(description="La publicada en la base, si se midió esa.")
     index: dict[str, Any] = Field(description="Con qué índice se midió.")
     done: int
     total: int

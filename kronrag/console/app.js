@@ -140,14 +140,44 @@ async function documentsPage(id, page = "0") {
       list.total > size && h("div", { class: "k-row" }, offset > 0 && link(`/bases/${id}/page/${Number(page) - 1}`, "Anteriores"), offset + size < list.total && link(`/bases/${id}/page/${Number(page) + 1}`, "Siguientes"))));
 }
 
+const publishSearch = (base, changes) => request("PATCH", `/knowledge-bases/${base.id}`, { retrieval: { ...base.retrieval, ...changes } });
+
+function searchText(c) {
+  const decimal = (value) => value.toLocaleString("es");
+  const weights = c.mode === "hybrid" ? `, pesos ${decimal(c.semantic_weight)} y ${decimal(c.lexical_weight)}` : "";
+  const least = c.min_similarity === null ? "" : `, similitud desde ${decimal(c.min_similarity)}`;
+  return `${Object.fromEntries(MODES)[c.mode]}, ${c.top_k} resultados de ${c.candidates} candidatos${weights}${least}`;
+}
+
 async function settingsPage(id) {
-  const [base, indexes] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/indexes`)]);
+  const [base, indexes, versions] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/indexes`), get(`/knowledge-bases/${id}/retrieval-versions`)]);
   const building = indexes.items.some((i) => i.status === "building");
   if (building) again(3000);
   return h("div", { class: "app-stack" }, heading(base.name), tabs(base, "/settings"),
     base.needs_reindex && !building && h("div", { class: "k-alert app-stack", "data-status": "warning" }, h("p", {}, "La configuración cambió y el índice todavía usa la anterior."),
       h("div", {}, button("Reindexar", async () => { await post(`/knowledge-bases/${id}/reindex`); say("Reindexando. La base sigue respondiendo."); route(); }))),
     card("Configuración", form(await baseFields(base), "Guardar", async (data) => { await request("PATCH", `/knowledge-bases/${id}`, baseBody(data)); say("Guardado."); route(); })),
+    card("Búsqueda", h("p", {}, "Al guardar se publica una versión, que vale desde la siguiente consulta. No hace falta reindexar."),
+      form([
+        h("div", { class: "k-grid" },
+          field("Tipo", "mode", { options: MODES, value: base.retrieval.mode, hint: base.embedding_id ? "" : "Sin modelo de embeddings solo se busca por palabras." }),
+          field("Resultados", "top_k", { type: "number", min: 1, max: 50, value: base.retrieval.top_k, required: true }),
+          field("Candidatos por señal", "candidates", { type: "number", min: 1, max: 200, value: base.retrieval.candidates, required: true })),
+        h("div", { class: "k-grid" },
+          field("Peso semántico", "semantic_weight", { type: "number", min: 0, max: 10, step: "any", value: base.retrieval.semantic_weight, required: true }),
+          field("Peso léxico", "lexical_weight", { type: "number", min: 0, max: 10, step: "any", value: base.retrieval.lexical_weight, required: true }),
+          field("Similitud mínima", "min_similarity", { type: "number", min: -1, max: 1, step: "any", value: base.retrieval.min_similarity ?? "", hint: "Opcional. Depende del modelo: elígela midiendo." })),
+      ], "Publicar", async (data) => {
+        const numbers = Object.fromEntries(["top_k", "candidates", "semantic_weight", "lexical_weight"].map((name) => [name, Number(data.get(name))]));
+        const least = data.get("min_similarity");
+        const saved = await publishSearch(base, { ...numbers, mode: data.get("mode"), min_similarity: least === "" ? null : Number(least) });
+        say(saved.retrieval_version === base.retrieval_version ? "No había cambios." : `Publicada la versión ${saved.retrieval_version}.`); route();
+      }),
+      h("h3", {}, "Versiones"),
+      table("Versiones de la búsqueda", ["Versión", "Configuración", "Publicada por", "Fecha", "Acciones"], versions.items.map((v) => [
+        v.number, searchText(v.config), v.created_by, date(v.created_at),
+        v.active ? h("span", { class: "k-badge", "data-status": "success" }, "En uso") : button(`Volver a la ${v.number}`, async () => { await post(`/knowledge-bases/${id}/retrieval-versions/${v.number}/activate`); say(`En uso la versión ${v.number}.`); route(); }, { "data-variant": "secondary" }),
+      ]), "")),
     card("Índices", table("Índices", ["N.º", "Estado", "Modelo", "Dimensiones", "Fragmentación", "Búsqueda", "Creado"], indexes.items.map((i) => [
       i.number, [state(i.status), i.error && h("p", { class: "app-muted" }, i.error)], i.model ?? "Ninguno", i.dimensions ?? "—", `${i.chunking.strategy}, ${i.chunking.size}/${i.chunking.overlap}`, i.approximate ? "HNSW" : "Exacta", date(i.created_at),
     ]), ""),
@@ -164,6 +194,8 @@ function passage(source, cited) {
     h("p", { class: "app-muted" }, [source.page_start && `p. ${source.page_start}`, `caracteres ${number(source.char_start)}–${number(source.char_end)}`, ...signals, cited && "citado"].filter(Boolean).join(" · ")),
     h("p", { class: "app-text" }, source.text));
 }
+
+const usedText = (used) => used.map((c) => `Configuración de búsqueda v${c.version}${c.modified ? ", con cambios solo para esta consulta" : ""}.`).join(" ");
 
 async function tryPage(id) {
   const base = await get(`/knowledge-bases/${id}`);
@@ -189,7 +221,7 @@ async function tryPage(id) {
         else if (name === "done") {
           const cited = new Set(data.citations.map((c) => c.number));
           text.replaceChildren(data.answer || "Los documentos no contienen la respuesta.");
-          status.replaceChildren(state(data.status), h("span", { class: "app-muted" }, `${number(data.milliseconds)} ms`));
+          status.replaceChildren(state(data.status), h("span", { class: "app-muted" }, `${number(data.milliseconds)} ms. ${usedText(data.configurations)}`));
           sources.replaceChildren(...notes(data.warnings), h("h2", {}, "Pasajes entregados al modelo"), ...data.sources.map((s) => passage(s, cited.has(s.number))));
         }
       }
@@ -197,7 +229,7 @@ async function tryPage(id) {
   };
   const searching = async (body) => {
     const found = await post("/search", body);
-    output.replaceChildren(...notes(found.warnings), h("h2", {}, `${found.results.length} resultados en ${number(found.milliseconds)} ms`), ...found.results.map((r) => passage(r)));
+    output.replaceChildren(...notes(found.warnings), h("h2", {}, `${found.results.length} resultados en ${number(found.milliseconds)} ms`), h("p", { class: "app-muted" }, usedText(found.configurations)), ...found.results.map((r) => passage(r)));
     if (!found.results.length) output.append(h("p", {}, "Nada coincide con esa consulta."));
   };
   return h("div", { class: "app-stack" }, heading(base.name), tabs(base, "/try"),
@@ -294,8 +326,14 @@ async function runPage(id) {
     run.unknown.length > 0 && h("p", { class: "k-alert", "data-status": "warning" }, `No están en la base y bajan la nota: ${run.unknown.slice(0, 10).join(", ")}${run.unknown.length > 10 ? "…" : ""}`),
     run.status === "succeeded" && h("div", { class: "k-grid" }, METRICS.map(([name, text]) => stat(`${text}@${run.k}`, score(run.metrics[name])))),
     others.length > 0 && run.status === "succeeded" && card("Comparar", form([field("Con la referencia", "baseline", { options: others.map((r) => [r.id, measured(r)]) })], "Comparar", async (data) => go(`/runs/${id}/vs/${data.get("baseline")}`), { variant: "secondary" })),
+    run.status === "succeeded" && !run.retrieval_version && card("Publicar esta búsqueda", h("p", {}, "La base usará esta configuración desde la siguiente consulta. El número de resultados no cambia, y puedes volver a la anterior en Configuración."),
+      h("div", {}, button("Publicar", async () => {
+        const base = await get(`/knowledge-bases/${run.knowledge_base_id}`);
+        const saved = await publishSearch(base, { ...run.retrieval, top_k: base.retrieval.top_k });
+        say(`Publicada la versión ${saved.retrieval_version}.`); go(`/bases/${base.id}/settings`);
+      }, { "data-variant": "secondary" }))),
     card("Con qué se midió", h("dl", { class: "app-facts" }, [
-      ["Conjunto", `${run.set_name}, versión ${run.version}, ${number(run.total)} preguntas`], ["Búsqueda", modeName(run)], ["Índice", `N.º ${run.index.number}: ${run.index.chunking.strategy}, ${run.index.chunking.size}/${run.index.chunking.overlap}`],
+      ["Conjunto", `${run.set_name}, versión ${run.version}, ${number(run.total)} preguntas`], ["Búsqueda", `${modeName(run)}. ${run.retrieval_version ? `Configuración publicada, v${run.retrieval_version}` : "Sin publicar"}`], ["Índice", `N.º ${run.index.number}: ${run.index.chunking.strategy}, ${run.index.chunking.size}/${run.index.chunking.overlap}`],
       ["Modelo", run.index.model ?? "Ninguno"], ["Latencia", run.metrics.p50_milliseconds === undefined ? "—" : `mediana ${number(run.metrics.p50_milliseconds)} ms, p95 ${number(run.metrics.p95_milliseconds)} ms`], ["Tokens de embeddings", number(run.usage.embedding_tokens)],
     ].map(([name, value]) => [h("dt", {}, name), h("dd", {}, value)]))),
     run.status === "succeeded" && h("section", { class: "app-stack" }, h("h2", {}, `Preguntas a las que les falta algún documento (${number(missed.length)})`),

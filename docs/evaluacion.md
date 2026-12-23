@@ -19,6 +19,8 @@ En la consola, abre la base y entra en **Evaluar**: importa el archivo, elige la
 
 Para comparar dos fragmentaciones o dos modelos, mide, reindexa y vuelve a medir: cada ejecución guarda con qué índice se hizo. Después, **Comparar** enseña qué preguntas mejoran y cuáles empeoran.
 
+Si la búsqueda que has medido no es la publicada, la ejecución ofrece **Publicar**. En **Configuración** están todas las versiones y se vuelve a cualquiera sin reindexar.
+
 - **Intervalo del 95 %:** si incluye el cero, no hay diferencia clara. Con menos de 30 preguntas no se saca ninguna conclusión.
 - **El costo** son los tokens de embeddings que declara el proveedor, no un precio.
 - **Si el modelo falla, la ejecución falla:** no se da nota a media configuración.

@@ -1488,7 +1488,7 @@
           "Bases de conocimiento"
         ],
         "summary": "Cambiar",
-        "description": "Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`.",
+        "description": "Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`.\n\nCambiar `retrieval` publica otra versión, que vale desde la siguiente consulta.",
         "operationId": "update_base_api_v1_knowledge_bases__base_id__patch",
         "security": [
           {
@@ -1722,6 +1722,221 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_IndexOut_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge-bases/{base_id}/retrieval-versions": {
+      "get": {
+        "tags": [
+          "Bases de conocimiento"
+        ],
+        "summary": "Ver las versiones de la búsqueda",
+        "operationId": "list_retrieval_versions_api_v1_knowledge_bases__base_id__retrieval_versions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RetrievalVersionOut_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge-bases/{base_id}/retrieval-versions/{number}/activate": {
+      "post": {
+        "tags": [
+          "Bases de conocimiento"
+        ],
+        "summary": "Volver a una versión de la búsqueda",
+        "description": "Vale desde la siguiente consulta. No hay que reindexar.",
+        "operationId": "activate_retrieval_version_api_v1_knowledge_bases__base_id__retrieval_versions__number__activate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeBaseOut"
                 }
               }
             }
@@ -5116,6 +5331,13 @@
             "type": "array",
             "title": "Sources"
           },
+          "configurations": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigurationOut"
+            },
+            "type": "array",
+            "title": "Configurations"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -5141,6 +5363,7 @@
           "answer",
           "citations",
           "sources",
+          "configurations",
           "warnings",
           "usage",
           "milliseconds"
@@ -5794,6 +6017,32 @@
         ],
         "title": "ComparisonOut"
       },
+      "ConfigurationOut": {
+        "properties": {
+          "knowledge_base_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Knowledge Base Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "De la configuración de búsqueda publicada en la base."
+          },
+          "modified": {
+            "type": "boolean",
+            "title": "Modified",
+            "description": "La petición la cambió, solo para esta consulta."
+          }
+        },
+        "type": "object",
+        "required": [
+          "knowledge_base_id",
+          "version",
+          "modified"
+        ],
+        "title": "ConfigurationOut"
+      },
       "ConnectionIn": {
         "properties": {
           "name": {
@@ -6078,6 +6327,13 @@
             "type": "boolean",
             "title": "Truncated"
           },
+          "configurations": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigurationOut"
+            },
+            "type": "array",
+            "title": "Configurations"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -6096,6 +6352,7 @@
           "sources",
           "estimated_tokens",
           "truncated",
+          "configurations",
           "warnings",
           "milliseconds"
         ],
@@ -6603,6 +6860,18 @@
             "type": "object",
             "title": "Retrieval"
           },
+          "retrieval_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Version",
+            "description": "La publicada en la base, si se midió esa."
+          },
           "index": {
             "additionalProperties": true,
             "type": "object",
@@ -6676,6 +6945,7 @@
           "error",
           "k",
           "retrieval",
+          "retrieval_version",
           "index",
           "done",
           "total",
@@ -6784,6 +7054,18 @@
             "type": "object",
             "title": "Retrieval"
           },
+          "retrieval_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Version",
+            "description": "La publicada en la base, si se midió esa."
+          },
           "index": {
             "additionalProperties": true,
             "type": "object",
@@ -6850,6 +7132,7 @@
           "error",
           "k",
           "retrieval",
+          "retrieval_version",
           "index",
           "done",
           "total",
@@ -7246,6 +7529,10 @@
             "type": "object",
             "title": "Retrieval"
           },
+          "retrieval_version": {
+            "type": "integer",
+            "title": "Retrieval Version"
+          },
           "instructions": {
             "type": "string",
             "title": "Instructions"
@@ -7279,6 +7566,7 @@
           "chat_id",
           "chunking",
           "retrieval",
+          "retrieval_version",
           "instructions",
           "created_at",
           "documents",
@@ -7806,6 +8094,27 @@
         ],
         "title": "Page[KnowledgeBaseOut]"
       },
+      "Page_RetrievalVersionOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievalVersionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[RetrievalVersionOut]"
+      },
       "PassageOut": {
         "properties": {
           "chunk_id": {
@@ -8029,6 +8338,39 @@
         "type": "object",
         "title": "RetrievalConfig"
       },
+      "RetrievalVersionOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "config": {
+            "$ref": "#/components/schemas/RetrievalConfig"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "active",
+          "config",
+          "created_by",
+          "created_at"
+        ],
+        "title": "RetrievalVersionOut"
+      },
       "SearchIn": {
         "properties": {
           "query": {
@@ -8107,6 +8449,13 @@
             "type": "string",
             "title": "Mode"
           },
+          "configurations": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigurationOut"
+            },
+            "type": "array",
+            "title": "Configurations"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -8123,6 +8472,7 @@
         "required": [
           "results",
           "mode",
+          "configurations",
           "warnings",
           "milliseconds"
         ],

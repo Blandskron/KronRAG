@@ -51,6 +51,8 @@ Sin un principal que coincida, el documento no aparece ni cuenta en ninguna esta
 
 Una cita comprobada garantiza que **el pasaje existe y se entregó al modelo**, no que la frase se deduzca de él. Lee también `warnings`: ahí se dice, por ejemplo, que el modelo de embeddings no respondía y se buscó solo por palabras.
 
+`configurations` dice con qué versión de la búsqueda se respondió en cada base, y si tu petición la cambió con `retrieval` (`modified`). Guárdala junto a la respuesta si quieres saber después por qué salió así.
+
 Con `"stream": true` llegan eventos `sources`, `delta`, `done` y, si algo falla a mitad, `error`.
 
 ## Agentes

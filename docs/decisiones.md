@@ -161,3 +161,12 @@
 
 - Reranking, HyDE, multi-query, compresión y grafos nacen apagados, y solo se recomiendan con una medición en un conjunto de datos propio.
 - La 0.1 ya trae las métricas de recuperación y una orden para medirlas.
+
+## ADR-19
+
+**La configuración de búsqueda se publica por versiones, y volver atrás reactiva la antigua.**
+
+- Una versión no cambia. Publicar crea la siguiente solo si algo es distinto; volver a la 1 la deja en uso con su número, sin crear una copia.
+- Vale desde la siguiente consulta, sin reindexar. Lo que sí lo exige va en el índice (ADR-11).
+- Cada consulta devuelve y anota la versión de cada base, y si la petición la cambió. No anota qué cambió.
+- **Porque** sin el número no se sabe si un mal resultado viene de antes o de después de un cambio.

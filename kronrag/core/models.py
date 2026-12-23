@@ -165,8 +165,24 @@ class KnowledgeBase(_Owned):
         ForeignKey("connection.id", ondelete="SET NULL")
     )
     chunking: Mapped[Json]
+    # Copia de la versión publicada, para no buscarla en cada consulta.
     retrieval: Mapped[Json]
+    retrieval_version: Mapped[int] = mapped_column(default=1)
     instructions: Mapped[str] = mapped_column(Text, default="")
+
+
+class RetrievalVersion(_Owned):
+    """Una configuración de búsqueda publicada. No cambia (ADR-19)."""
+
+    __tablename__ = "retrieval_version"
+    __table_args__ = (UniqueConstraint("knowledge_base_id", "number"),)
+
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("knowledge_base.id", ondelete="CASCADE")
+    )
+    number: Mapped[int]
+    config: Mapped[Json]
+    created_by: Mapped[str] = mapped_column(String(200))
 
 
 class KnowledgeIndex(_Owned):
@@ -365,6 +381,8 @@ class EvaluationRun(_Owned):
     k: Mapped[int]
     # Copias: ni cambiar la base ni reindexar alteran con qué se midió.
     retrieval: Mapped[Json]
+    # La publicada, si se midió esa. Sin número, era una prueba.
+    retrieval_version: Mapped[int | None]
     index: Mapped[Json]
     done: Mapped[int] = mapped_column(default=0)
     total: Mapped[int]
@@ -385,6 +403,8 @@ class QueryRecord(_Owned):
     kind: Mapped[str] = mapped_column(String(16))
     knowledge_base_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid))
     mode: Mapped[str] = mapped_column(String(16))
+    # Por base: qué versión de la configuración, y si la petición la cambió.
+    configurations: Mapped[list[Json]] = mapped_column(JSONB, default=list)
     results: Mapped[int]
     status: Mapped[str] = mapped_column(String(16))
     milliseconds: Mapped[int]

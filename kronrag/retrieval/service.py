@@ -2,7 +2,7 @@
 
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from sqlalchemy import select, text
@@ -59,12 +59,23 @@ class Passage:
     signals: dict[str, dict[str, float]]
 
 
+@dataclass(frozen=True, slots=True)
+class Configuration:
+    """Con qué configuración publicada se buscó en una base."""
+
+    knowledge_base_id: uuid.UUID
+    version: int
+    # La petición cambió algo de ella, solo para esta consulta.
+    modified: bool
+
+
 @dataclass(slots=True)
 class Outcome:
     passages: list[Passage]
     mode: str
     warnings: list[str]
     milliseconds: int
+    configurations: list[Configuration]
     usage: dict[str, int] = field(default_factory=dict)
 
 
@@ -74,6 +85,7 @@ class _Base:
     index: IndexRef
     language: str
     config: RetrievalConfig
+    used: Configuration
     target: Target | None
     connection_id: uuid.UUID | None
 
@@ -114,9 +126,11 @@ def _prepare(session: Session, actor: Actor, query: Query) -> list[_Base]:
             connection = session.get_one(Connection, index.embedding_id)
             target = connections.target(connection, index.options)
         reference = IndexRef(index.id, index.dimensions or 0, index.approximate)
+        published = RetrievalConfig.model_validate(base.retrieval)
         config = RetrievalConfig.model_validate({**base.retrieval, **query.overrides})
+        used = Configuration(base.id, base.retrieval_version, config != published)
         prepared.append(
-            _Base(base.id, reference, index.language, config, target, index.embedding_id)
+            _Base(base.id, reference, index.language, config, used, target, index.embedding_id)
         )
     return prepared
 
@@ -236,7 +250,8 @@ def search(actor: Actor, query: Query) -> Outcome:
         if chunk_id in rows
     ]
     elapsed = int((time.perf_counter() - started) * 1000)
-    return Outcome(passages, config.mode, warnings, elapsed, usage)
+    used = [base.used for base in bases]
+    return Outcome(passages, config.mode, warnings, elapsed, used, usage)
 
 
 def note(
@@ -250,6 +265,10 @@ def note(
                 kind=kind,
                 knowledge_base_ids=query.knowledge_base_ids,
                 mode=outcome.mode,
+                configurations=[
+                    {**asdict(used), "knowledge_base_id": str(used.knowledge_base_id)}
+                    for used in outcome.configurations
+                ],
                 results=len(outcome.passages),
                 status=status,
                 milliseconds=milliseconds,

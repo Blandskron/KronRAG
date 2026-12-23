@@ -16,5 +16,6 @@ Primera versión, 0.1.
 - Modelos compatibles con la API de OpenAI. Funciona sin ninguno.
 - Consola, claves de API con alcances, auditoría, métricas de Prometheus y `kronrag evaluate`.
 - Evaluación en la plataforma: conjuntos de preguntas con versión, ejecuciones y comparación pregunta a pregunta, por API y en la consola.
+- La configuración de búsqueda tiene versiones: se publica desde la consola o la API, se vuelve atrás sin reindexar, y cada consulta dice cuál usó.
 - `kronrag evaluate` compara con un informe anterior y falla si la recuperación empeora.
 - Imagen sin privilegios y Compose con PostgreSQL y pgvector.
