@@ -94,6 +94,9 @@ def test_two_configurations_side_by_side(api, base, work):
     assert compared["baseline"]["label"] == "Palabras"
     assert compared["metrics"]["recall"]["baseline"] == detail["metrics"]["recall"]
     assert compared["enough"] is False
+    # La híbrida es la publicada; la otra, una prueba.
+    assert compared["candidate"]["retrieval_version"] == 1
+    assert compared["baseline"]["retrieval_version"] is None
     # Medir no cuenta como uso de la base.
     assert api("GET", "/overview")["queries"] == 0
 

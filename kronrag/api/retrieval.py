@@ -32,6 +32,10 @@ def _query(body: schemas.SearchIn) -> service.Query:
     )
 
 
+def _used(items: list[service.Configuration]) -> list[schemas.ConfigurationOut]:
+    return [schemas.ConfigurationOut.model_validate(item) for item in items]
+
+
 def _source(source: Source) -> schemas.SourceOut:
     passage = source.passage
     return schemas.SourceOut(
@@ -62,6 +66,7 @@ def search(body: schemas.SearchIn, actor: Searcher) -> schemas.SearchOut:
     return schemas.SearchOut(
         results=[schemas.PassageOut.model_validate(passage) for passage in outcome.passages],
         mode=outcome.mode,
+        configurations=_used(outcome.configurations),
         warnings=outcome.warnings,
         milliseconds=outcome.milliseconds,
     )
@@ -81,6 +86,7 @@ def context(body: schemas.ContextIn, actor: Searcher) -> schemas.ContextOut:
         sources=[_source(source) for source in sources],
         estimated_tokens=estimate_tokens(joined),
         truncated=truncated,
+        configurations=_used(outcome.configurations),
         warnings=outcome.warnings,
         milliseconds=outcome.milliseconds,
     )
@@ -93,6 +99,7 @@ def _answer(result: Result) -> schemas.AnswerOut:
         answer=result.text,
         citations=[sources[number - 1] for number in result.cited],
         sources=sources,
+        configurations=_used(result.configurations),
         warnings=result.warnings,
         usage=result.usage,
         milliseconds=result.milliseconds,

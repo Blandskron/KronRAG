@@ -1,6 +1,6 @@
 # Roadmap de KronRAG
 
-**Estado:** E1 construida, sin publicar; de E2, hechas T2-01, T2-02 y T2-11. **Siguiente:** T1-15, medir con un modelo real, y T2-03. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
+**Estado:** E1 construida, como 0.1.0: se publica al llegar a `main` ([ADR-20](docs/decisiones.md#adr-20)). De E2, hechas T2-01, T2-02, T2-03 y T2-11. **Siguiente:** T1-15, medir con un modelo real, y T2-04. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
 
 ## Orden
 
@@ -80,7 +80,7 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 |---|---|---|---|---|
 | T2-01 | Conjuntos de evaluación en la plataforma (**hecho**) | E1 | Versionados, importables y por base | M |
 | T2-02 | Ejecuciones y comparación (**hecho**) | T2-01 | Dos índices o configuraciones lado a lado, con latencia y costo | L |
-| T2-03 | Configuraciones de recuperación con versión | T2-01 | Publicar y volver atrás; cada consulta dice cuál usó | M |
+| T2-03 | Configuraciones de recuperación con versión (**hecho**) | T2-01 | Publicar y volver atrás; cada consulta dice cuál usó | M |
 | T2-04 | Métricas de respuesta | T2-02 | Fidelidad, relevancia, citas exactas y cobertura, con modelo juez y su sesgo declarado | L |
 | T2-05 | Reranking | T2-02 | Protocolo `/rerank`; comparación publicada; si falla, se responde sin él y se avisa | M |
 | T2-06 | Padre e hijo, y jerárquica | T2-02 | Busca en pequeño, entrega la sección | M |

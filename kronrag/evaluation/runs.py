@@ -56,6 +56,16 @@ def _snapshot(index: KnowledgeIndex) -> dict[str, Any]:
     }
 
 
+def _measured(index: KnowledgeIndex, values: dict[str, Any], k: int) -> RetrievalConfig:
+    """Lo que de verdad se va a medir con esa configuración."""
+    config = RetrievalConfig.model_validate(values)
+    if index.embedding_id is None and config.mode == "hybrid":
+        config.mode = "lexical"
+    # Se cuenta por documento, y varios fragmentos pueden ser del mismo.
+    config.top_k = min(k * 3, 50)
+    return config
+
+
 def start(
     session: Session,
     actor: Actor,
@@ -70,14 +80,10 @@ def start(
     version = sets.version(session, found, number)
     base = bases.get(session, actor, found.knowledge_base_id)
     index = bases.active_index(session, base.id)
-    config = RetrievalConfig.model_validate({**base.retrieval, **overrides})
-    if index.embedding_id is None:
-        if config.mode == "semantic":
-            raise Conflict("La base no tiene modelo de embeddings.", code="no_embeddings")
-        # Lo que de verdad va a medir.
-        config.mode = "lexical"
-    # Se cuenta por documento, y varios fragmentos pueden ser del mismo.
-    config.top_k = min(k * 3, 50)
+    config = _measured(index, {**base.retrieval, **overrides}, k)
+    if index.embedding_id is None and config.mode == "semantic":
+        raise Conflict("La base no tiene modelo de embeddings.", code="no_embeddings")
+    published = config == _measured(index, base.retrieval, k)
     run = EvaluationRun(
         organization_id=actor.organization_id,
         knowledge_base_id=base.id,
@@ -86,6 +92,7 @@ def start(
         label=label,
         k=k,
         retrieval=config.model_dump(),
+        retrieval_version=base.retrieval_version if published else None,
         index=_snapshot(index),
         total=version.size,
     )

@@ -7,7 +7,7 @@ Plataforma open source y autohospedable de conocimiento y recuperación para apl
   <img src="docs/images/probar.webp" alt="Consola de KronRAG: una consulta y los fragmentos que encuentra, con su sección y su posición">
 </picture>
 
-> **En desarrollo: aún no hay versión publicada.** Está probado con modelos simulados, no con uno real, y nadie ajeno al proyecto ha revisado su seguridad. Lee los [límites](docs/seguridad.md#límites-conocidos).
+> **Es una 0.x: puede cambiar entre versiones.** Está probado con modelos simulados, no con uno real, y nadie ajeno al proyecto ha revisado su seguridad. Lee los [límites](docs/seguridad.md#límites-conocidos).
 
 ## Empezar
 
@@ -17,9 +17,11 @@ Con [Docker](https://docs.docker.com/get-started/get-docker/) en marcha:
 git clone https://github.com/Blandskron/KronRAG.git
 cd KronRAG
 cp .env.example .env    # y pon una contraseña en KRONRAG_DB_PASSWORD
-docker compose up -d --build --wait
+docker compose up -d --wait
 docker compose logs kronrag
 ```
+
+Usa la imagen [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag), para `amd64` y `arm64`. Con `--build` se construye desde el código.
 
 1. Abre el enlace que aparece y crea tu cuenta.
 2. Crea una base y carga un documento. **No hace falta ningún modelo**: sin él, busca por palabras.
