@@ -63,7 +63,7 @@ def serve(_: argparse.Namespace) -> None:
     from kronrag.api.app import create_app
     from kronrag.core import logs
     from kronrag.core.config import settings
-    from kronrag.ingestion.worker import Worker
+    from kronrag.worker import Worker
 
     config = settings()
     _migrate()
@@ -140,8 +140,10 @@ def verify(options: argparse.Namespace) -> None:
 
 
 def evaluate(options: argparse.Namespace) -> None:
-    from kronrag.evaluation.runner import run
+    from kronrag.evaluation.runner import regressions, run
 
+    # Antes de medir: un archivo que falta no debe descubrirse al final.
+    baseline = json.loads(options.baseline.read_text("utf-8")) if options.baseline else None
     report = run(
         dataset=options.dataset,
         base_url=options.url,
@@ -149,11 +151,15 @@ def evaluate(options: argparse.Namespace) -> None:
         modes=options.mode or ["lexical", "semantic", "hybrid"],
         k=options.k,
     )
-    print(json.dumps(report, ensure_ascii=False, indent=2))
-    if options.min_recall is not None:
-        worst = min(mode["recall"] for mode in report["modes"].values())
-        if worst < options.min_recall:
-            raise SystemExit(f"Recall@{options.k} {worst:.3f}: por debajo de {options.min_recall}.")
+    text = json.dumps(report, ensure_ascii=False, indent=2)
+    print(text)
+    if options.output:
+        options.output.write_text(text + "\n", "utf-8", newline="\n")
+    limits = {"recall": options.min_recall, "ndcg": options.min_ndcg}
+    minimum = {name: value for name, value in limits.items() if value is not None}
+    problems = regressions(report, minimum=minimum, baseline=baseline, max_drop=options.max_drop)
+    if problems:
+        raise SystemExit("\n".join(problems))
 
 
 def healthcheck(_: argparse.Namespace) -> None:
@@ -203,6 +209,12 @@ def main() -> None:
     command.add_argument("--mode", action="append", choices=["lexical", "semantic", "hybrid"])
     command.add_argument("-k", type=int, default=10)
     command.add_argument("--min-recall", type=float, help="falla si algún modo queda por debajo")
+    command.add_argument("--min-ndcg", type=float, help="igual, con nDCG")
+    command.add_argument("--output", type=Path, help="guarda el informe")
+    command.add_argument("--baseline", type=Path, help="informe anterior con el que comparar")
+    command.add_argument(
+        "--max-drop", type=float, default=0.02, help="cuánto puede bajar recall o nDCG (0.02)"
+    )
 
     options = parser.parse_args()
     try:

@@ -110,6 +110,28 @@ def test_a_new_owner_reaches_a_cited_answer(server, browser, provider):
     expect(page.get_by_text("Con citas", exact=True)).to_be_visible()
     audit(page, "answer")
 
+    page.get_by_role("link", name="Evaluar", exact=True).click()
+    page.get_by_label("Nombre", exact=True).fill("Preguntas")
+    questions = (
+        '{"query": "devolución", "relevant": ["x"]}\n{"query": "contrato", "relevant": ["y"]}'
+    )
+    file = {"name": "p.jsonl", "mimeType": "", "buffer": questions.encode()}
+    page.get_by_label("Archivo", exact=True).set_input_files([{**file, "buffer": b"{}\nno"}])
+    page.get_by_role("button", name="Importar").click()
+    expect(page.get_by_text("Línea 2: no es JSON válido.")).to_be_visible()
+    page.get_by_label("Archivo", exact=True).set_input_files([file])
+    page.get_by_role("button", name="Importar").click()
+    page.get_by_role("checkbox", name="Léxica").check()
+    page.get_by_role("button", name="Medir").click()
+    expect(page.get_by_text("Hecho", exact=True)).to_have_count(2, timeout=30_000)
+    audit(page, "evaluate")
+    page.get_by_role("link", name="Híbrida, índice 1").click()
+    expect(page.get_by_text("No están en la base y bajan la nota: x, y")).to_be_visible()
+    audit(page, "run")
+    page.get_by_role("button", name="Comparar").click()
+    expect(page.get_by_text("Con 2 preguntas la diferencia puede ser casualidad")).to_be_visible()
+    audit(page, "comparison")
+
     page.get_by_role("link", name="Claves de API").click()
     page.get_by_label("Nombre", exact=True).fill("Web")
     page.get_by_role("button", name="Crear clave").click()

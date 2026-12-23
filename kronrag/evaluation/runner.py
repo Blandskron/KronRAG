@@ -4,9 +4,9 @@ El conjunto es JSON por líneas: ``{"query": "…", "relevant": ["id-externo", �
 ``external_id`` o el identificador de los documentos que contienen la respuesta.
 """
 
+import hashlib
 import json
 import os
-import statistics
 from pathlib import Path
 from typing import Any
 
@@ -33,18 +33,15 @@ def load(path: Path) -> list[dict[str, Any]]:
     return cases
 
 
-def _ranked(results: list[dict[str, Any]], relevant: set[str]) -> list[str]:
-    """Documentos por orden, sin repetir: varios fragmentos del mismo cuentan una vez."""
-    names = (
-        result["document_id"] if result["document_id"] in relevant else result["external_id"]
-        for result in results
-    )
-    return list(dict.fromkeys(name or "" for name in names))
-
-
 def _client(base_url: str, key: str) -> httpx.Client:
     headers = {"Authorization": f"Bearer {key}"}
     return httpx.Client(base_url=base_url, headers=headers, timeout=60)
+
+
+def _digest(cases: list[dict[str, Any]]) -> str:
+    """Identifica las preguntas: dos informes de conjuntos distintos no se comparan."""
+    text = json.dumps(cases, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def run(
@@ -54,13 +51,10 @@ def run(
     if not key:
         raise SystemExit("Pon una clave con alcance «search» en KRONRAG_API_KEY.")
     cases = load(dataset)
-    report: dict[str, Any] = {"cases": len(cases), "k": k, "modes": {}}
+    report: dict[str, Any] = {"cases": len(cases), "digest": _digest(cases), "k": k, "modes": {}}
     with _client(base_url, key) as http:
         for mode in modes:
-            scores: dict[str, list[float]] = {
-                name: [] for name in ("recall", "precision", "mrr", "ndcg", "milliseconds")
-            }
-            missed = []
+            results, missed = [], []
             for case in cases:
                 body = {
                     "query": case["query"],
@@ -77,22 +71,36 @@ def run(
                 if found["warnings"]:
                     raise SystemExit(f"Medición no válida: {found['warnings'][0]}")
                 relevant = set(case["relevant"])
-                ranked = _ranked(found["results"], relevant)
-                scores["recall"].append(metrics.recall_at(relevant, ranked, k))
-                scores["precision"].append(metrics.precision_at(relevant, ranked, k))
-                scores["mrr"].append(metrics.reciprocal_rank(relevant, ranked, k))
-                scores["ndcg"].append(metrics.ndcg_at(relevant, ranked, k))
-                scores["milliseconds"].append(found["milliseconds"])
-                if scores["recall"][-1] < 1:
+                pairs = [(item["document_id"], item["external_id"]) for item in found["results"]]
+                scores = metrics.score(relevant, metrics.by_document(pairs, relevant), k)
+                results.append({**scores, "milliseconds": found["milliseconds"]})
+                if scores["recall"] < 1:
                     missed.append(case["query"])
-            summary: dict[str, Any] = {
-                name: round(statistics.fmean(values), 4)
-                for name, values in scores.items()
-                if name != "milliseconds"
-            }
-            ordered = sorted(scores["milliseconds"])
-            summary["p50_milliseconds"] = ordered[len(ordered) // 2]
-            summary["p95_milliseconds"] = ordered[min(int(len(ordered) * 0.95), len(ordered) - 1)]
-            summary["missed"] = missed[:20]
-            report["modes"][mode] = summary
+            report["modes"][mode] = {**metrics.summarize(results), "missed": missed[:20]}
     return report
+
+
+def regressions(
+    report: dict[str, Any],
+    *,
+    minimum: dict[str, float],
+    baseline: dict[str, Any] | None,
+    max_drop: float,
+) -> list[str]:
+    """Qué métricas no llegan al mínimo o bajan más de lo permitido."""
+    problems = []
+    if baseline is not None:
+        if any(baseline.get(name) != report[name] for name in ("digest", "k")):
+            raise SystemExit("El informe de referencia es de otras preguntas o de otra k.")
+        if absent := report["modes"].keys() - baseline["modes"].keys():
+            raise SystemExit(f"La referencia no mide: {', '.join(sorted(absent))}.")
+    for mode, measured in report["modes"].items():
+        for name, least in minimum.items():
+            if measured[name] < least:
+                problems.append(f"{mode}: {name} {measured[name]:.3f}, por debajo de {least}")
+        if baseline is not None:
+            for name in ("recall", "ndcg"):
+                before = baseline["modes"][mode][name]
+                if before - measured[name] > max_drop + 1e-9:
+                    problems.append(f"{mode}: {name} baja de {before:.3f} a {measured[name]:.3f}")
+    return problems

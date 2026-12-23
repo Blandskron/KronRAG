@@ -14,13 +14,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from kronrag import __version__
-from kronrag.api import access, knowledge, operations, retrieval
+from kronrag.api import access, evaluation, knowledge, operations, retrieval
 from kronrag.api.middleware import Envelope
 from kronrag.api.schemas import Problem
 from kronrag.core.config import settings
 from kronrag.core.errors import KronRAGError
 from kronrag.core.logs import request_id
-from kronrag.ingestion.worker import Worker
+from kronrag.worker import Worker
 
 log = logging.getLogger("kronrag.api")
 STATIC = Path(__file__).resolve().parent.parent / "console"
@@ -138,8 +138,8 @@ def create_app(*, worker: Worker | None = None) -> FastAPI:
                 "content": {"application/problem+json": {"schema": Problem.model_json_schema()}},
             }
         }
-        for router in (access.router, knowledge.router, retrieval.router, operations.router):
-            app.include_router(router, prefix="/api/v1", responses=errors)  # type: ignore[arg-type]
+        for module in (access, knowledge, retrieval, evaluation, operations):
+            app.include_router(module.router, prefix="/api/v1", responses=errors)  # type: ignore[arg-type]
         _docs(app)
         app.mount("/console", StaticFiles(directory=STATIC), name="console")
 

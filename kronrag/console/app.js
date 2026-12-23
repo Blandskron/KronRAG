@@ -106,7 +106,7 @@ async function newBasePage() {
 }
 
 function tabs(base, current) {
-  const items = [["", "Documentos"], ["/try", "Probar"], ["/settings", "Configuración"]];
+  const items = [["", "Documentos"], ["/try", "Probar"], ["/evaluate", "Evaluar"], ["/settings", "Configuración"]];
   return h("nav", { class: "k-nav", "aria-label": "De la base" }, items.map(([path, text]) => h("a", { href: `#/bases/${base.id}${path}`, "aria-current": path === current ? "page" : null }, text)));
 }
 
@@ -218,6 +218,107 @@ async function tryPage(id) {
     }), output);
 }
 
+// --- Evaluar -----------------------------------------------------------------------------
+
+const METRICS = [["recall", "Recall"], ["precision", "Precision"], ["mrr", "MRR"], ["ndcg", "nDCG"]];
+const score = (value) => (value === undefined ? "—" : value.toLocaleString("es", { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+const signed = (value) => (value > 0 ? "+" : "") + score(value);
+const modeName = (run) => Object.fromEntries(MODES)[run.retrieval.mode];
+const runName = (run) => run.label || `${modeName(run)}, índice ${run.index.number}`;
+const measured = (run) => `${runName(run)} · ${date(run.created_at)}`;
+
+/** Un archivo JSON por líneas. El error dice en cuál. */
+async function readCases(file) {
+  const cases = [];
+  for (const [index, line] of (await file.text()).replace(/^\uFEFF/, "").split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    try { cases.push(JSON.parse(line)); } catch { throw new Error(`Línea ${index + 1}: no es JSON válido.`); }
+  }
+  if (!cases.length) throw new Error("El archivo no tiene preguntas.");
+  return cases;
+}
+
+async function evaluatePage(id) {
+  const [base, sets, runs] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/evaluation-sets`), get(`/knowledge-bases/${id}/evaluation-runs?limit=100`)]);
+  if (runs.items.some((r) => ["queued", "running"].includes(r.status))) again(2000);
+  const modes = base.embedding_id ? MODES : [["lexical", "Léxica"]];
+  const example = '{"query": "¿Cuántos días tengo para devolver algo?", "relevant": ["politica-devoluciones"]}';
+  return h("div", { class: "app-stack" }, heading(base.name), tabs(base, "/evaluate"),
+    sets.total > 0 && card("Medir", form([
+      h("div", { class: "k-grid" },
+        field("Conjunto", "set", { options: sets.items.map((s) => [s.id, `${s.name} · v${s.version} · ${number(s.size)} preguntas`]) }),
+        field("Resultados que cuentan (k)", "k", { type: "number", min: 1, max: 50, value: 5, required: true }),
+        field("Etiqueta", "label", { maxlength: 120, placeholder: "Fragmentos de 600", hint: "Opcional. Para reconocerla después." })),
+      h("fieldset", { class: "app-tight" }, h("legend", {}, "Búsqueda"), modes.map(([value, text]) => check(text, "modes", value === (base.embedding_id ? base.retrieval.mode : "lexical"), value))),
+    ], "Medir", async (data) => {
+      if (!data.getAll("modes").length) throw new Error("Elige al menos una búsqueda.");
+      for (const mode of data.getAll("modes")) await post(`/evaluation-sets/${data.get("set")}/runs`, { k: Number(data.get("k")), label: data.get("label"), retrieval: { mode } });
+      say("Midiendo."); route();
+    })),
+    sets.total > 0 && h("section", { class: "app-stack" }, h("h2", {}, "Ejecuciones"),
+      table("Ejecuciones", ["Ejecución", "Conjunto", "Búsqueda", "Índice", "Estado", "Recall", "nDCG", "p95"], runs.items.map((r) => [
+        link(`/runs/${r.id}`, runName(r)), `${r.set_name} · v${r.version} · k=${r.k}`, modeName(r), r.index.number, r.status === "running" ? `${number(r.done)} de ${number(r.total)}` : state(r.status),
+        score(r.metrics.recall), score(r.metrics.ndcg), r.metrics.p95_milliseconds === undefined ? "—" : `${number(r.metrics.p95_milliseconds)} ms`,
+      ]), "Todavía no hay ninguna.")),
+    card("Preguntas", h("p", {}, "Preguntas reales con los documentos que las responden. Con 30 o más ya se puede decidir algo."),
+      sets.total > 0 && table("Conjuntos", ["Nombre", "Versión", "Preguntas", "Acciones"], sets.items.map((s) => [
+        s.name, s.version, number(s.size), button("Eliminar", confirmed(`¿Eliminar «${s.name}»?`, "Se borran también sus versiones y todo lo medido con él.", "Eliminar conjunto", async () => { await request("DELETE", `/evaluation-sets/${s.id}`); route(); }), { "data-variant": "danger" }),
+      ]), ""),
+      form([
+        h("div", { class: "k-grid" }, field("Nombre", "name", { required: true, maxlength: 120, hint: "Si ya existe, se publica otra versión." }),
+          field("Archivo", "cases", { type: "file", required: true, accept: ".jsonl,.ndjson,.json,.txt", hint: "Una pregunta por línea, en JSON." })),
+        h("pre", { class: "app-code", tabindex: "0", "aria-label": "Ejemplo de línea" }, example),
+        h("p", { class: "app-muted" }, "En «relevant» van los identificadores propios de los documentos, o los de KronRAG. Las preguntas se guardan: no incluyas datos personales."),
+      ], "Importar", async (data) => {
+        const name = data.get("name").trim(), cases = await readCases(data.get("cases"));
+        const existing = sets.items.find((s) => s.name === name);
+        await (existing ? post(`/evaluation-sets/${existing.id}/versions`, { cases }) : post(`/knowledge-bases/${id}/evaluation-sets`, { name, cases }));
+        say("Importado."); route();
+      })));
+}
+
+const documentsCell = (names, relevant) => (names.length ? names.map((n) => h("div", {}, relevant.includes(n) ? h("strong", {}, `${n} ✓`) : n)) : "Ninguno");
+
+async function runPage(id) {
+  const run = await get(`/evaluation-runs/${id}`);
+  const busy = ["queued", "running"].includes(run.status);
+  if (busy) again(2000);
+  const { items } = await get(`/knowledge-bases/${run.knowledge_base_id}/evaluation-runs?limit=200`);
+  const others = items.filter((r) => r.id !== run.id && r.status === "succeeded" && r.set_id === run.set_id && r.version === run.version && r.k === run.k);
+  const missed = run.results.filter((r) => r.recall < 1);
+  const stat = (label, value) => h("div", { class: "k-card app-tight" }, h("span", { class: "app-muted" }, label), h("span", { class: "app-stat" }, value));
+  return h("div", { class: "app-stack" }, heading(runName(run), button("Eliminar", confirmed("¿Eliminar esta ejecución?", "Se pierden sus resultados.", "Eliminar ejecución", async () => { await request("DELETE", `/evaluation-runs/${id}`); go(`/bases/${run.knowledge_base_id}/evaluate`); }), { "data-variant": "danger" })),
+    h("p", {}, link(`/bases/${run.knowledge_base_id}/evaluate`, "← Evaluaciones de la base")),
+    busy && h("p", { class: "k-alert" }, `Midiendo: ${number(run.done)} de ${number(run.total)} preguntas.`),
+    run.error && h("p", { class: "k-alert", "data-status": "error" }, run.error),
+    run.unknown.length > 0 && h("p", { class: "k-alert", "data-status": "warning" }, `No están en la base y bajan la nota: ${run.unknown.slice(0, 10).join(", ")}${run.unknown.length > 10 ? "…" : ""}`),
+    run.status === "succeeded" && h("div", { class: "k-grid" }, METRICS.map(([name, text]) => stat(`${text}@${run.k}`, score(run.metrics[name])))),
+    others.length > 0 && run.status === "succeeded" && card("Comparar", form([field("Con la referencia", "baseline", { options: others.map((r) => [r.id, measured(r)]) })], "Comparar", async (data) => go(`/runs/${id}/vs/${data.get("baseline")}`), { variant: "secondary" })),
+    card("Con qué se midió", h("dl", { class: "app-facts" }, [
+      ["Conjunto", `${run.set_name}, versión ${run.version}, ${number(run.total)} preguntas`], ["Búsqueda", modeName(run)], ["Índice", `N.º ${run.index.number}: ${run.index.chunking.strategy}, ${run.index.chunking.size}/${run.index.chunking.overlap}`],
+      ["Modelo", run.index.model ?? "Ninguno"], ["Latencia", run.metrics.p50_milliseconds === undefined ? "—" : `mediana ${number(run.metrics.p50_milliseconds)} ms, p95 ${number(run.metrics.p95_milliseconds)} ms`], ["Tokens de embeddings", number(run.usage.embedding_tokens)],
+    ].map(([name, value]) => [h("dt", {}, name), h("dd", {}, value)]))),
+    run.status === "succeeded" && h("section", { class: "app-stack" }, h("h2", {}, `Preguntas a las que les falta algún documento (${number(missed.length)})`),
+      table("Preguntas incompletas", ["Pregunta", "Esperado", "Encontrado"], missed.map((r) => [r.query, documentsCell(r.relevant, []), documentsCell(r.found, r.relevant)]), "Ninguna.")));
+}
+
+async function comparisonPage(id, baseline) {
+  const c = await get(`/evaluation-runs/${id}/comparison?baseline=${baseline}`);
+  const verdict = (d) => (!c.enough ? "Faltan preguntas" : d.low > 0 ? h("span", { class: "k-badge", "data-status": "success" }, "Mejora") : d.high < 0 ? h("span", { class: "k-badge", "data-status": "error" }, "Empeora") : "Sin diferencia clara");
+  const cases = (title, items) => h("section", { class: "app-stack" }, h("h2", {}, `${title} (${number(items.length)})`),
+    table(title, ["Pregunta", "Referencia", "Candidata", "nDCG"], items.map((i) => [i.query, documentsCell(i.baseline, i.relevant), documentsCell(i.candidate, i.relevant), signed(i.change)]), "Ninguna."));
+  const latency = (run) => `${number(run.metrics.p95_milliseconds)} ms`;
+  return h("div", { class: "app-stack" }, heading("Comparación"), h("p", {}, link(`/runs/${id}`, "← Volver a la ejecución")),
+    h("dl", { class: "app-facts" }, h("dt", {}, "Referencia"), h("dd", {}, link(`/runs/${c.baseline.id}`, measured(c.baseline))), h("dt", {}, "Candidata"), h("dd", {}, link(`/runs/${c.candidate.id}`, measured(c.candidate)))),
+    !c.enough && h("p", { class: "k-alert", "data-status": "warning" }, `Con ${number(c.candidate.total)} preguntas la diferencia puede ser casualidad. Usa 30 o más.`),
+    table("Métricas", ["Métrica", "Referencia", "Candidata", "Diferencia", "Intervalo del 95 %", "Conclusión"], [
+      ...METRICS.map(([name, text]) => { const d = c.metrics[name]; return [`${text}@${c.candidate.k}`, score(d.baseline), score(d.candidate), signed(d.change), `${signed(d.low)} a ${signed(d.high)}`, verdict(d)]; }),
+      ["Latencia p95", latency(c.baseline), latency(c.candidate), "", "", ""],
+      ["Tokens de embeddings", number(c.baseline.usage.embedding_tokens), number(c.candidate.usage.embedding_tokens), "", "", ""],
+    ], ""),
+    cases("Mejoran", c.improved), cases("Empeoran", c.worsened));
+}
+
 // --- Documento ---------------------------------------------------------------------------
 
 async function documentPage(id, page = "0") {
@@ -299,7 +400,7 @@ async function keysPage() {
 async function jobsPage() {
   const { items } = await get("/jobs?limit=100");
   if (items.some((j) => ["queued", "running"].includes(j.status))) again(3000);
-  const kinds = { ingest: "Procesar documento", reindex: "Reindexar", purge: "Borrar archivos" };
+  const kinds = { ingest: "Procesar documento", reindex: "Reindexar", purge: "Borrar archivos", evaluate: "Evaluar" };
   return h("div", { class: "app-stack" }, heading("Trabajos"),
     table("Trabajos", ["Trabajo", "Estado", "Intentos", "Creado", "Detalle"], items.map((j) => [kinds[j.kind] ?? j.kind, state(j.status), j.attempts, date(j.created_at), j.error ?? (j.progress.documents ? `${number(j.progress.documents)} documentos` : "")]), "Todavía no hay ninguno."));
 }
@@ -315,7 +416,8 @@ async function auditPage() {
 const ROUTES = [
   [/^\/setup(?:\/([\w-]+))?$/, setupPage, true], [/^\/login$/, loginPage, true], [/^\/$/, homePage],
   [/^\/bases$/, basesPage], [/^\/bases\/new$/, newBasePage], [/^\/bases\/([\w-]+)$/, documentsPage], [/^\/bases\/([\w-]+)\/page\/(\d+)$/, documentsPage],
-  [/^\/bases\/([\w-]+)\/try$/, tryPage], [/^\/bases\/([\w-]+)\/settings$/, settingsPage], [/^\/documents\/([\w-]+)$/, documentPage], [/^\/documents\/([\w-]+)\/page\/(\d+)$/, documentPage],
+  [/^\/bases\/([\w-]+)\/try$/, tryPage], [/^\/bases\/([\w-]+)\/settings$/, settingsPage], [/^\/bases\/([\w-]+)\/evaluate$/, evaluatePage], [/^\/runs\/([\w-]+)$/, runPage], [/^\/runs\/([\w-]+)\/vs\/([\w-]+)$/, comparisonPage],
+  [/^\/documents\/([\w-]+)$/, documentPage], [/^\/documents\/([\w-]+)\/page\/(\d+)$/, documentPage],
   [/^\/models$/, modelsPage], [/^\/keys$/, keysPage], [/^\/jobs$/, jobsPage], [/^\/audit$/, auditPage],
 ];
 const MENU = [["/", "Inicio"], ["/bases", "Bases"], ["/models", "Modelos"], ["/keys", "Claves de API"], ["/jobs", "Trabajos"], ["/audit", "Actividad"]];

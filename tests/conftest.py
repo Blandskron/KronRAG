@@ -173,8 +173,8 @@ def work(database: None) -> Callable[[], int]:
     """Ejecuta los trabajos pendientes, también los que esperan un reintento."""
     from sqlalchemy import text
 
+    from kronrag import worker
     from kronrag.core.db import transaction
-    from kronrag.ingestion import worker
 
     def drain(limit: int = 100) -> int:
         done = 0

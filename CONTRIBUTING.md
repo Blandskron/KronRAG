@@ -4,7 +4,7 @@ Sigue el estándar Git Flow de Blandskron, BLK-ENG-001 v1.0. Las pruebas y las r
 
 **Un fallo de seguridad no va en una incidencia ni en un pull request:** usa el [formulario privado](SECURITY.md).
 
-> Aún no existe `develop` ni hay ramas protegidas: es la decisión [P-03](docs/decisiones.md#pendientes-del-propietario). Tampoco se aceptan contribuciones externas hasta confirmar la licencia (P-01).
+> `main` y `develop` aún no están protegidas: es la decisión [P-03](docs/decisiones.md#pendientes-del-propietario). Tampoco se aceptan contribuciones externas hasta confirmar la licencia (P-01).
 
 ```mermaid
 flowchart LR

@@ -13,14 +13,18 @@ Un archivo JSON por líneas, con los `external_id` de los documentos que contien
 
 Admite también `principals`, para los documentos restringidos.
 
-## 2. Mide
+## 2. Mide y compara
 
-```bash
-export KRONRAG_API_KEY=krag_…   # con alcance «search»
-uv run kronrag evaluate preguntas.jsonl --knowledge-base <id> -k 5
-```
+En la consola, abre la base y entra en **Evaluar**: importa el archivo, elige las búsquedas y pulsa **Medir**. Importar otra vez con el mismo nombre publica una versión nueva; lo ya medido conserva la suya.
 
-Compara los modos `lexical`, `semantic` y `hybrid`, y enseña las preguntas que fallan. `--mode` elige uno.
+Para comparar dos fragmentaciones o dos modelos, mide, reindexa y vuelve a medir: cada ejecución guarda con qué índice se hizo. Después, **Comparar** enseña qué preguntas mejoran y cuáles empeoran.
+
+- **Intervalo del 95 %:** si incluye el cero, no hay diferencia clara. Con menos de 30 preguntas no se saca ninguna conclusión.
+- **El costo** son los tokens de embeddings que declara el proveedor, no un precio.
+- **Si el modelo falla, la ejecución falla:** no se da nota a media configuración.
+- Las preguntas se guardan en la base de datos. No incluyas datos personales.
+
+Lo mismo está en la API, en «Evaluación», con el alcance `admin`.
 
 | Métrica | Pregunta que responde |
 |---|---|
@@ -33,8 +37,18 @@ Se cuenta por documento: varios fragmentos del mismo cuentan una vez.
 
 ## 3. Que no empeore
 
-`--min-recall 0.85` termina con error si algún modo baja de ahí. Sirve en tu CI.
+`kronrag evaluate` mide desde fuera, con una clave de alcance `search`, y sirve en tu CI:
+
+```bash
+export KRONRAG_API_KEY=krag_…
+uv run kronrag evaluate preguntas.jsonl --knowledge-base <id> -k 5 --output referencia.json
+uv run kronrag evaluate preguntas.jsonl --knowledge-base <id> -k 5 --baseline referencia.json
+```
+
+La segunda termina con error si recall o nDCG bajan más de 0,02 en algún modo (`--max-drop`). También hay mínimos fijos: `--min-recall` y `--min-ndcg`.
+
+El propio KronRAG hace esto en cada cambio con [40 preguntas en español](../tests/regression/preguntas.jsonl): la búsqueda por palabras obtiene recall@5 de 0,96 y nDCG@5 de 0,91. Son 15 documentos cortos e inventados: vigila que nada se rompa, no predice tu resultado.
 
 ## Qué no mide todavía
 
-La fidelidad y la relevancia de las respuestas, ni comparaciones guardadas en la consola: son la etapa E2 del [roadmap](../ROADMAP.md). **KronRAG no se ha medido aún con un modelo real ni con un conjunto público.**
+La fidelidad y la relevancia de las respuestas: es la tarea T2-04 del [roadmap](../ROADMAP.md). **KronRAG no se ha medido aún con un modelo real ni con un conjunto público.**
