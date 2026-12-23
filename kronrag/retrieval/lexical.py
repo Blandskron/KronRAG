@@ -9,6 +9,7 @@ import uuid
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from kronrag.core.text import codes
 from kronrag.stores import Hit, Visibility
 from kronrag.stores.visibility import condition
 
@@ -80,6 +81,6 @@ def search(
             GROUP BY m.id ORDER BY score DESC, m.id LIMIT :limit
             """  # noqa: S608
         ),
-        {**values, "query": query, "index_id": index_id, "limit": limit},
+        {**values, "query": f"{query} {codes(query)}", "index_id": index_id, "limit": limit},
     )
     return [Hit(row.id, float(row.score)) for row in rows]

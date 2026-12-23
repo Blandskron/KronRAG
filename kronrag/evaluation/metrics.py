@@ -1,4 +1,4 @@
-"""Métricas de recuperación con relevancia binaria. Puras."""
+"""Métricas de recuperación, con relevancia binaria, y su resumen. Puras."""
 
 import math
 import statistics
@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from typing import Any
 
 NAMES = ("recall", "precision", "mrr", "ndcg")
+# De la respuesta. Todas menos la última las da el juez.
+JUDGED = ("fidelity", "citations", "relevance", "coverage")
+ANSWER = (*JUDGED, "abstention")
 
 
 def recall_at(relevant: set[str], ranked: list[str], k: int) -> float:
@@ -39,7 +42,10 @@ def by_document(found: Iterable[tuple[str, str | None]], relevant: set[str]) -> 
     return list(dict.fromkeys(names))
 
 
-def score(relevant: set[str], ranked: list[str], k: int) -> dict[str, float]:
+def score(relevant: set[str], ranked: list[str], k: int) -> dict[str, float | None]:
+    if not relevant:
+        # Pregunta sin respuesta en la base: no hay nada que encontrar.
+        return dict.fromkeys(NAMES)
     return {
         "recall": recall_at(relevant, ranked, k),
         "precision": precision_at(relevant, ranked, k),
@@ -49,13 +55,15 @@ def score(relevant: set[str], ranked: list[str], k: int) -> dict[str, float]:
 
 
 def summarize(results: list[dict[str, Any]]) -> dict[str, float]:
-    """Medias de cada métrica, y mediana y p95 de la latencia."""
-    summary: dict[str, float] = {
-        name: round(statistics.fmean(result[name] for result in results), 4) for name in NAMES
-    }
-    times = sorted(result["milliseconds"] for result in results)
-    summary["p50_milliseconds"] = times[(len(times) - 1) // 2]
-    summary["p95_milliseconds"] = times[math.ceil(len(times) * 0.95) - 1]
+    """Medias de cada métrica sobre las preguntas donde aplica, y mediana y p95 de la latencia."""
+    summary: dict[str, float] = {}
+    for name in (*NAMES, *ANSWER):
+        if values := [r[name] for r in results if r.get(name) is not None]:
+            summary[name] = round(statistics.fmean(values), 4)
+    for field, prefix in (("milliseconds", ""), ("answer_milliseconds", "answer_")):
+        if times := sorted(r[field] for r in results if r.get(field) is not None):
+            summary[f"{prefix}p50_milliseconds"] = times[(len(times) - 1) // 2]
+            summary[f"{prefix}p95_milliseconds"] = times[math.ceil(len(times) * 0.95) - 1]
     return summary
 
 
@@ -67,18 +75,28 @@ class Difference:
     # Intervalo del 95 % de la diferencia media por pregunta.
     low: float
     high: float
+    # En cuántas preguntas aplica a las dos.
+    questions: int
 
 
-def difference(baseline: list[float], candidate: list[float]) -> Difference:
+def difference(baseline: list[float | None], candidate: list[float | None]) -> Difference | None:
     """Compara pregunta a pregunta: es más sensible que comparar dos medias."""
-    changes = [after - before for before, after in zip(baseline, candidate, strict=True)]
+    pairs = [
+        (before, after)
+        for before, after in zip(baseline, candidate, strict=True)
+        if before is not None and after is not None
+    ]
+    if not pairs:
+        return None
+    changes = [after - before for before, after in pairs]
     mean = statistics.fmean(changes)
     # Aproximación normal: vale con unas decenas de preguntas, no con cinco.
     error = statistics.stdev(changes) / math.sqrt(len(changes)) if len(changes) > 1 else 0.0
     return Difference(
-        baseline=round(statistics.fmean(baseline), 4),
-        candidate=round(statistics.fmean(candidate), 4),
+        baseline=round(statistics.fmean(before for before, _ in pairs), 4),
+        candidate=round(statistics.fmean(after for _, after in pairs), 4),
         change=round(mean, 4),
         low=round(mean - 1.96 * error, 4),
         high=round(mean + 1.96 * error, 4),
+        questions=len(pairs),
     )

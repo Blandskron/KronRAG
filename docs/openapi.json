@@ -4229,7 +4229,7 @@
           "Evaluación"
         ],
         "summary": "Medir",
-        "description": "Hace una búsqueda por pregunta con el índice activo. No usa el modelo de respuestas.",
+        "description": "Hace una búsqueda por pregunta con el índice activo.\n\nCon `judge_id`, además responde con el modelo de la base y otro modelo juzga la respuesta.",
         "operationId": "start_run_api_v1_evaluation_sets__set_id__runs_post",
         "security": [
           {
@@ -5370,6 +5370,63 @@
         ],
         "title": "AnswerOut"
       },
+      "AnswersOut": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions",
+            "description": "Las de la base al empezar."
+          },
+          "judge": {
+            "type": "string",
+            "title": "Judge"
+          },
+          "same_model": {
+            "type": "boolean",
+            "title": "Same Model",
+            "description": "El juez es el que responde: tiende a aprobarse."
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K"
+          },
+          "unjudged": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unjudged",
+            "description": "Respuestas que el juez no evaluó en la forma pedida."
+          },
+          "controls": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "instructions",
+          "judge",
+          "same_model",
+          "top_k"
+        ],
+        "title": "AnswersOut"
+      },
       "ApiKeyCreated": {
         "properties": {
           "id": {
@@ -5743,9 +5800,25 @@
             },
             "type": "array",
             "maxItems": 100,
-            "minItems": 1,
             "title": "Relevant",
             "description": "`external_id` o identificador de los documentos que la responden."
+          },
+          "answerable": {
+            "type": "boolean",
+            "title": "Answerable",
+            "description": "Falso si la base no tiene la respuesta y lo correcto es callar.",
+            "default": true
+          },
+          "facts": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Facts",
+            "description": "Lo que una buena respuesta tiene que decir."
           },
           "filters": {
             "additionalProperties": true,
@@ -5766,8 +5839,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "query",
-          "relevant"
+          "query"
         ],
         "title": "CaseIn"
       },
@@ -5792,24 +5864,159 @@
             "title": "Found"
           },
           "recall": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Recall"
           },
           "precision": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Precision"
           },
           "mrr": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Mrr"
           },
           "ndcg": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Ndcg"
           },
           "milliseconds": {
             "type": "integer",
             "title": "Milliseconds"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceOut"
+            },
+            "type": "array",
+            "title": "Sentences",
+            "default": []
+          },
+          "fidelity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fidelity"
+          },
+          "citations": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citations"
+          },
+          "relevance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevance"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage"
+          },
+          "abstention": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstention"
+          },
+          "judged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judged"
+          },
+          "answer_milliseconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Milliseconds"
           }
         },
         "type": "object",
@@ -5986,6 +6193,13 @@
             "type": "object",
             "title": "Metrics"
           },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
           "enough": {
             "type": "boolean",
             "title": "Enough",
@@ -6011,6 +6225,7 @@
           "baseline",
           "candidate",
           "metrics",
+          "warnings",
           "enough",
           "improved",
           "worsened"
@@ -6358,6 +6573,46 @@
         ],
         "title": "ContextOut"
       },
+      "ControlsOut": {
+        "properties": {
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "accepts_true": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepts True",
+            "description": "Copiadas de sus pasajes, que da por buenas."
+          },
+          "rejects_false": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejects False",
+            "description": "De otros documentos, que da por falsas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "accepts_true",
+          "rejects_false"
+        ],
+        "title": "ControlsOut",
+        "description": "Frases de resultado conocido, para saber cuánto se equivoca el juez."
+      },
       "DifferenceOut": {
         "properties": {
           "baseline": {
@@ -6380,6 +6635,11 @@
           "high": {
             "type": "number",
             "title": "High"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions",
+            "description": "En cuántas aplica a las dos."
           }
         },
         "type": "object",
@@ -6388,7 +6648,8 @@
           "candidate",
           "change",
           "low",
-          "high"
+          "high",
+          "questions"
         ],
         "title": "DifferenceOut"
       },
@@ -6878,6 +7139,17 @@
             "title": "Index",
             "description": "Con qué índice se midió."
           },
+          "answers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswersOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Si se midieron también las respuestas."
+          },
           "done": {
             "type": "integer",
             "title": "Done"
@@ -6947,6 +7219,7 @@
           "retrieval",
           "retrieval_version",
           "index",
+          "answers",
           "done",
           "total",
           "metrics",
@@ -6989,6 +7262,19 @@
           "retrieval": {
             "$ref": "#/components/schemas/Tuning",
             "default": {}
+          },
+          "judge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Id",
+            "description": "Conexión de respuestas que hará de juez. Con ella se genera y se juzga una respuesta por pregunta: son al menos dos llamadas de pago cada una."
           }
         },
         "additionalProperties": false,
@@ -7072,6 +7358,17 @@
             "title": "Index",
             "description": "Con qué índice se midió."
           },
+          "answers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswersOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Si se midieron también las respuestas."
+          },
           "done": {
             "type": "integer",
             "title": "Done"
@@ -7134,6 +7431,7 @@
           "retrieval",
           "retrieval_version",
           "index",
+          "answers",
           "done",
           "total",
           "metrics",
@@ -8120,7 +8418,8 @@
           "chunk_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Chunk Id"
+            "title": "Chunk Id",
+            "description": "Cambia al reindexar. Para guardar una cita: `version_id` y su posición."
           },
           "document_id": {
             "type": "string",
@@ -8185,7 +8484,8 @@
           },
           "char_start": {
             "type": "integer",
-            "title": "Char Start"
+            "title": "Char Start",
+            "description": "Posición en el texto de esa versión, en caracteres Unicode: ni bytes de UTF-8 ni unidades UTF-16, que es lo que cuenta JavaScript."
           },
           "char_end": {
             "type": "integer",
@@ -8478,6 +8778,42 @@
         ],
         "title": "SearchOut"
       },
+      "SentenceOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "claim": {
+            "type": "boolean",
+            "title": "Claim",
+            "description": "Si dice algo comprobable."
+          },
+          "cited": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Cited"
+          },
+          "supported": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Supported",
+            "description": "Pasajes que la respaldan, según el juez."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "claim",
+          "cited",
+          "supported"
+        ],
+        "title": "SentenceOut"
+      },
       "SetupIn": {
         "properties": {
           "code": {
@@ -8613,7 +8949,8 @@
           },
           "char_start": {
             "type": "integer",
-            "title": "Char Start"
+            "title": "Char Start",
+            "description": "Posición en el texto de esa versión, en caracteres Unicode: ni bytes de UTF-8 ni unidades UTF-16, que es lo que cuenta JavaScript."
           },
           "char_end": {
             "type": "integer",
@@ -8641,6 +8978,11 @@
             ],
             "title": "Page End"
           },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "De la fusión. Ordena; no mide relevancia absoluta."
+          },
           "tokens": {
             "type": "integer",
             "title": "Tokens"
@@ -8667,6 +9009,7 @@
           "char_end",
           "page_start",
           "page_end",
+          "score",
           "tokens"
         ],
         "title": "SourceOut"

@@ -52,6 +52,7 @@ def _source(source: Source) -> schemas.SourceOut:
         char_end=source.char_end,
         page_start=source.page_start,
         page_end=source.page_end,
+        score=passage.score,
         tokens=source.tokens,
     )
 

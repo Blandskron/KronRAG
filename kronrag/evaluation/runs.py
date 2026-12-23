@@ -1,17 +1,21 @@
 """Ejecuta un conjunto contra una base y compara dos ejecuciones pregunta a pregunta."""
 
 import uuid
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from kronrag import generation
 from kronrag.access import audit
 from kronrag.access.actor import Actor
+from kronrag.catalog import connections
 from kronrag.core.db import transaction
 from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError
 from kronrag.core.models import (
+    Connection,
     Document,
     EvaluationRun,
     EvaluationSetVersion,
@@ -20,14 +24,21 @@ from kronrag.core.models import (
     now,
 )
 from kronrag.evaluation import metrics, sets
+from kronrag.evaluation.judge import Judge, controls, scores
 from kronrag.ingestion import bases, jobs
 from kronrag.ingestion.jobs import Claimed
 from kronrag.ingestion.pipeline import Changed
-from kronrag.retrieval import service
+from kronrag.retrieval import context, service
 from kronrag.retrieval.config import RetrievalConfig
+from kronrag.retrieval.context import Source
+from kronrag.retrieval.service import Outcome
 
 # Cada cuántas preguntas se anota el avance.
 _STEP = 20
+# Con respuestas, cada pregunta son dos llamadas a un modelo.
+_ANSWER_STEP = 5
+# Preguntas con las que se comprueba al juez.
+_CONTROLS = 10
 # Con menos, una diferencia puede ser casualidad aunque el intervalo no toque el cero.
 ENOUGH = 30
 
@@ -66,6 +77,25 @@ def _measured(index: KnowledgeIndex, values: dict[str, Any], k: int) -> Retrieva
     return config
 
 
+def _answers(
+    session: Session, actor: Actor, base: KnowledgeBase, judge_id: uuid.UUID
+) -> dict[str, Any]:
+    """Con qué se responderá y con qué se juzgará. El juez también tiene sesgo: se anota."""
+    if base.chat_id is None:
+        raise Conflict("La base no tiene modelo de respuestas.", code="no_chat_model")
+    judge = connections.get(session, actor, judge_id, "chat")
+    model = session.get_one(Connection, base.chat_id)
+    return {
+        "model": model.model,
+        "instructions": base.instructions,
+        "judge_id": str(judge.id),
+        "judge": judge.model,
+        # Un modelo tiende a dar por buena su propia forma de responder.
+        "same_model": judge.model == model.model,
+        "top_k": RetrievalConfig.model_validate(base.retrieval).top_k,
+    }
+
+
 def start(
     session: Session,
     actor: Actor,
@@ -75,6 +105,7 @@ def start(
     label: str,
     k: int,
     overrides: dict[str, Any],
+    judge_id: uuid.UUID | None = None,
 ) -> EvaluationRun:
     found = sets.get(session, actor, set_id)
     version = sets.version(session, found, number)
@@ -84,6 +115,10 @@ def start(
     if index.embedding_id is None and config.mode == "semantic":
         raise Conflict("La base no tiene modelo de embeddings.", code="no_embeddings")
     published = config == _measured(index, base.retrieval, k)
+    answers = _answers(session, actor, base, judge_id) if judge_id else None
+    if answers:
+        # El modelo recibe los mismos pasajes que en una consulta normal.
+        config.top_k = max(config.top_k, answers["top_k"])
     run = EvaluationRun(
         organization_id=actor.organization_id,
         knowledge_base_id=base.id,
@@ -94,6 +129,7 @@ def start(
         retrieval=config.model_dump(),
         retrieval_version=base.retrieval_version if published else None,
         index=_snapshot(index),
+        answers=answers,
         total=version.size,
     )
     session.add(run)
@@ -120,52 +156,148 @@ def _unknown(session: Session, base_id: uuid.UUID, cases: list[sets.Case]) -> li
     return sorted(wanted - known)
 
 
-def _advance(claimed: Claimed, run_id: uuid.UUID, done: int) -> bool:
+@dataclass(slots=True)
+class _Progress:
+    """Lo medido hasta ahora. Se guarda cada pocas preguntas para no pagarlas dos veces."""
+
+    results: list[dict[str, Any]]
+    usage: dict[str, int]
+
+    def spend(self, usage: dict[str, int]) -> None:
+        for name, value in usage.items():
+            self.usage[name] = self.usage.get(name, 0) + value
+
+
+def _advance(
+    claimed: Claimed, run_id: uuid.UUID, index: dict[str, Any], progress: _Progress
+) -> bool:
     with transaction() as session:
         jobs.hold(session, claimed)
         run = session.get(EvaluationRun, run_id)
         if run is None:
             jobs.succeed(session, claimed)
             return False
-        run.status, run.done = "running", done
+        run.status, run.done, run.index = "running", len(progress.results), index
+        run.results, run.usage = list(progress.results), dict(progress.usage)
         return True
+
+
+def _answer(
+    using: generation.Writer,
+    judge: Judge,
+    case: sets.Case,
+    outcome: Outcome,
+    top_k: int,
+    progress: _Progress,
+) -> dict[str, Any]:
+    kept = replace(outcome, passages=outcome.passages[:top_k], usage={})
+    events = generation.write(
+        using, case["query"], kept, max_context_tokens=3000, max_output_tokens=1000
+    )
+    result: generation.Result = next(event.data for event in events if event.kind == "done")
+    progress.spend(result.usage)
+    facts, answerable = case.get("facts", []), case.get("answerable", True)
+    silent = result.status == "no_evidence"
+    row: dict[str, Any] = {
+        **dict.fromkeys(metrics.JUDGED),
+        "abstention": float(silent is not answerable),
+        "status": result.status,
+        "answer": result.text,
+        "answer_milliseconds": result.milliseconds,
+        "sentences": [],
+        "judged": True,
+    }
+    if silent:
+        # Callar no es infiel, pero deja sin decir lo que se esperaba.
+        row["coverage"] = 0.0 if facts and answerable else None
+        return row
+    verdict = judge.verdict(case["query"], result.text, result.sources, facts)
+    if verdict is None:
+        return {**row, "judged": False}
+    return {
+        **row,
+        **scores(verdict, len(facts)),
+        "sentences": [asdict(sentence) for sentence in verdict.sentences],
+    }
+
+
+def _samples(
+    actor: Actor, query: Callable[[sets.Case], service.Query], cases: list[sets.Case], top_k: int
+) -> list[tuple[str, list[Source]]]:
+    samples = []
+    for case in cases[:_CONTROLS]:
+        passages = service.search(actor, query(case)).passages[:top_k]
+        sources, _ = context.build(passages, max_tokens=3000)
+        samples.append((case["query"], sources))
+    return samples
 
 
 def execute(claimed: Claimed) -> None:
     run_id = uuid.UUID(claimed.payload["run_id"])
-    if not _advance(claimed, run_id, 0):
-        return
+    actor = Actor(claimed.organization_id, "evaluation", frozenset({"search"}))
     with transaction() as session:
-        run = session.get_one(EvaluationRun, run_id)
+        run = session.get(EvaluationRun, run_id)
+        if run is None:
+            jobs.succeed(session, claimed)
+            return
         cases = session.get_one(EvaluationSetVersion, run.version_id).cases
-        base_id, k, retrieval = run.knowledge_base_id, run.k, run.retrieval
+        base_id, k, retrieval, answers = run.knowledge_base_id, run.k, run.retrieval, run.answers
         index = _snapshot(bases.active_index(session, base_id))
         unknown = _unknown(session, base_id, cases)
-    actor = Actor(claimed.organization_id, "evaluation", frozenset({"search"}))
-    results, usage = [], dict[str, int]()
-    for number, case in enumerate(cases, 1):
-        query = service.Query(
+        # Tras un fallo se sigue donde quedó, si el índice es el mismo.
+        same = run.index["id"] == index["id"]
+        progress = _Progress(list(run.results), dict(run.usage)) if same else _Progress([], {})
+        judge = None
+        if answers:
+            connection = connections.get(session, actor, uuid.UUID(answers["judge_id"]), "chat")
+            judge = Judge(connections.target(connection))
+    if not _advance(claimed, run_id, index, progress):
+        return
+
+    def query(case: sets.Case) -> service.Query:
+        return service.Query(
             text=case["query"],
             knowledge_base_ids=[base_id],
             principals=case["principals"],
             filters=case["filters"],
             overrides=retrieval,
         )
-        outcome = service.search(actor, query)
+
+    using = None
+    if answers and judge:
+        using = generation.writer(actor, query(cases[0]))
+        if (using.target.model, judge.model) != (answers["model"], answers["judge"]):
+            raise Conflict("El modelo de respuestas o el juez cambió durante la medición.")
+        using = replace(using, instructions=answers["instructions"])
+    step = _ANSWER_STEP if judge else _STEP
+    for number, case in enumerate(cases[len(progress.results) :], len(progress.results) + 1):
+        outcome = service.search(actor, query(case))
         if outcome.warnings:
             # Medir media configuración daría un número que no es de ninguna.
             raise ProviderError(outcome.warnings[0], retryable=True)
-        for name, value in outcome.usage.items():
-            usage[name] = usage.get(name, 0) + value
+        progress.spend(outcome.usage)
         pairs = [(str(p.document_id), p.external_id) for p in outcome.passages]
         relevant = set(case["relevant"])
         ranked = metrics.by_document(pairs, relevant)
-        scores = metrics.score(relevant, ranked, k)
-        results.append(
-            {**scores, "found": ranked[:k], "milliseconds": outcome.milliseconds},
-        )
-        if number % _STEP == 0 and not _advance(claimed, run_id, number):
+        row = {
+            **metrics.score(relevant, ranked, k),
+            "found": ranked[:k],
+            "milliseconds": outcome.milliseconds,
+        }
+        if judge and using and answers:
+            row |= _answer(using, judge, case, outcome, answers["top_k"], progress)
+            progress.spend(judge.usage)
+            judge.usage = {}
+        progress.results.append(row)
+        if number % step == 0 and not _advance(claimed, run_id, index, progress):
             return
+    if judge and answers:
+        if not any(row["judged"] for row in progress.results):
+            raise ProviderError("El juez no devolvió ningún veredicto con la forma pedida.")
+        checked = controls(judge, _samples(actor, query, cases, answers["top_k"]))
+        progress.spend(judge.usage)
+        unjudged = sum(1 for row in progress.results if not row["judged"])
+        answers = {**answers, "controls": checked, "unjudged": unjudged}
     with transaction() as session:
         base = session.get(KnowledgeBase, base_id, with_for_update=True)
         if base is not None and str(bases.active_index(session, base_id).id) != index["id"]:
@@ -176,8 +308,10 @@ def execute(claimed: Claimed) -> None:
         if finished is None:
             return
         finished.status, finished.finished_at, finished.done = "succeeded", now(), len(cases)
-        finished.index, finished.unknown, finished.usage = index, unknown, usage
-        finished.results, finished.metrics = results, metrics.summarize(results)
+        finished.index, finished.unknown, finished.usage = index, unknown, progress.usage
+        finished.answers = answers
+        finished.results = progress.results
+        finished.metrics = metrics.summarize(progress.results)
 
 
 def failed(session: Session, claimed: Claimed, _code: str, detail: str) -> None:
@@ -195,6 +329,7 @@ class Comparison:
     improved: list[int]
     worsened: list[int]
     enough: bool
+    warnings: list[str]
 
 
 def compare(
@@ -206,17 +341,30 @@ def compare(
     if (baseline.version_id, baseline.k) != (candidate.version_id, candidate.k):
         raise Invalid("Solo se comparan ejecuciones de la misma versión del conjunto y la misma k.")
     pairs = list(zip(baseline.results, candidate.results, strict=True))
-    changes = [round(after["ndcg"] - before["ndcg"], 9) for before, after in pairs]
+    names, warnings = [*metrics.NAMES], []
+    if baseline.answers and candidate.answers:
+        names.append("abstention")
+        if baseline.answers["judge"] == candidate.answers["judge"]:
+            names[-1:-1] = metrics.JUDGED
+        else:
+            warnings.append("Las juzgaron modelos distintos: sus notas no se comparan.")
+    compared = {
+        name: metrics.difference(
+            [before.get(name) for before, _ in pairs], [after.get(name) for _, after in pairs]
+        )
+        for name in names
+    }
+    # Una pregunta sin respuesta en la base no tiene nDCG.
+    changes = [
+        0 if before["ndcg"] is None else round(after["ndcg"] - before["ndcg"], 9)
+        for before, after in pairs
+    ]
     return Comparison(
         baseline=baseline,
         candidate=candidate,
-        metrics={
-            name: metrics.difference(
-                [before[name] for before, _ in pairs], [after[name] for _, after in pairs]
-            )
-            for name in metrics.NAMES
-        },
+        metrics={name: found for name, found in compared.items() if found},
         improved=[number for number, change in enumerate(changes) if change > 0],
         worsened=[number for number, change in enumerate(changes) if change < 0],
         enough=len(pairs) >= ENOUGH,
+        warnings=warnings,
     )

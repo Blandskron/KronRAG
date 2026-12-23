@@ -384,6 +384,8 @@ class EvaluationRun(_Owned):
     # La publicada, si se midió esa. Sin número, era una prueba.
     retrieval_version: Mapped[int | None]
     index: Mapped[Json]
+    # Modelo que respondió, juez y sus controles. Nulo: solo se midió la búsqueda.
+    answers: Mapped[Json | None]
     done: Mapped[int] = mapped_column(default=0)
     total: Mapped[int]
     metrics: Mapped[Json] = mapped_column(default=dict)

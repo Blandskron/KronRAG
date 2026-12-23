@@ -9,6 +9,11 @@ SEARCH = Histogram(
     ["stage"],
     buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
 )
+RESULTS = Histogram(
+    "kronrag_retrieval_results",
+    "Fragmentos que devuelve cada búsqueda",
+    buckets=(0, 1, 3, 5, 10, 20, 50),
+)
 ANSWERS = Counter("kronrag_answers_total", "Respuestas por resultado", ["status"])
 JOBS = Counter("kronrag_jobs_total", "Trabajos terminados", ["kind", "result"])
 JOB_SECONDS = Histogram(

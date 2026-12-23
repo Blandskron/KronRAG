@@ -40,7 +40,7 @@ Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras.
 | [ingestion](../kronrag/ingestion) | Bases, documentos, versiones, trabajos y reindexación |
 | [retrieval](../kronrag/retrieval) | Señales, fusión, filtros y contexto |
 | [generation](../kronrag/generation) | Respuesta y comprobación de citas |
-| [evaluation](../kronrag/evaluation) | Conjuntos, ejecuciones, comparación y métricas de recuperación |
+| [evaluation](../kronrag/evaluation) | Conjuntos, ejecuciones, comparación, métricas y juez de respuestas |
 | [api](../kronrag/api) | HTTP. Compone lo demás; nadie lo importa |
 | [console](../kronrag/console) | Consola: un cliente de la API |
 

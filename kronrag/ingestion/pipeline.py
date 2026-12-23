@@ -27,6 +27,7 @@ from kronrag.core.models import (
     KnowledgeIndex,
     now,
 )
+from kronrag.core.text import codes
 from kronrag.extraction.model import Extracted, ExtractionError, assemble
 from kronrag.extraction.sandbox import extract_file
 from kronrag.ingestion import files, jobs
@@ -111,6 +112,11 @@ def _indexed(title: str, piece: Piece, body: str) -> str:
     return "\n".join(part for part in parts if part)
 
 
+def _with_codes(value: str) -> str:
+    """Solo para la búsqueda por palabras: no va al modelo ni a la cita."""
+    return f"{value}\n{codes(value)}"
+
+
 def _write(
     session: Session, prepared: _Prepared, document: Document, version_id: uuid.UUID, body: str
 ) -> None:
@@ -146,7 +152,7 @@ def _write(
                 "char_end": piece.end,
                 "page_start": piece.page_start,
                 "page_end": piece.page_end,
-                "indexed": _indexed(document.title, piece, body),
+                "indexed": _with_codes(_indexed(document.title, piece, body)),
             }
             for ordinal, (identifier, piece) in enumerate(
                 zip(identifiers, prepared.pieces, strict=True)

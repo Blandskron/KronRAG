@@ -1,8 +1,10 @@
 # Roadmap de KronRAG
 
-**Estado:** E1 construida, como 0.1.0: se publica al llegar a `main` ([ADR-20](docs/decisiones.md#adr-20)). De E2, hechas T2-01, T2-02, T2-03 y T2-11. **Siguiente:** T1-15, medir con un modelo real, y T2-04. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
+**Estado:** E1 [publicada](https://hub.docker.com/r/blandskron/kronrag) como 0.1.0. De E2, hechas T2-01 a T2-04 y T2-11. **Siguiente:** las P0 de la [auditoría](#prioridades-tras-la-auditoría) y T1-15, medir con un modelo real. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
 
 ## Orden
+
+Las P0 de la [auditoría](#prioridades-tras-la-auditoría) no esperan a su etapa: van antes que lo que queda de E2.
 
 | Etapa | Al terminar se puede… | Versión | Clase |
 |---|---|---|---|
@@ -26,7 +28,7 @@ flowchart LR
   E6 --> E10
 ```
 
-Hasta la 1.0 el orden es fijo: E2 va primero porque sin medir no se puede juzgar nada de lo que sigue. Después se elige por demanda.
+Hasta la 1.0 el orden es fijo, salvo esas P0: E2 va primero porque sin medir no se puede juzgar nada de lo que sigue. Después se elige por demanda.
 
 ## Quality gates
 
@@ -81,7 +83,7 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 | T2-01 | Conjuntos de evaluación en la plataforma (**hecho**) | E1 | Versionados, importables y por base | M |
 | T2-02 | Ejecuciones y comparación (**hecho**) | T2-01 | Dos índices o configuraciones lado a lado, con latencia y costo | L |
 | T2-03 | Configuraciones de recuperación con versión (**hecho**) | T2-01 | Publicar y volver atrás; cada consulta dice cuál usó | M |
-| T2-04 | Métricas de respuesta | T2-02 | Fidelidad, relevancia, citas exactas y cobertura, con modelo juez y su sesgo declarado | L |
+| T2-04 | Métricas de respuesta (**hecho**) | T2-02 | Fidelidad, relevancia, citas exactas y cobertura, con modelo juez y su sesgo declarado | L |
 | T2-05 | Reranking | T2-02 | Protocolo `/rerank`; comparación publicada; si falla, se responde sin él y se avisa | M |
 | T2-06 | Padre e hijo, y jerárquica | T2-02 | Busca en pequeño, entrega la sección | M |
 | T2-07 | Reescritura, multi-query y HyDE | T2-02 | Apagadas; costo por consulta visible | M |
@@ -89,6 +91,21 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 | T2-09 | Embeddings en el proceso | T2-02 | Un modelo multilingüe pequeño, con hash fijado, sin servicio aparte ni cuenta | M |
 | T2-10 | Chunking semántico, por tokens y para código | T2-02 | Cada uno, comparado con `structure` | M |
 | T2-11 | Regresión en CI (**hecho**) | T2-02 | Una orden falla si baja del umbral | S |
+| T2-12 | Conjunto de referencia con modelo real | T1-15 | 200 preguntas o más en español, con documentos sustituidos, restringidos, hostiles y preguntas sin respuesta; Recall@10 y nDCG@10 de cada modo, publicados | M |
+
+## Prioridades tras la auditoría
+
+Auditoría interna del 23-12-2026. Las P0 van antes que cualquier tarea sin empezar; las P1 y P2, antes que el resto de su etapa.
+
+| Prioridad | Tarea | Qué falta hoy | Propuesta | Está hecho cuando |
+|---|---|---|---|---|
+| **P0** Seguridad | T4-04 | Los `principals` los afirma la aplicación: quien tenga la clave puede pedir como cualquiera | La API acepta, junto a la clave, el token de persona de KronIAM. Se valida firma, emisor, audiencia y caducidad, y `sub`, grupos y roles pasan a ser los principales. Una base puede exigirlo | Con esa exigencia, una petición sin token válido responde 401 y `principals` en el cuerpo, 422. Probado contra un KronIAM real |
+| **P0** Seguridad | T3-10 | El texto se indexa y se envía al modelo tal como llega | Un paso entre extraer y fragmentar, con reglas por base: avisar, enmascarar o rechazar. Primero, patrones con dígito de control (RUT, tarjeta, IBAN) y correos; después, un detector de nombres como servicio opcional. Se guarda tipo y posición, nunca el valor | Con «enmascarar», el valor no está en fragmentos, vectores, texto extraído ni en lo que recibió el modelo. Precisión y cobertura publicadas por tipo |
+| **P0** Seguridad | T4-05 | Borrar un documento lo quita de los dos índices en una transacción. No caducan las versiones sustituidas ni los registros de consultas y actividad | Plazo por base para documentos y versiones, y por organización para registros, con un trabajo diario. Cada borrado deja constancia sin contenido | `kronrag verify` encuentra cero restos vencidos en tablas y archivos. Las copias de seguridad, con su plazo escrito |
+| **P1** Calidad | T2-05 | No hay reordenación: decide la fusión | Protocolo `/rerank` sobre los candidatos ya filtrados por permisos, con tiempo límite. La posición y la nota de antes se conservan en `signals` | Mejora nDCG@10 en T2-12 con un intervalo que no incluye el cero, y se publica su latencia. Si falla, responde la fusión y lo avisa |
+| **P1** Calidad | T1-15 | La búsqueda semántica nunca se ha medido con un modelo real | Un modelo multilingüe abierto y un conjunto público en español | Tabla con Recall@10 y nDCG@10 por modo, repetible con una orden |
+| **P2** Evaluación | T2-12 | La regresión de la CI es léxica y sobre textos inventados | El conjunto de T1-15 más casos propios de contratos y facturas | La CI falla si Recall@10 o nDCG@10 bajan del umbral en modo híbrido |
+| **P2** Observabilidad | T5-04 | Hay métricas por etapa, sin trazas | Un tramo por búsqueda con `gen_ai.operation.name=retrieval`, hijos por etapa, y la versión de la configuración, el número de fragmentos y sus identificadores. La convención aún cambia: se fija su versión | Una consulta se sigue de KronDocs a PostgreSQL. Una prueba comprueba que ni la pregunta ni el texto salen en la traza |
 
 ## E3. Fuentes y documentos
 
@@ -105,7 +122,7 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 | T3-07 | OCR y diseño de página | E1 | Servicio aparte (Docling); la base dice qué extractor usó | L |
 | T3-08 | Imágenes y gráficos como texto | T3-07 | Descripción marcada como generada | M |
 | T3-09 | Idioma, entidades y clasificación | T3-01 | Metadatos filtrables, con procedencia | M |
-| T3-10 | Datos sensibles | T3-09 | Detectar, avisar o anonimizar **antes** de enviar a un modelo externo; errores medidos en español | L |
+| T3-10 | Datos sensibles | E1 | Detectar, avisar, enmascarar o rechazar **antes** de fragmentar, indexar o llamar a un modelo; errores medidos en español ([P0](#prioridades-tras-la-auditoría)) | L |
 | T3-11 | Análisis de contenido malicioso | E1 | ClamAV opcional; señales de inyección, con sus falsos positivos publicados | M |
 
 ## E4. Organizaciones y gobierno
@@ -117,8 +134,8 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 | T4-01 | Roles y permisos | E1 | Una decisión, deniega por defecto; por organización, proyecto, base y fuente | L |
 | T4-02 | Organizaciones, proyectos y colecciones | T4-01 | Se administran desde la consola | M |
 | T4-03 | OpenID Connect en la consola | T4-01 | KronIAM y otro proveedor; `sub` como clave | M |
-| T4-04 | Tokens de persona en la API | T4-03 | Los principales salen del token, no de la petición | M |
-| T4-05 | Retención y borrado | E1 | Por base; se comprueba que el dato desaparece, también de las copias declaradas | M |
+| T4-04 | Tokens de persona en la API | E1 | Los principales salen del token de KronIAM, no de la petición ([P0](#prioridades-tras-la-auditoría)) | M |
+| T4-05 | Retención y borrado | E1 | Por base y por tipo de registro; se comprueba que el dato desaparece ([P0](#prioridades-tras-la-auditoría)) | M |
 | T4-06 | Exportar e importar una base | E1 | De una instancia a otra, con o sin vectores | M |
 | T4-07 | Webhooks | E1 | Firmados, con reintento y registro | M |
 | T4-08 | Servidor MCP | T4-01 | Buscar y leer con los permisos de la clave; solo lectura | M |
@@ -134,7 +151,7 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 | T5-01 | Qdrant | E2 | Mismo conjunto de contrato que pgvector; consistencia comprobada tras un corte | L |
 | T5-02 | OpenSearch | T5-01 | Léxica y vectorial | L |
 | T5-03 | Archivos en S3 | E1 | Migración desde el volumen | M |
-| T5-04 | OpenTelemetry | E1 | Traza de una consulta y de una ingestión, sin contenido | M |
+| T5-04 | OpenTelemetry | E1 | Traza de una consulta y de una ingestión, sin contenido, con las convenciones de IA generativa ([P2](#prioridades-tras-la-auditoría)) | M |
 | T5-05 | Alertas y panel | E1 | Reglas de Prometheus probadas | S |
 | T5-06 | Kubernetes | T5-03 | Probado en CI con un clúster efímero; workers independientes | M |
 | T5-07 | Carga y límites publicados | T5-01 | Método, equipo, p50, p95 y recall frente a exacta | L |
