@@ -1,0 +1,55 @@
+/* Solo disposición: colores, tipos y componentes son de KronDesignSystem. */
+body { margin: 0; min-block-size: 100vh; display: flex; flex-direction: column; }
+h1, h2, h3, p, dl, dd, ul, ol, pre, fieldset { margin: 0; }
+h1 { font-size: 1.5rem; line-height: 1.25; }
+h2 { font-size: 1.125rem; }
+h3 { font-size: 1rem; }
+fieldset { padding: 0; border: 0; min-inline-size: 0; }
+[hidden] { display: none !important; }
+main:focus { outline: none; }
+main { inline-size: 100%; }
+.kron a { text-decoration: none; }
+.kron a:hover, .kron main a:not(.k-button, .k-nav a) { text-decoration: underline; text-underline-offset: 0.2em; }
+.app-brand { font-weight: var(--kron-bold); font-size: 1.125rem; }
+.app-brand .app-muted { font-weight: var(--kron-weight); }
+.app-muted { color: var(--kron-secondary); font-size: var(--kron-small); }
+.app-shell { flex: 1; align-content: start; }
+.app-side { padding: var(--kron-space-4); border-block-end: 1px solid var(--kron-divider); }
+.app-stack { display: grid; gap: var(--kron-space-6); min-inline-size: 0; align-content: start; }
+.app-tight { display: grid; gap: var(--kron-space-2); min-inline-size: 0; }
+.app-narrow { max-inline-size: 32rem; margin-inline: auto; inline-size: 100%; }
+.app-between { display: flex; flex-wrap: wrap; gap: var(--kron-space-3); justify-content: space-between; align-items: center; }
+.app-scroll { overflow-x: auto; max-inline-size: 100%; }
+.app-scroll:focus-visible { outline-offset: -3px; }
+.app-stat { font-size: 1.75rem; font-weight: var(--kron-bold); font-variant-numeric: tabular-nums; }
+.app-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-code { padding: var(--kron-space-3); background: var(--kron-surface); border-radius: var(--kron-radius); overflow-x: auto; }
+.app-passage { padding: var(--kron-space-4); }
+.app-passage[data-cited] { border-inline-start: 4px solid var(--kron-success); }
+.app-steps { padding: 0; list-style: none; display: grid; gap: var(--kron-space-3); }
+.app-steps li { display: flex; gap: var(--kron-space-3); align-items: center; }
+.app-toast { position: fixed; inset-block-end: var(--kron-space-4); inset-inline: var(--kron-space-4); display: grid; justify-items: center; pointer-events: none; z-index: 10; }
+.app-toast > * { background: var(--kron-raised); }
+.app-skip { position: absolute; inset-inline-start: -100vw; }
+.app-skip:focus { position: static; padding: var(--kron-space-3); }
+.kron .k-button[data-variant="danger"] { background: var(--kron-bg); color: var(--kron-error); border-color: currentColor; }
+.kron .k-button[data-size="small"] { min-block-size: var(--kron-compact); }
+.kron textarea.k-input { min-block-size: 4.5rem; inline-size: 100%; resize: vertical; }
+.kron .k-input { inline-size: 100%; }
+.kron .k-check { inline-size: 1.2rem; }
+.app-check { display: flex; gap: var(--kron-space-2); align-items: flex-start; font-size: var(--kron-small); }
+.k-badge { white-space: nowrap; }
+/* Con poco ancho la tabla se desplaza; no parte las palabras letra a letra. */
+.app-scroll > .k-table { inline-size: max-content; min-inline-size: 100%; }
+.app-scroll > .k-table :is(th, td) { vertical-align: top; max-inline-size: 22rem; overflow-wrap: break-word; }
+.app-scroll > .k-table .k-row { flex-wrap: nowrap; }
+dl.app-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--kron-space-2) var(--kron-space-4); font-size: var(--kron-small); }
+dl.app-facts dt { color: var(--kron-secondary); }
+@media (min-width: 48rem) {
+  .app-shell { align-content: stretch; }
+  .kron .app-side { flex-flow: column nowrap; border-block-end: 0; border-inline-end: 1px solid var(--kron-divider); }
+  .app-shell > main { margin-inline: 0; }
+  /* Sin navegación (al entrar), el contenido va centrado. */
+  .kron .app-shell[data-alone] { grid-template-columns: minmax(0, 1fr); }
+  .app-shell[data-alone] > main { margin-inline: auto; }
+}

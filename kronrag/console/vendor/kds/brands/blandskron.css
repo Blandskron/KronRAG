@@ -1,0 +1,4 @@
+@layer kron {
+.kron[data-brand=blandskron]{--kron-brand-base:#171717;--kron-brand-foreground:#171717;--kron-brand-hover:#131313;--kron-brand-active:#0f0f0f;--kron-brand-focus:#171717;--kron-brand-selected:#dfdfdf;--kron-brand-subtle:#ececec;--kron-brand-disabled:#a2a2a2;}
+.kron[data-theme=dark][data-brand=blandskron]{--kron-brand-base:#171717;--kron-brand-foreground:#8d8d8d;--kron-brand-hover:#a2a2a2;--kron-brand-active:#b5b5b5;--kron-brand-focus:#8d8d8d;--kron-brand-selected:#0e0e0e;--kron-brand-subtle:#0e0e0e;--kron-brand-disabled:#111111;}
+}

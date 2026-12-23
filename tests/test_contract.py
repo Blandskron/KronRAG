@@ -1,0 +1,155 @@
+"""Arquitectura, esquema, migraciones, archivos incluidos y contrato de la API."""
+
+import ast
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+PACKAGE = ROOT / "kronrag"
+
+# Cada módulo y lo que puede importar. ``config`` y ``cli`` componen: nadie los importa.
+ALLOWED = {
+    "core": set(),
+    "extraction": {"core"},
+    "chunking": {"extraction"},
+    "providers": {"core"},
+    "stores": {"core"},
+    "access": {"core"},
+    "catalog": {"core", "access", "providers"},
+    "retrieval": {"core", "access", "catalog", "providers", "stores"},
+    "generation": {"core", "access", "catalog", "providers", "retrieval"},
+    "ingestion": {
+        "core",
+        "access",
+        "catalog",
+        "providers",
+        "stores",
+        "extraction",
+        "chunking",
+        "retrieval",
+    },
+    "evaluation": set(),
+    "migrations": {"core"},
+    "api": {
+        "core",
+        "access",
+        "catalog",
+        "ingestion",
+        "retrieval",
+        "generation",
+        "chunking",
+    },
+}
+WEB = {"fastapi", "starlette", "uvicorn"}
+
+
+def _imports(path):
+    for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+        if isinstance(node, ast.Import):
+            yield from (alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            yield node.module
+            if node.module == "kronrag":
+                yield from (f"kronrag.{alias.name}" for alias in node.names)
+
+
+def test_dependencies_go_one_way():
+    found = {path.name for path in PACKAGE.iterdir() if (path / "__init__.py").exists()}
+    assert found == set(ALLOWED)
+    for module, allowed in ALLOWED.items():
+        for path in (PACKAGE / module).rglob("*.py"):
+            for name in _imports(path):
+                parts = name.split(".")
+                if parts[0] == "kronrag" and len(parts) > 1 and parts[1] in ALLOWED:
+                    assert parts[1] in allowed | {module}, f"{path} importa {name}"
+                if parts[0] in WEB:
+                    assert module == "api", f"{path} importa {name}"
+
+
+def test_only_one_way_out_to_the_network():
+    """Solo ``core.net`` abre conexiones. Lo que mide desde fuera no es parte del servicio."""
+    outside = {PACKAGE / "evaluation" / "runner.py", PACKAGE / "cli.py"}
+    for path in set(PACKAGE.rglob("*.py")) - outside - {PACKAGE / "core" / "net.py"}:
+        source = path.read_text("utf-8")
+        for word in ("httpx.Client(", "httpx.get", "httpx.post", "urlopen", "socket."):
+            assert word not in source, f"{path}: {word}"
+
+
+def test_migrations_match_the_models(database):
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+    from sqlalchemy.types import NullType
+
+    from kronrag.core.db import engine
+    from kronrag.core.models import Base
+
+    with engine().connect() as connection:
+        # PostgreSQL devuelve un tipo que SQLAlchemy no conoce de fábrica.
+        connection.dialect.ischema_names["vector"] = NullType
+        assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
+
+
+def test_every_customer_row_has_an_organization():
+    from kronrag.core.models import Base
+
+    instance = {"organization", "setting", "throttle"}
+    # Cuelgan de una fila que sí la lleva.
+    owned = {"user_session": "user_account", "chunk_vector": "chunk"}
+    for name, table in Base.metadata.tables.items():
+        if name in instance:
+            continue
+        if name in owned:
+            targets = {key.column.table.name for key in table.foreign_keys}
+            assert owned[name] in targets
+        else:
+            assert not table.columns["organization_id"].nullable, name
+
+
+def test_openapi_has_not_changed(client):
+    """Si el cambio es intencionado: ``uv run python deploy/openapi.py`` y anótalo."""
+    schema = client.get("/api/v1/openapi.json").json()
+    saved = json.loads((ROOT / "docs" / "openapi.json").read_text("utf-8"))
+    schema["info"].pop("version")
+    saved["info"].pop("version")
+    assert schema == saved
+
+
+def test_vendored_files_are_intact():
+    static = PACKAGE / "console"
+    origin = json.loads((static / "vendor" / "origin.json").read_text("utf-8"))
+    vendor = static / "vendor"
+    names = {p.relative_to(vendor).as_posix() for p in vendor.rglob("*") if p.is_file()}
+    names.remove("origin.json")
+    assert names == {name for package in origin for name in package["sha256"]}
+    for package in origin:
+        for name, expected in package["sha256"].items():
+            data = (static / "vendor" / name).read_bytes()
+            assert hashlib.sha256(data).hexdigest() == expected, name
+
+
+@pytest.mark.parametrize("path", ["/", "/api/docs", "/api/redoc"])
+def test_pages_load_nothing_from_outside(client, path):
+    page = client.get(path)
+    assert page.status_code == 200
+    for word in ('src="http', 'href="http', "cdn.", "<script>"):
+        assert word not in page.text
+    policy = page.headers["content-security-policy"]
+    assert "script-src 'self';" in policy
+    assert "'unsafe-inline'" not in policy or path != "/"
+
+
+def test_health(client):
+    assert client.get("/health/live").json() == {"status": "ok"}
+    assert client.get("/health/ready").json() == {"status": "ok"}
+
+
+def test_markdown_links_exist():
+    import re
+
+    for path in [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")]:
+        for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", path.read_text("utf-8")):
+            if "://" not in target and not target.startswith("mailto:"):
+                assert (path.parent / target).exists(), f"{path.name} → {target}"

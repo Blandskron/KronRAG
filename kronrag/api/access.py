@@ -1,0 +1,109 @@
+"""Instalación, sesión y claves de API."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Cookie, Depends, Request, Response
+from sqlalchemy import select
+
+from kronrag import __version__
+from kronrag.access import services
+from kronrag.access.actor import Actor
+from kronrag.api import schemas
+from kronrag.api.deps import COOKIE, Admin, current_actor
+from kronrag.core.config import settings
+from kronrag.core.db import transaction
+from kronrag.core.errors import Unauthorized
+from kronrag.core.models import ApiKey, Organization
+
+router = APIRouter()
+
+
+def _start(response: Response, token: str) -> None:
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=settings().session_hours * 3600,
+        httponly=True,
+        samesite="strict",
+        secure=settings().secure_cookies,
+        path="/",
+    )
+
+
+@router.get("/setup", tags=["Acceso"], summary="¿Falta crear el propietario?")
+def setup_status() -> schemas.SetupStatus:
+    with transaction() as session:
+        return schemas.SetupStatus(needed=services.needs_setup(session))
+
+
+@router.post("/setup", tags=["Acceso"], status_code=204, summary="Crear el primer propietario")
+def setup(body: schemas.SetupIn, response: Response) -> None:
+    with transaction() as session:
+        user = services.setup(session, **body.model_dump())
+        _start(response, services.open_session(session, user))
+
+
+@router.post("/session", tags=["Acceso"], status_code=204, summary="Entrar en la consola")
+def login(body: schemas.LoginIn, request: Request, response: Response) -> None:
+    client = request.client.host if request.client else ""
+    with transaction() as session:
+        user = services.check_password(session, body.email, body.password, client)
+        token = services.open_session(session, user) if user else None
+    # Después de confirmar: el intento fallido debe quedar contado.
+    if token is None:
+        raise Unauthorized("El correo o la contraseña no son correctos.", code="bad_credentials")
+    _start(response, token)
+
+
+@router.delete("/session", tags=["Acceso"], status_code=204, summary="Salir")
+def logout(
+    response: Response,
+    kronrag_session: Annotated[str | None, Cookie(include_in_schema=False)] = None,
+) -> None:
+    if kronrag_session:
+        with transaction() as session:
+            services.close_session(session, kronrag_session)
+    response.delete_cookie(COOKIE, path="/")
+
+
+@router.get("/me", tags=["Acceso"], summary="Quién soy y qué puedo hacer")
+def me(actor: Annotated[Actor, Depends(current_actor)]) -> schemas.Me:
+    with transaction() as session:
+        organization = session.get_one(Organization, actor.organization_id)
+        return schemas.Me(
+            name=actor.name,
+            organization=organization.name,
+            scopes=sorted(actor.scopes),
+            version=__version__,
+        )
+
+
+@router.get("/api-keys", tags=["Claves de API"], summary="Listar claves")
+def list_keys(actor: Admin) -> schemas.Page[schemas.ApiKeyOut]:
+    actor.require_all_bases()
+    with transaction() as session:
+        keys = session.scalars(
+            select(ApiKey)
+            .where(ApiKey.organization_id == actor.organization_id)
+            .order_by(ApiKey.created_at.desc())
+        ).all()
+        items = [schemas.ApiKeyOut.model_validate(key) for key in keys]
+    return schemas.Page(items=items, total=len(items))
+
+
+@router.post("/api-keys", tags=["Claves de API"], status_code=201, summary="Crear una clave")
+def create_key(body: schemas.ApiKeyIn, actor: Admin) -> schemas.ApiKeyCreated:
+    with transaction() as session:
+        values = body.model_dump()
+        key, secret = services.create_key(session, actor, **values)
+        shown = schemas.ApiKeyOut.model_validate(key).model_dump()
+    return schemas.ApiKeyCreated(**shown, secret=secret)
+
+
+@router.delete(
+    "/api-keys/{key_id}", tags=["Claves de API"], status_code=204, summary="Revocar una clave"
+)
+def revoke_key(key_id: uuid.UUID, actor: Admin) -> None:
+    with transaction() as session:
+        services.revoke_key(session, actor, key_id)

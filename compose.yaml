@@ -1,0 +1,57 @@
+# KronRAG construido desde este código, con PostgreSQL y pgvector.
+#
+#   docker compose up -d --build
+#   docker compose logs kronrag      # el enlace para crear el propietario
+#
+# Con modelos locales: docker compose --profile ollama up -d --build
+name: kronrag
+
+services:
+  kronrag:
+    build: .
+    image: kronrag:local
+    environment:
+      KRONRAG_DATABASE_URL: postgresql://kronrag:${KRONRAG_DB_PASSWORD:?Pon una contraseña en .env}@db/kronrag
+      KRONRAG_PUBLIC_URL: ${KRONRAG_PUBLIC_URL:-http://localhost:8060}
+      KRONRAG_PRIVATE_PROVIDERS: ${KRONRAG_PRIVATE_PROVIDERS:-ollama:11434,host.docker.internal}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports:
+      - "127.0.0.1:${KRONRAG_PORT:-8060}:8060"
+    volumes:
+      - data:/data
+    depends_on:
+      db: {condition: service_healthy}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 3g
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  db:
+    image: pgvector/pgvector:0.8.7-pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+    environment:
+      POSTGRES_USER: kronrag
+      POSTGRES_DB: kronrag
+      POSTGRES_PASSWORD: ${KRONRAG_DB_PASSWORD:?Pon una contraseña en .env}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kronrag", "-h", "127.0.0.1"]
+      interval: 5s
+      start_period: 60s
+      start_interval: 1s
+    restart: unless-stopped
+
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  data:
+  db:
+  ollama:

@@ -1,0 +1,258 @@
+"""Búsqueda. Resuelve permisos, reúne señales, fusiona y carga los fragmentos."""
+
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from kronrag.access.actor import Actor
+from kronrag.catalog import connections
+from kronrag.core import metrics
+from kronrag.core.db import transaction
+from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError
+from kronrag.core.models import Connection, KnowledgeBase, KnowledgeIndex, QueryRecord
+from kronrag.providers import Target
+from kronrag.providers.openai_compatible import OpenAICompatible
+from kronrag.retrieval import filters, lexical
+from kronrag.retrieval.config import RetrievalConfig
+from kronrag.retrieval.fusion import fuse
+from kronrag.stores import Hit, IndexRef, Visibility
+from kronrag.stores.pgvector import STORE
+from kronrag.stores.visibility import condition
+
+MAX_BASES = 5
+
+
+@dataclass(slots=True)
+class Query:
+    text: str
+    knowledge_base_ids: list[uuid.UUID]
+    principals: list[str] = field(default_factory=list)
+    filters: dict[str, Any] = field(default_factory=dict)
+    document_ids: list[uuid.UUID] = field(default_factory=list)
+    # Lo que la petición cambia respecto a la configuración de la base.
+    overrides: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class Passage:
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    version_id: uuid.UUID
+    knowledge_base_id: uuid.UUID
+    title: str
+    source_uri: str | None
+    external_id: str | None
+    attributes: dict[str, Any]
+    text: str
+    context: str
+    headings: list[str]
+    char_start: int
+    char_end: int
+    page_start: int | None
+    page_end: int | None
+    ordinal: int
+    score: float
+    signals: dict[str, dict[str, float]]
+
+
+@dataclass(slots=True)
+class Outcome:
+    passages: list[Passage]
+    mode: str
+    warnings: list[str]
+    milliseconds: int
+    usage: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class _Base:
+    id: uuid.UUID
+    index: IndexRef
+    language: str
+    config: RetrievalConfig
+    target: Target | None
+    connection_id: uuid.UUID | None
+
+
+def bases_for(session: Session, actor: Actor, ids: list[uuid.UUID]) -> list[KnowledgeBase]:
+    """Las bases pedidas, si el actor las ve todas. En el orden pedido y sin repetir."""
+    wanted = list(dict.fromkeys(ids))
+    if not 0 < len(wanted) <= MAX_BASES:
+        raise Invalid(f"Indica entre 1 y {MAX_BASES} bases de conocimiento.")
+    for base_id in wanted:
+        actor.require_base(base_id)
+    found = {
+        base.id: base
+        for base in session.scalars(
+            select(KnowledgeBase).where(
+                KnowledgeBase.organization_id == actor.organization_id,
+                KnowledgeBase.id.in_(wanted),
+            )
+        )
+    }
+    if len(found) != len(wanted):
+        raise NotFound("No existe esa base de conocimiento.")
+    return [found[base_id] for base_id in wanted]
+
+
+def _prepare(session: Session, actor: Actor, query: Query) -> list[_Base]:
+    prepared = []
+    for base in bases_for(session, actor, query.knowledge_base_ids):
+        index = session.scalar(
+            select(KnowledgeIndex).where(
+                KnowledgeIndex.knowledge_base_id == base.id, KnowledgeIndex.status == "active"
+            )
+        )
+        if index is None:
+            raise Conflict(f"La base «{base.name}» no tiene un índice activo.", code="no_index")
+        target = None
+        if index.embedding_id is not None:
+            connection = session.get_one(Connection, index.embedding_id)
+            target = connections.target(connection, index.options)
+        reference = IndexRef(index.id, index.dimensions or 0, index.approximate)
+        config = RetrievalConfig.model_validate({**base.retrieval, **query.overrides})
+        prepared.append(
+            _Base(base.id, reference, index.language, config, target, index.embedding_id)
+        )
+    return prepared
+
+
+def _embed(
+    bases: list[_Base], query: str, warnings: list[str], usage: dict[str, int]
+) -> dict[uuid.UUID, list[float]]:
+    """Vector de la consulta por conexión. Con búsqueda híbrida, un fallo se avisa y se sigue."""
+    vectors: dict[uuid.UUID, list[float]] = {}
+    for base in bases:
+        if base.config.mode == "lexical" or base.connection_id in vectors:
+            continue
+        if base.target is None or base.connection_id is None:
+            if base.config.mode == "semantic":
+                raise Conflict("La base no tiene modelo de embeddings.", code="no_embeddings")
+            continue
+        model = OpenAICompatible(base.target)
+        try:
+            vector = model.embed([base.target.query_prefix + query])[0]
+            if len(vector) != base.index.dimensions:
+                raise ProviderError("El modelo cambió de dimensión: hay que reindexar.")
+        except ProviderError as error:
+            if base.config.mode == "semantic":
+                raise
+            warnings.append(f"Sin búsqueda semántica: {error.detail}")
+            continue
+        vectors[base.connection_id] = vector
+        tokens = model.usage.input_tokens or 0
+        usage["embedding_tokens"] = usage.get("embedding_tokens", 0) + tokens
+    return vectors
+
+
+def _load(
+    session: Session, visibility: Visibility, chunk_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, Any]:
+    # Se vuelve a aplicar el permiso: pudo cambiar desde la búsqueda.
+    visible, values = condition(visibility)
+    rows = session.execute(
+        text(
+            "SELECT c.id, c.document_id, c.version_id, d.knowledge_base_id, d.title, "  # noqa: S608
+            "d.source_uri, d.external_id, d.attributes, c.text, c.context, c.headings, "
+            "c.char_start, c.char_end, c.page_start, c.page_end, c.ordinal "
+            "FROM chunk c JOIN document d ON d.id = c.document_id "
+            f"WHERE c.id = ANY(CAST(:ids AS uuid[])) AND {visible}"
+        ),
+        {**values, "ids": chunk_ids},
+    )
+    return {row.id: row for row in rows}
+
+
+def search(actor: Actor, query: Query) -> Outcome:
+    started = time.perf_counter()
+    question = query.text.strip()
+    if not question:
+        raise Invalid("La consulta está vacía.")
+    visibility = Visibility(
+        actor.organization_id,
+        tuple(query.principals),
+        filters.parse(query.filters),
+        tuple(query.document_ids),
+    )
+    with transaction() as session:
+        bases = _prepare(session, actor, query)
+    warnings: list[str] = []
+    usage: dict[str, int] = {}
+    # Fuera de toda transacción: el proveedor puede tardar.
+    with metrics.SEARCH.labels("embedding").time():
+        vectors = _embed(bases, question, warnings, usage)
+
+    rankings: list[tuple[float, list[Hit]]] = []
+    signals: dict[uuid.UUID, dict[str, dict[str, float]]] = {}
+    with transaction() as session:
+        for base in bases:
+            config = base.config
+            found: list[tuple[str, float, list[Hit]]] = []
+            if base.connection_id in vectors and config.mode != "lexical":
+                with metrics.SEARCH.labels("semantic").time():
+                    hits = STORE.search(
+                        session,
+                        base.index,
+                        vectors[base.connection_id],
+                        limit=config.candidates,
+                        visibility=visibility,
+                    )
+                if config.min_similarity is not None:
+                    hits = [hit for hit in hits if hit.score >= config.min_similarity]
+                found.append(("semantic", config.semantic_weight, hits))
+            if config.mode != "semantic":
+                with metrics.SEARCH.labels("lexical").time():
+                    hits = lexical.search(
+                        session,
+                        base.index.id,
+                        base.language,
+                        question,
+                        limit=config.candidates,
+                        visibility=visibility,
+                    )
+                found.append(("lexical", config.lexical_weight, hits))
+            for name, weight, hits in found:
+                rankings.append((weight, hits))
+                for rank, hit in enumerate(hits, 1):
+                    signals.setdefault(hit.chunk_id, {})[name] = {
+                        "rank": rank,
+                        "score": round(hit.score, 6),
+                    }
+        config = bases[0].config
+        fused = fuse(rankings, k=config.rrf_k)[: config.top_k]
+        rows = _load(session, visibility, [chunk_id for chunk_id, _ in fused])
+    passages = [
+        Passage(
+            chunk_id=chunk_id,
+            score=round(score, 6),
+            signals=signals[chunk_id],
+            **{key: value for key, value in rows[chunk_id]._mapping.items() if key != "id"},
+        )
+        for chunk_id, score in fused
+        if chunk_id in rows
+    ]
+    elapsed = int((time.perf_counter() - started) * 1000)
+    return Outcome(passages, config.mode, warnings, elapsed, usage)
+
+
+def note(
+    actor: Actor, kind: str, query: Query, outcome: Outcome, status: str, milliseconds: int
+) -> None:
+    """Anota la consulta sin su texto."""
+    with transaction() as session:
+        session.add(
+            QueryRecord(
+                organization_id=actor.organization_id,
+                kind=kind,
+                knowledge_base_ids=query.knowledge_base_ids,
+                mode=outcome.mode,
+                results=len(outcome.passages),
+                status=status,
+                milliseconds=milliseconds,
+                usage=outcome.usage,
+            )
+        )

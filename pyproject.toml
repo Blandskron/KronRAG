@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kronrag"
+version = "0.1.0.dev0"
+description = "Plataforma autohospedable de conocimiento y recuperación para aplicaciones y agentes"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+classifiers = [
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3.14",
+    "Private :: Do Not Upload",
+]
+dependencies = [
+    "alembic>=1.20.1,<2",
+    "argon2-cffi>=25.1,<26",
+    "beautifulsoup4>=4.15,<5",
+    "cryptography>=51.0.1,<52",
+    "defusedxml>=0.7.1,<0.8",
+    "fastapi>=0.168.4,<0.169",
+    "httpx>=0.29,<0.30",
+    "openpyxl>=3.1.5,<3.2",
+    "prometheus-client>=0.27,<0.28",
+    "psycopg[binary]>=3.3.11,<3.4",
+    "pydantic-settings>=2.16.4,<3",
+    "pypdf>=7.4.2,<8",
+    "python-docx>=1.2,<2",
+    "python-multipart>=0.0.37",
+    "python-pptx>=1.0.2,<2",
+    "sqlalchemy>=2.1.10,<2.2",
+    "uvicorn>=0.58,<0.59",
+]
+
+[project.scripts]
+kronrag = "kronrag.cli:main"
+
+[dependency-groups]
+dev = [
+    "axe-playwright-python>=0.1.10",
+    "mypy>=2.5,<3",
+    "playwright>=1.66.1,<2",
+    "pytest>=9.2,<10",
+    "pytest-xdist>=3.8,<4",
+    "ruff>=0.17.8,<0.18",
+    "types-defusedxml",
+    "types-openpyxl",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["kronrag"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["kronrag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = ["--strict-markers", "--strict-config"]
+filterwarnings = [
+    "error",
+    # FastAPI todavía importa su cliente de pruebas sobre httpx.
+    "ignore:Using `httpx` with `starlette.testclient`",
+]
+markers = [
+    "sandbox: extrae en un proceso aparte, como en producción",
+    "browser: necesita Google Chrome",
+    "image: necesita Docker y KRONRAG_TEST_IMAGE",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
+# Los textos en español usan comillas, guiones y letras que RUF toma por ambiguas.
+ignore = ["RUF001", "RUF002", "RUF003", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S104", "S105", "S106", "S108", "S310", "S311", "S603", "S607"]
+"deploy/**" = ["S310", "S603", "S607"]
+"examples/**" = ["S310"]
+"kronrag/migrations/versions/*" = ["E501"]
+
+[tool.mypy]
+files = ["kronrag"]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["docx.*", "pptx.*"]
+ignore_missing_imports = true

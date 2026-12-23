@@ -1,0 +1,434 @@
+"""Conexiones, bases de conocimiento y documentos."""
+
+import json
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, File, Form, Query, Response, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, undefer
+
+from kronrag.api import schemas
+from kronrag.api.deps import Admin, Reader, Writer
+from kronrag.catalog import connections
+from kronrag.core.config import settings
+from kronrag.core.db import transaction
+from kronrag.core.errors import Invalid, NotFound, TooLarge
+from kronrag.core.models import (
+    Chunk,
+    Connection,
+    Document,
+    DocumentVersion,
+    KnowledgeBase,
+    KnowledgeIndex,
+)
+from kronrag.ingestion import bases, documents, files
+from kronrag.ingestion.documents import Accepted, Incoming
+
+router = APIRouter()
+
+Limit = Annotated[int, Query(ge=1, le=200)]
+Offset = Annotated[int, Query(ge=0)]
+
+
+# --- Conexiones ---------------------------------------------------------------------------
+
+
+def _connection(row: Connection) -> schemas.ConnectionOut:
+    fields = {
+        name: getattr(row, name) for name in schemas.ConnectionOut.model_fields if name != "has_key"
+    }
+    return schemas.ConnectionOut(**fields, has_key=row.secret is not None)
+
+
+@router.get("/connections", tags=["Modelos"], summary="Listar conexiones")
+def list_connections(actor: Admin) -> schemas.Page[schemas.ConnectionOut]:
+    with transaction() as session:
+        rows = session.scalars(
+            select(Connection)
+            .where(Connection.organization_id == actor.organization_id)
+            .order_by(Connection.name)
+        )
+        items = [_connection(row) for row in rows]
+    return schemas.Page(items=items, total=len(items))
+
+
+@router.post("/connections", tags=["Modelos"], status_code=201, summary="Registrar un modelo")
+def create_connection(body: schemas.ConnectionIn, actor: Admin) -> schemas.ConnectionOut:
+    """No llama al modelo. Una conexión de embeddings se prueba antes de usarla."""
+    with transaction() as session:
+        values = body.model_dump(exclude={"options"})
+        options = body.options.model_dump()
+        return _connection(connections.create(session, actor, **values, options=options))
+
+
+@router.put(
+    "/connections/{connection_id}/key",
+    tags=["Modelos"],
+    status_code=204,
+    summary="Cambiar la clave",
+)
+def replace_key(connection_id: uuid.UUID, body: schemas.ConnectionKeyIn, actor: Admin) -> None:
+    with transaction() as session:
+        connections.replace_key(session, actor, connection_id, body.api_key)
+
+
+@router.post("/connections/{connection_id}/test", tags=["Modelos"], summary="Probar")
+def test_connection(connection_id: uuid.UUID, actor: Admin) -> schemas.ConnectionTest:
+    """Hace una llamada mínima, que el proveedor puede cobrar. En embeddings fija la dimensión."""
+    return schemas.ConnectionTest(**connections.test(actor, connection_id))
+
+
+@router.delete(
+    "/connections/{connection_id}", tags=["Modelos"], status_code=204, summary="Eliminar"
+)
+def delete_connection(connection_id: uuid.UUID, actor: Admin) -> None:
+    with transaction() as session:
+        connections.remove(session, actor, connection_id)
+
+
+# --- Bases --------------------------------------------------------------------------------
+
+
+def _base(session: Session, base: KnowledgeBase) -> schemas.KnowledgeBaseOut:
+    count = session.scalar(
+        select(func.count()).select_from(Document).where(Document.knowledge_base_id == base.id)
+    )
+    index = bases.active_index(session, base.id)
+    chunks = session.scalar(
+        select(func.count()).select_from(Chunk).where(Chunk.index_id == index.id)
+    )
+    computed = {"documents", "chunks", "needs_reindex"}
+    fields = {
+        name: getattr(base, name)
+        for name in schemas.KnowledgeBaseOut.model_fields
+        if name not in computed
+    }
+    return schemas.KnowledgeBaseOut(
+        **fields,
+        documents=count or 0,
+        chunks=chunks or 0,
+        needs_reindex=bases.needs_reindex(session, base),
+    )
+
+
+@router.get("/knowledge-bases", tags=["Bases de conocimiento"], summary="Listar bases")
+def list_bases(actor: Reader) -> schemas.Page[schemas.KnowledgeBaseOut]:
+    with transaction() as session:
+        query = select(KnowledgeBase).where(KnowledgeBase.organization_id == actor.organization_id)
+        if actor.knowledge_bases is not None:
+            query = query.where(KnowledgeBase.id.in_(actor.knowledge_bases))
+        items = [
+            _base(session, base) for base in session.scalars(query.order_by(KnowledgeBase.name))
+        ]
+    return schemas.Page(items=items, total=len(items))
+
+
+@router.post(
+    "/knowledge-bases", tags=["Bases de conocimiento"], status_code=201, summary="Crear una base"
+)
+def create_base(body: schemas.KnowledgeBaseIn, actor: Admin) -> schemas.KnowledgeBaseOut:
+    with transaction() as session:
+        return _base(session, bases.create(session, actor, body.model_dump()))
+
+
+@router.get("/knowledge-bases/{base_id}", tags=["Bases de conocimiento"], summary="Ver una base")
+def get_base(base_id: uuid.UUID, actor: Reader) -> schemas.KnowledgeBaseOut:
+    with transaction() as session:
+        return _base(session, bases.get(session, actor, base_id))
+
+
+@router.patch("/knowledge-bases/{base_id}", tags=["Bases de conocimiento"], summary="Cambiar")
+def update_base(
+    base_id: uuid.UUID, body: schemas.KnowledgeBasePatch, actor: Admin
+) -> schemas.KnowledgeBaseOut:
+    """Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`."""
+    values = body.model_dump(exclude_unset=True)
+    for name, value in values.items():
+        if value is None and name not in ("embedding_id", "chat_id"):
+            raise Invalid(f"«{name}» no puede ser nulo.")
+    with transaction() as session:
+        return _base(session, bases.update(session, actor, base_id, values))
+
+
+@router.delete(
+    "/knowledge-bases/{base_id}",
+    tags=["Bases de conocimiento"],
+    status_code=204,
+    summary="Eliminar una base y todo su contenido",
+)
+def delete_base(base_id: uuid.UUID, actor: Admin) -> None:
+    with transaction() as session:
+        bases.remove(session, actor, base_id)
+
+
+@router.get(
+    "/knowledge-bases/{base_id}/indexes", tags=["Bases de conocimiento"], summary="Ver sus índices"
+)
+def list_indexes(base_id: uuid.UUID, actor: Reader) -> schemas.Page[schemas.IndexOut]:
+    with transaction() as session:
+        base = bases.get(session, actor, base_id)
+        rows = session.scalars(
+            select(KnowledgeIndex)
+            .where(KnowledgeIndex.knowledge_base_id == base.id)
+            .order_by(KnowledgeIndex.number.desc())
+        )
+        items = [schemas.IndexOut.model_validate(row) for row in rows]
+    return schemas.Page(items=items, total=len(items))
+
+
+@router.post(
+    "/knowledge-bases/{base_id}/reindex",
+    tags=["Bases de conocimiento"],
+    status_code=202,
+    summary="Reindexar con la configuración actual",
+)
+def reindex(base_id: uuid.UUID, actor: Admin) -> schemas.ReindexOut:
+    """La base responde con el índice anterior hasta que el nuevo está completo."""
+    with transaction() as session:
+        index, job = bases.reindex(session, actor, base_id)
+        return schemas.ReindexOut(index=schemas.IndexOut.model_validate(index), job_id=job.id)
+
+
+# --- Documentos ---------------------------------------------------------------------------
+
+
+def _accepted(accepted: Accepted, response: Response) -> schemas.DocumentAccepted:
+    response.status_code = 200 if accepted.duplicate else 202
+    return schemas.DocumentAccepted(
+        document=schemas.DocumentOut.model_validate(accepted.document),
+        version_id=accepted.version.id,
+        job_id=accepted.job.id if accepted.job else None,
+        duplicate=accepted.duplicate,
+    )
+
+
+def _json_field(name: str, value: str | None, kind: Any) -> Any:
+    if value is None or value == "":
+        return None
+    try:
+        return TypeAdapter(kind).validate_python(json.loads(value))
+    except (ValueError, ValidationError) as error:
+        raise Invalid(f"«{name}» no es un JSON válido para ese campo.") from error
+
+
+_ACCEPTED: dict[int | str, dict[str, Any]] = {200: {"description": "Ya estaba"}}
+
+
+@router.post(
+    "/knowledge-bases/{base_id}/documents",
+    tags=["Documentos"],
+    status_code=202,
+    responses=_ACCEPTED,
+    summary="Cargar un archivo",
+)
+def upload(
+    base_id: uuid.UUID,
+    actor: Writer,
+    response: Response,
+    file: Annotated[
+        UploadFile, File(description="PDF, DOCX, XLSX, PPTX, TXT, MD, HTML, CSV, JSON o XML")
+    ],
+    title: Annotated[str | None, Form(max_length=500)] = None,
+    external_id: Annotated[str | None, Form(max_length=500)] = None,
+    attributes: Annotated[str | None, Form(description="Objeto JSON")] = None,
+    allowed_principals: Annotated[str | None, Form(description="Lista JSON")] = None,
+) -> schemas.DocumentAccepted:
+    limit = settings().max_upload_mb
+    data = file.file.read(limit * 1024 * 1024 + 1)
+    if len(data) > limit * 1024 * 1024:
+        raise TooLarge(f"El documento supera {limit} MB.")
+    principals = _json_field("allowed_principals", allowed_principals, list[schemas.Principal])
+    incoming = Incoming(
+        data=data,
+        filename=file.filename or "documento",
+        source="file",
+        declared_type=file.content_type,
+        title=title,
+        external_id=external_id,
+        attributes=_json_field("attributes", attributes, schemas.Attributes) or {},
+        allowed_principals=principals,
+    )
+    with transaction() as session:
+        return _accepted(documents.accept(session, actor, base_id, incoming), response)
+
+
+@router.post(
+    "/knowledge-bases/{base_id}/documents/text",
+    tags=["Documentos"],
+    status_code=202,
+    responses=_ACCEPTED,
+    summary="Cargar texto",
+)
+def add_text(
+    base_id: uuid.UUID, body: schemas.TextIn, actor: Writer, response: Response
+) -> schemas.DocumentAccepted:
+    suffix = {"text": "txt", "markdown": "md", "html": "html"}[body.format]
+    incoming = Incoming(
+        data=body.text.encode(),
+        filename=f"texto.{suffix}",
+        source="text",
+        **body.model_dump(exclude={"text", "format"}),
+    )
+    with transaction() as session:
+        return _accepted(documents.accept(session, actor, base_id, incoming), response)
+
+
+@router.post(
+    "/knowledge-bases/{base_id}/documents/url",
+    tags=["Documentos"],
+    status_code=202,
+    responses=_ACCEPTED,
+    summary="Cargar una URL",
+)
+def add_url(
+    base_id: uuid.UUID, body: schemas.UrlIn, actor: Writer, response: Response
+) -> schemas.DocumentAccepted:
+    """Descarga una sola dirección, ahora. No sigue enlaces ni ejecuta JavaScript."""
+    with transaction() as session:
+        bases.get(session, actor, base_id)
+    incoming = documents.download(body.url)
+    for name, value in body.model_dump(exclude={"url"}).items():
+        setattr(incoming, name, value)
+    # Volver a cargar la misma dirección actualiza el documento en vez de duplicarlo.
+    incoming.external_id = body.external_id or body.url
+    with transaction() as session:
+        return _accepted(documents.accept(session, actor, base_id, incoming), response)
+
+
+@router.get(
+    "/knowledge-bases/{base_id}/documents", tags=["Documentos"], summary="Listar documentos"
+)
+def list_documents(
+    base_id: uuid.UUID,
+    actor: Reader,
+    status: str | None = None,
+    external_id: str | None = None,
+    title: Annotated[str | None, Query(max_length=200, description="Contiene")] = None,
+    limit: Limit = 50,
+    offset: Offset = 0,
+) -> schemas.Page[schemas.DocumentOut]:
+    with transaction() as session:
+        base = bases.get(session, actor, base_id)
+        query = select(Document).where(Document.knowledge_base_id == base.id)
+        if status:
+            query = query.where(Document.status == status)
+        if external_id:
+            query = query.where(Document.external_id == external_id)
+        if title:
+            query = query.where(Document.title.icontains(title, autoescape=True))
+        total = session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = session.scalars(query.order_by(Document.id.desc()).limit(limit).offset(offset))
+        items = [schemas.DocumentOut.model_validate(row) for row in rows]
+    return schemas.Page(items=items, total=total or 0)
+
+
+def _version(row: DocumentVersion) -> schemas.VersionOut:
+    computed = {"warnings", "characters", "chunks"}
+    fields = {
+        name: getattr(row, name) for name in schemas.VersionOut.model_fields if name not in computed
+    }
+    return schemas.VersionOut(
+        **fields,
+        warnings=row.info.get("warnings", []),
+        characters=row.info.get("characters"),
+        chunks=row.info.get("chunks"),
+    )
+
+
+@router.get("/documents/{document_id}", tags=["Documentos"], summary="Ver un documento")
+def get_document(document_id: uuid.UUID, actor: Reader) -> schemas.DocumentDetail:
+    with transaction() as session:
+        document = documents.get(session, actor, document_id)
+        versions = session.scalars(
+            select(DocumentVersion)
+            .where(DocumentVersion.document_id == document.id)
+            .order_by(DocumentVersion.number.desc())
+        )
+        fields = schemas.DocumentOut.model_validate(document).model_dump()
+        return schemas.DocumentDetail(**fields, versions=[_version(row) for row in versions])
+
+
+@router.patch("/documents/{document_id}", tags=["Documentos"], summary="Cambiar un documento")
+def update_document(
+    document_id: uuid.UUID, body: schemas.DocumentPatch, actor: Writer
+) -> schemas.DocumentOut:
+    """Permisos y atributos valen al momento. Un título nuevo se indexa en segundo plano."""
+    with transaction() as session:
+        values = body.model_dump(exclude_unset=True)
+        document, _ = documents.update(session, actor, document_id, values)
+        return schemas.DocumentOut.model_validate(document)
+
+
+@router.delete("/documents/{document_id}", tags=["Documentos"], status_code=204, summary="Eliminar")
+def delete_document(document_id: uuid.UUID, actor: Writer) -> None:
+    """Deja de recuperarse al momento. El archivo se borra en segundo plano."""
+    with transaction() as session:
+        documents.remove(session, actor, document_id)
+
+
+@router.post(
+    "/documents/{document_id}/retry",
+    tags=["Documentos"],
+    status_code=202,
+    summary="Reintentar una versión fallida",
+)
+def retry_document(document_id: uuid.UUID, actor: Writer) -> schemas.JobOut:
+    with transaction() as session:
+        return schemas.JobOut.model_validate(documents.retry(session, actor, document_id))
+
+
+@router.get("/documents/{document_id}/chunks", tags=["Documentos"], summary="Ver sus fragmentos")
+def list_chunks(
+    document_id: uuid.UUID, actor: Reader, limit: Limit = 50, offset: Offset = 0
+) -> schemas.Page[schemas.ChunkOut]:
+    with transaction() as session:
+        document = documents.get(session, actor, document_id)
+        index = bases.active_index(session, document.knowledge_base_id)
+        query = select(Chunk).where(Chunk.document_id == document.id, Chunk.index_id == index.id)
+        total = session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = session.scalars(query.order_by(Chunk.ordinal).limit(limit).offset(offset))
+        items = [schemas.ChunkOut.model_validate(row) for row in rows]
+    return schemas.Page(items=items, total=total or 0)
+
+
+@router.get(
+    "/documents/{document_id}/text",
+    tags=["Documentos"],
+    summary="Texto extraído, para comprobar una cita",
+)
+def document_text(
+    document_id: uuid.UUID, actor: Reader, version_id: uuid.UUID | None = None
+) -> schemas.DocumentText:
+    with transaction() as session:
+        document = documents.get(session, actor, document_id)
+        version = session.scalar(
+            select(DocumentVersion)
+            .options(undefer(DocumentVersion.text))
+            .where(
+                DocumentVersion.document_id == document.id,
+                DocumentVersion.id == (version_id or document.current_version_id),
+            )
+        )
+        if version is None or version.text is None:
+            raise NotFound("Esa versión no tiene texto.")
+        return schemas.DocumentText(version_id=version.id, text=version.text)
+
+
+@router.get(
+    "/documents/{document_id}/file",
+    tags=["Documentos"],
+    summary="Descargar el original",
+    response_class=FileResponse,
+)
+def document_file(document_id: uuid.UUID, actor: Reader) -> FileResponse:
+    with transaction() as session:
+        document = documents.get(session, actor, document_id)
+        version = documents.latest_version(session, document.id)
+        path, name = files.path_for(version.storage_key), version.filename
+    if not path.exists():
+        raise NotFound("El archivo original no está en el almacén.")
+    # Siempre como descarga y sin tipo: un HTML ajeno no se abre en este origen.
+    return FileResponse(path, filename=name, media_type="application/octet-stream")

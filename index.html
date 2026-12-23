@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es" class="kron" data-brand="blandskron">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KronRAG by BLANDSKRON</title>
+<meta name="description" content="Plataforma open source y autohospedable de conocimiento y recuperación para aplicaciones y agentes.">
+<link rel="icon" href="kronrag/console/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kronrag/console/vendor/kds/core.css">
+<link rel="stylesheet" href="kronrag/console/vendor/kds/brands/blandskron.css">
+<script src="kronrag/console/theme.js"></script>
+<style>
+body { margin: 0; }
+main { display: grid; gap: var(--kron-space-8, 3rem); padding-block: 3rem; }
+section { display: grid; gap: var(--kron-space-4); min-width: 0; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.15; max-width: 24ch; }
+h1, h2, h3, p { margin: 0; }
+p { max-width: 68ch; }
+img { width: 100%; height: auto; border: 1px solid var(--kron-divider); border-radius: var(--kron-radius); }
+pre { margin: 0; padding: var(--kron-space-4); overflow-x: auto; background: var(--kron-surface); border-radius: var(--kron-radius); }
+.name { font-size: 1.125rem; }
+[data-theme="dark"] .light, [data-theme="light"] .dark { display: none; }
+</style>
+</head>
+<body>
+<header class="k-toolbar"><strong class="name">KronRAG by BLANDSKRON</strong><a href="https://github.com/Blandskron/KronRAG">GitHub</a></header>
+<main class="k-container">
+<section>
+<h1>Tus documentos, consultables por API y con citas</h1>
+<p>KronRAG es una plataforma open source que instalas en tu servidor. Carga documentos, y tus aplicaciones y agentes los consultan sin que cada uno construya su propio RAG.</p>
+<p class="k-alert" data-status="warning">En desarrollo: aún no hay versión publicada. Está probado con modelos simulados, no con uno real.</p>
+<div class="k-row"><a class="k-button" href="#empezar">Empezar</a><a class="k-button" data-variant="secondary" href="https://github.com/Blandskron/KronRAG/blob/main/docs/integrar.md">Integrarlo</a></div>
+</section>
+<section>
+<img class="light" src="docs/images/probar.webp" width="1280" height="860" alt="Consola de KronRAG: una consulta y los fragmentos que encuentra, con su sección y su posición">
+<img class="dark" src="docs/images/probar-oscuro.webp" width="1280" height="860" alt="La misma pantalla en modo oscuro">
+</section>
+<section>
+<h2>Qué hace</h2>
+<div class="k-grid">
+<article class="k-card"><h3>Lee tus documentos</h3><p>PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON, XML y páginas web.</p></article>
+<article class="k-card"><h3>Encuentra lo que importa</h3><p>Por significado, por palabras o por ambos, con filtros. Sin ningún modelo, busca por palabras.</p></article>
+<article class="k-card"><h3>Cita lo que usa</h3><p>Cada fragmento lleva su página, su sección y su posición exacta en el original.</p></article>
+<article class="k-card"><h3>Respeta los permisos</h3><p>Un documento restringido no aparece, ni influye, si quien pregunta no puede verlo.</p></article>
+</div>
+</section>
+<section id="empezar">
+<h2>Empezar</h2>
+<p>Con Docker en marcha:</p>
+<pre tabindex="0"><code>git clone https://github.com/Blandskron/KronRAG.git
+cd KronRAG
+cp .env.example .env    # y pon una contraseña en KRONRAG_DB_PASSWORD
+docker compose up -d --build --wait
+docker compose logs kronrag</code></pre>
+<p>Abre el enlace que aparece y crea tu cuenta. El resto está en la <a href="https://github.com/Blandskron/KronRAG/blob/main/docs/operacion.md">guía de instalación</a>.</p>
+</section>
+<section>
+<h2>Más</h2>
+<p><a href="https://github.com/Blandskron/KronRAG/blob/main/ROADMAP.md">Roadmap</a> · <a href="https://github.com/Blandskron/KronRAG/blob/main/docs/arquitectura.md">Arquitectura</a> · <a href="https://github.com/Blandskron/KronRAG/blob/main/docs/seguridad.md">Seguridad</a> · <a href="https://github.com/Blandskron/KronRAG/blob/main/LICENSE">Apache-2.0</a></p>
+</section>
+</main>
+</body>
+</html>
