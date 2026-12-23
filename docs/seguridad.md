@@ -54,6 +54,7 @@ La aplicación con clave **es de confianza para decir quién pregunta** (`princi
 - **La extracción no es un aislamiento fuerte:** otro proceso, mismo usuario. Si procesas archivos de desconocidos, pon el `worker` en su propio contenedor.
 - **Los documentos se guardan sin cifrar** en PostgreSQL y en el volumen. Solo se cifran las credenciales de los modelos. Cifra el disco.
 - **Con un modelo externo, el contenido sale de tu infraestructura.** La consola lo marca como «Salen fuera». No hay detección ni anonimización de datos personales.
+- **Los conjuntos de evaluación guardan sus preguntas**, con los `principals` que lleven. Los ve quien administra la base.
 - No hay antivirus, doble factor ni roles: toda cuenta de la consola administra su organización.
 - Las copias de seguridad conservan lo que borres después de hacerlas.
 - **Nadie ajeno al proyecto ha revisado su seguridad.**

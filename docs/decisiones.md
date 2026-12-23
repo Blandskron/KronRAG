@@ -8,8 +8,8 @@
 |---|---|---|
 | P-01 | Confirmar Apache-2.0 ([ADR-16](#adr-16)) | Aceptar contribuciones |
 | P-02 | Logotipo y color de KronRAG, y registrar la marca en KronDesignSystem | Consola. Mientras, la marca `blandskron` y un nombre en texto |
-| P-03 | Crear `develop`, proteger ramas y activar los avisos privados de seguridad en GitHub | Primer pull request |
-| P-04 | Repositorio `blandskron/kronrag` en Docker Hub y autorización para publicar | Publicar la 0.1 |
+| P-03 | Proteger `main` y `develop`, y activar los avisos privados de seguridad en GitHub | Aceptar contribuciones |
+| P-04 | Autorizada la imagen en Docker Hub. Falta el secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio ([ADR-20](#adr-20)) | Publicar la 0.1 |
 | P-05 | Activar GitHub Pages | Página del proyecto |
 
 ## ADR-01
@@ -161,3 +161,21 @@
 
 - Reranking, HyDE, multi-query, compresión y grafos nacen apagados, y solo se recomiendan con una medición en un conjunto de datos propio.
 - La 0.1 ya trae las métricas de recuperación y una orden para medirlas.
+
+## ADR-19
+
+**La configuración de búsqueda se publica por versiones, y volver atrás reactiva la antigua.**
+
+- Una versión no cambia. Publicar crea la siguiente solo si algo es distinto; volver a la 1 la deja en uso con su número, sin crear una copia.
+- Vale desde la siguiente consulta, sin reindexar. Lo que sí lo exige va en el índice (ADR-11).
+- Cada consulta devuelve y anota la versión de cada base, y si la petición la cambió. No anota qué cambió.
+- **Porque** sin el número no se sabe si un mal resultado viene de antes o de después de un cambio.
+
+## ADR-20
+
+**La imagen se publica en `blandskron/kronrag` al llegar a `main` una versión nueva.**
+
+- El propietario decide la versión en `pyproject.toml` al fusionar en `main`. Si ya está en Docker Hub, no se publica nada: un número no se sobrescribe. `latest` es la última versión, no el último commit.
+- Se suben las imágenes que pasaron la CI, sin construir otras, para `amd64` y `arm64`, y se firma su procedencia.
+- `compose.yaml` fija la versión, y una prueba comprueba que es la de `pyproject.toml`.
+- **Porque** construir de nuevo publicaría algo que nadie ha probado.

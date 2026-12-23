@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "kronrag"
 
-# Cada módulo y lo que puede importar. ``config`` y ``cli`` componen: nadie los importa.
+# Cada módulo y lo que puede importar. ``cli`` y ``worker`` componen: nadie los importa.
 ALLOWED = {
     "core": set(),
     "extraction": {"core"},
@@ -31,7 +31,7 @@ ALLOWED = {
         "chunking",
         "retrieval",
     },
-    "evaluation": set(),
+    "evaluation": {"core", "access", "ingestion", "retrieval"},
     "migrations": {"core"},
     "api": {
         "core",
@@ -40,6 +40,7 @@ ALLOWED = {
         "ingestion",
         "retrieval",
         "generation",
+        "evaluation",
         "chunking",
     },
 }
@@ -144,6 +145,14 @@ def test_pages_load_nothing_from_outside(client, path):
 def test_health(client):
     assert client.get("/health/live").json() == {"status": "ok"}
     assert client.get("/health/ready").json() == {"status": "ok"}
+
+
+def test_compose_uses_this_version():
+    import tomllib
+
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    compose = (ROOT / "compose.yaml").read_text("utf-8")
+    assert f"image: blandskron/kronrag:{version}\n" in compose
 
 
 def test_markdown_links_exist():

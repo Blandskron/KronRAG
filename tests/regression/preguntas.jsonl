@@ -1,0 +1,40 @@
+{"query": "¿Cuántos días tengo para devolver un producto?", "relevant": ["devoluciones"]}
+{"query": "¿Cuándo me devuelven el dinero?", "relevant": ["devoluciones"]}
+{"query": "¿Puedo devolver algo ya usado?", "relevant": ["devoluciones"]}
+{"query": "garantia de los electrodomesticos", "relevant": ["garantias"]}
+{"query": "¿Qué necesito para reclamar una garantía?", "relevant": ["garantias"]}
+{"query": "¿Cuánto cubren los filtros?", "relevant": ["garantias"]}
+{"query": "¿Cuánto tarda un pedido a Canarias?", "relevant": ["envios"]}
+{"query": "envío gratis a partir de qué importe", "relevant": ["envios"]}
+{"query": "¿Dónde está mi paquete?", "relevant": ["envios"]}
+{"query": "¿Se puede pagar con Bizum?", "relevant": ["pagos"]}
+{"query": "pagar a plazos", "relevant": ["pagos"]}
+{"query": "¿Aceptan cheques?", "relevant": ["pagos"]}
+{"query": "¿Dónde descargo la factura?", "relevant": ["facturas"]}
+{"query": "cambiar el NIF", "relevant": ["facturas"]}
+{"query": "he olvidado mi contraseña", "relevant": ["cuenta"]}
+{"query": "quiero borrar mis datos", "relevant": ["cuenta"]}
+{"query": "¿Cuánto dura el enlace de recuperación?", "relevant": ["cuenta"]}
+{"query": "¿Cuántos días de vacaciones tengo?", "relevant": ["vacaciones"]}
+{"query": "¿Hasta cuándo puedo usar los días pendientes?", "relevant": ["vacaciones"]}
+{"query": "¿Puedo trabajar desde casa?", "relevant": ["teletrabajo"]}
+{"query": "¿Pagan la conexión a internet?", "relevant": ["teletrabajo"]}
+{"query": "límite de hotel por noche", "relevant": ["gastos"]}
+{"query": "¿Cuándo entrego los justificantes?", "relevant": ["gastos"]}
+{"query": "estoy enfermo, ¿a quién aviso?", "relevant": ["bajas"]}
+{"query": "¿Cobro el sueldo entero estando de baja?", "relevant": ["bajas"]}
+{"query": "he perdido el portátil", "relevant": ["seguridad"]}
+{"query": "verificación en dos pasos", "relevant": ["seguridad"]}
+{"query": "me ha llegado un correo sospechoso", "relevant": ["seguridad"]}
+{"query": "error E18", "relevant": ["lavadora"]}
+{"query": "la lavadora no desagua", "relevant": ["lavadora"]}
+{"query": "LX-200 capacidad", "relevant": ["lavadora"]}
+{"query": "la puerta no cierra", "relevant": ["lavadora"]}
+{"query": "¿Cada cuánto se descalcifica la cafetera?", "relevant": ["cafetera"]}
+{"query": "luz naranja", "relevant": ["cafetera"]}
+{"query": "el café sale frío", "relevant": ["cafetera"]}
+{"query": "horario de la tienda", "relevant": ["tienda"]}
+{"query": "¿Abren los domingos?", "relevant": ["tienda"]}
+{"query": "¿Dónde puedo aparcar?", "relevant": ["tienda"]}
+{"query": "documentación para un proveedor nuevo", "relevant": ["proveedores"]}
+{"query": "¿Quién repara un aparato averiado?", "relevant": ["garantias", "cafetera"]}

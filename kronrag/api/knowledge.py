@@ -4,7 +4,7 @@ import json
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, File, Form, Query, Response, UploadFile
+from fastapi import APIRouter, File, Form, Path, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import func, select
@@ -26,6 +26,7 @@ from kronrag.core.models import (
 )
 from kronrag.ingestion import bases, documents, files
 from kronrag.ingestion.documents import Accepted, Incoming
+from kronrag.retrieval.config import RetrievalConfig
 
 router = APIRouter()
 
@@ -144,7 +145,10 @@ def get_base(base_id: uuid.UUID, actor: Reader) -> schemas.KnowledgeBaseOut:
 def update_base(
     base_id: uuid.UUID, body: schemas.KnowledgeBasePatch, actor: Admin
 ) -> schemas.KnowledgeBaseOut:
-    """Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`."""
+    """Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`.
+
+    Cambiar `retrieval` publica otra versión, que vale desde la siguiente consulta.
+    """
     values = body.model_dump(exclude_unset=True)
     for name, value in values.items():
         if value is None and name not in ("embedding_id", "chat_id"):
@@ -177,6 +181,42 @@ def list_indexes(base_id: uuid.UUID, actor: Reader) -> schemas.Page[schemas.Inde
         )
         items = [schemas.IndexOut.model_validate(row) for row in rows]
     return schemas.Page(items=items, total=len(items))
+
+
+@router.get(
+    "/knowledge-bases/{base_id}/retrieval-versions",
+    tags=["Bases de conocimiento"],
+    summary="Ver las versiones de la búsqueda",
+)
+def list_retrieval_versions(
+    base_id: uuid.UUID, actor: Reader
+) -> schemas.Page[schemas.RetrievalVersionOut]:
+    with transaction() as session:
+        base, rows = bases.retrieval_versions(session, actor, base_id)
+        items = [
+            schemas.RetrievalVersionOut(
+                number=row.number,
+                active=row.number == base.retrieval_version,
+                config=RetrievalConfig.model_validate(row.config),
+                created_by=row.created_by,
+                created_at=row.created_at,
+            )
+            for row in rows
+        ]
+    return schemas.Page(items=items, total=len(items))
+
+
+@router.post(
+    "/knowledge-bases/{base_id}/retrieval-versions/{number}/activate",
+    tags=["Bases de conocimiento"],
+    summary="Volver a una versión de la búsqueda",
+)
+def activate_retrieval_version(
+    base_id: uuid.UUID, number: Annotated[int, Path(ge=1)], actor: Admin
+) -> schemas.KnowledgeBaseOut:
+    """Vale desde la siguiente consulta. No hay que reindexar."""
+    with transaction() as session:
+        return _base(session, bases.activate_retrieval(session, actor, base_id, number))
 
 
 @router.post(

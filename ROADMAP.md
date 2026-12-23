@@ -1,6 +1,6 @@
 # Roadmap de KronRAG
 
-**Estado:** E1 construida, sin publicar. **Siguiente:** cerrar lo pendiente de E1 y empezar E2. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
+**Estado:** E1 construida, como 0.1.0: se publica al llegar a `main` ([ADR-20](docs/decisiones.md#adr-20)). De E2, hechas T2-01, T2-02, T2-03 y T2-11. **Siguiente:** T1-15, medir con un modelo real, y T2-04. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
 
 ## Orden
 
@@ -65,9 +65,9 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 | T1-11 | Versiones, duplicados y borrado | La versión anterior responde hasta que la nueva está lista; borrar elimina todo | Hecho |
 | T1-12 | Consola | De cero a la primera consulta sin salir de ella; claro y oscuro | Hecho |
 | T1-13 | Métricas de recuperación | `kronrag evaluate` con Recall, Precision, MRR y nDCG, y umbral para CI | Hecho |
-| T1-14 | Imagen y Compose | Sin privilegios, sistema de solo lectura; copia y restauración probadas | Hecho en `amd64` |
+| T1-14 | Imagen y Compose | Sin privilegios, sistema de solo lectura; copia y restauración probadas | Hecho en `amd64` y `arm64` |
 | T1-15 | Prueba con un modelo real | Un modelo de embeddings y uno de respuestas, medidos con un conjunto público | **Pendiente** |
-| T1-16 | CI, `arm64`, SBOM y vulnerabilidades | La CI los comprueba en cada cambio | SBOM y vulnerabilidades, hechos en `amd64`. **La CI y `arm64`, escritos y sin ejecutar** |
+| T1-16 | CI, `arm64`, SBOM y vulnerabilidades | La CI los comprueba en cada cambio | Hecho |
 | T1-17 | Accesibilidad con axe | Toda pantalla, en claro y oscuro, sin desbordar a 375 px | Hecho |
 | T1-18 | Rendimiento | Medición repetible, con equipo y método | Hecho con datos sintéticos |
 | T1-19 | Teclado y lector de pantalla | Recorrido completo por una persona | **Pendiente** |
@@ -78,9 +78,9 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 
 | ID | Tarea | Depende | Criterios de aceptación | Tamaño |
 |---|---|---|---|---|
-| T2-01 | Conjuntos de evaluación en la plataforma | E1 | Versionados, importables y por base | M |
-| T2-02 | Ejecuciones y comparación | T2-01 | Dos índices o configuraciones lado a lado, con latencia y costo | L |
-| T2-03 | Configuraciones de recuperación con versión | T2-01 | Publicar y volver atrás; cada consulta dice cuál usó | M |
+| T2-01 | Conjuntos de evaluación en la plataforma (**hecho**) | E1 | Versionados, importables y por base | M |
+| T2-02 | Ejecuciones y comparación (**hecho**) | T2-01 | Dos índices o configuraciones lado a lado, con latencia y costo | L |
+| T2-03 | Configuraciones de recuperación con versión (**hecho**) | T2-01 | Publicar y volver atrás; cada consulta dice cuál usó | M |
 | T2-04 | Métricas de respuesta | T2-02 | Fidelidad, relevancia, citas exactas y cobertura, con modelo juez y su sesgo declarado | L |
 | T2-05 | Reranking | T2-02 | Protocolo `/rerank`; comparación publicada; si falla, se responde sin él y se avisa | M |
 | T2-06 | Padre e hijo, y jerárquica | T2-02 | Busca en pequeño, entrega la sección | M |
@@ -88,7 +88,7 @@ Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo 
 | T2-08 | Compresión de contexto | T2-04 | Solo elimina; nunca reescribe una cita | S |
 | T2-09 | Embeddings en el proceso | T2-02 | Un modelo multilingüe pequeño, con hash fijado, sin servicio aparte ni cuenta | M |
 | T2-10 | Chunking semántico, por tokens y para código | T2-02 | Cada uno, comparado con `structure` | M |
-| T2-11 | Regresión en CI | T2-02 | Una orden falla si baja del umbral | S |
+| T2-11 | Regresión en CI (**hecho**) | T2-02 | Una orden falla si baja del umbral | S |
 
 ## E3. Fuentes y documentos
 

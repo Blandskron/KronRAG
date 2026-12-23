@@ -16,7 +16,7 @@ from kronrag.core.models import Connection
 from kronrag.providers.openai_compatible import OpenAICompatible
 from kronrag.retrieval import context, service
 from kronrag.retrieval.context import Source
-from kronrag.retrieval.service import Query
+from kronrag.retrieval.service import Configuration, Query
 
 # ``grounded``: cita pasajes entregados. ``unverified``: respondió sin citar ninguno.
 # ``no_evidence``: no hay pasajes, o el modelo dice que no bastan.
@@ -47,6 +47,7 @@ class Result:
     warnings: list[str]
     milliseconds: int
     usage: dict[str, int]
+    configurations: list[Configuration]
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,4 +139,5 @@ def answer(
     metrics.ANSWERS.labels(status).inc()
     outcome.usage = usage
     service.note(actor, "answer", query, outcome, status, elapsed)
-    yield Event("done", Result(status, text, sources, cited, warnings, elapsed, usage))
+    used = outcome.configurations
+    yield Event("done", Result(status, text, sources, cited, warnings, elapsed, usage, used))

@@ -1,4 +1,4 @@
-"""Hilos que ejecutan trabajos y renuevan su arrendamiento."""
+"""Hilos que ejecutan trabajos y renuevan su arrendamiento. Compone: solo la usa quien arranca."""
 
 import logging
 import threading
@@ -11,6 +11,7 @@ from kronrag.core import metrics
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
 from kronrag.core.errors import ProviderError
+from kronrag.evaluation import runs
 from kronrag.extraction.model import ExtractionError
 from kronrag.ingestion import jobs, pipeline
 from kronrag.ingestion.jobs import Claimed, LeaseLost
@@ -21,10 +22,12 @@ _RUN: dict[str, Callable[[Claimed], None]] = {
     "ingest": pipeline.ingest,
     "reindex": pipeline.reindex,
     "purge": pipeline.purge,
+    "evaluate": runs.execute,
 }
 _FAILED: dict[str, Callable[[Session, Claimed, str, str], None]] = {
     "ingest": pipeline.ingest_failed,
     "reindex": pipeline.reindex_failed,
+    "evaluate": runs.failed,
 }
 _CHANGES = 20
 

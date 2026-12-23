@@ -2,9 +2,9 @@
 
 Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/). Hasta la 1.0, una versión menor puede traer cambios incompatibles, que se anotan aquí.
 
-## Sin publicar
+## 0.1.0
 
-Primera versión, 0.1.
+Primera versión, con imagen en [Docker Hub](https://hub.docker.com/r/blandskron/kronrag).
 
 ### Añadido
 
@@ -15,4 +15,7 @@ Primera versión, 0.1.
 - Contexto para tu propio modelo y respuestas con citas comprobadas, también en streaming.
 - Modelos compatibles con la API de OpenAI. Funciona sin ninguno.
 - Consola, claves de API con alcances, auditoría, métricas de Prometheus y `kronrag evaluate`.
+- Evaluación en la plataforma: conjuntos de preguntas con versión, ejecuciones y comparación pregunta a pregunta, por API y en la consola.
+- La configuración de búsqueda tiene versiones: se publica desde la consola o la API, se vuelve atrás sin reindexar, y cada consulta dice cuál usó.
+- `kronrag evaluate` compara con un informe anterior y falla si la recuperación empeora.
 - Imagen sin privilegios y Compose con PostgreSQL y pgvector.

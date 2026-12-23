@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # En main no se corta: podría estar publicando.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   UV_LOCKED: "1"
@@ -58,7 +59,7 @@ jobs:
         env:
           KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
 
-  # Construye y prueba la imagen. No la publica.
+  # Construye y prueba la imagen. En main la guarda para publicar esa misma.
   image:
     strategy:
       fail-fast: false
@@ -73,7 +74,9 @@ jobs:
     steps:
       - *checkout
       - *uv
-      - run: docker build --build-arg REVISION=${{ github.sha }} --tag "$KRONRAG_TEST_IMAGE" .
+      - run: >-
+          docker build --build-arg VERSION="$(uv version --short)"
+          --build-arg REVISION=${{ github.sha }} --tag "$KRONRAG_TEST_IMAGE" .
       - run: uv run pytest tests/test_image.py
       - run: uv run python deploy/check_image.py "$KRONRAG_TEST_IMAGE" --sbom sbom.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -81,3 +84,69 @@ jobs:
           name: sbom-${{ matrix.arch }}
           path: sbom.cdx.json
           retention-days: 30
+      - if: github.ref == 'refs/heads/main'
+        run: docker save --output kronrag-${{ matrix.arch }}.tar "$KRONRAG_TEST_IMAGE"
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.arch }}
+          path: kronrag-${{ matrix.arch }}.tar
+          retention-days: 7
+
+  # Publica en Docker Hub si la versión de pyproject.toml aún no está. La decide el propietario
+  # al llevarla a main. Sin el secreto DOCKERHUB_TOKEN, avisa y no publica.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, tests, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: docker-hub
+    permissions:
+      contents: read
+      # Leer las imágenes que guardó el trabajo anterior.
+      actions: read
+      # Firmar la procedencia con la identidad de este flujo.
+      id-token: write
+      attestations: write
+    steps:
+      - *checkout
+      - *uv
+      - name: Entrar en Docker Hub
+        id: hub
+        env:
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::Falta el secreto DOCKERHUB_TOKEN: no se publica en Docker Hub."
+            exit 0
+          fi
+          echo "$TOKEN" | docker login --username blandskron --password-stdin
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.hub.outputs.ready
+        run: gh run download ${{ github.run_id }} --pattern 'image-*' --dir images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - name: Publicar
+        id: publish
+        if: steps.hub.outputs.ready
+        run: uv run python deploy/publish_image.py blandskron/kronrag images/*/*.tar
+      - if: steps.publish.outputs.digest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: docker.io/blandskron/kronrag
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          push-to-registry: true
+          # Solo existe para organizaciones.
+          create-storage-record: false
+      - name: Comprobar lo publicado
+        if: steps.publish.outputs.digest
+        run: docker run --rm --pull always "blandskron/kronrag:${{ steps.publish.outputs.version }}" --help
+      - name: Ficha
+        if: steps.hub.outputs.ready
+        env:
+          DOCKERHUB_USERNAME: blandskron
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: uv run python deploy/update_dockerhub.py
+      - if: always()
+        run: docker logout

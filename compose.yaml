@@ -1,15 +1,16 @@
-# KronRAG construido desde este código, con PostgreSQL y pgvector.
+# KronRAG con PostgreSQL y pgvector.
 #
-#   docker compose up -d --build
+#   docker compose up -d --wait
 #   docker compose logs kronrag      # el enlace para crear el propietario
 #
-# Con modelos locales: docker compose --profile ollama up -d --build
+# Con modelos locales: docker compose --profile ollama up -d --wait
+# Desde este código, y no con la imagen publicada: añade --build
 name: kronrag
 
 services:
   kronrag:
+    image: blandskron/kronrag:0.1.0
     build: .
-    image: kronrag:local
     environment:
       KRONRAG_DATABASE_URL: postgresql://kronrag:${KRONRAG_DB_PASSWORD:?Pon una contraseña en .env}@db/kronrag
       KRONRAG_PUBLIC_URL: ${KRONRAG_PUBLIC_URL:-http://localhost:8060}

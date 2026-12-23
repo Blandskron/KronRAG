@@ -47,7 +47,14 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
     work()
     key = victim("GET", "/api-keys")["items"][0]["id"]
     job = victim("GET", "/jobs")["items"][0]["id"]
+    case = {"query": "dato", "relevant": [document]}
+    path = f"/knowledge-bases/{base}/evaluation-sets"
+    questions = victim("POST", path, 201, json={"name": "x", "cases": [case]})["id"]
+    run = victim("POST", f"/evaluation-sets/{questions}/runs", 202, json={})["id"]
     foreign = {
+        "set_id": questions,
+        "run_id": run,
+        "number": "1",
         "base_id": base,
         "document_id": document,
         "connection_id": connection,
@@ -60,6 +67,9 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
         ("PATCH", "documents"): {"title": "robado"},
         ("POST", "text"): {"text": "intruso"},
         ("POST", "url"): {"url": "http://example.com/"},
+        ("POST", "evaluation-sets"): {"name": "x", "cases": [case]},
+        ("POST", "versions"): {"cases": [case]},
+        ("POST", "runs"): {},
     }
     checked = 0
     for method, path in _operations(attacker.client):
@@ -75,6 +85,8 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
                 options = {"json": body}
         if path.endswith("/documents") and method == "POST":
             options = {"files": {"file": ("a.txt", b"intruso")}}
+        if path.endswith("/comparison"):
+            options = {"params": {"baseline": run}}
         attacker(method, concrete.removeprefix("/api/v1"), 404, **options)
         checked += 1
     assert checked >= 18
