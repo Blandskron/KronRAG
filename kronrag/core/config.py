@@ -1,0 +1,63 @@
+"""Configuración por variables de entorno ``KRONRAG_*``. Sin secretos por defecto."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="KRONRAG_", extra="ignore")
+
+    database_url: SecretStr = SecretStr("")
+    # Archivos originales y, si no se monta aparte, la clave maestra.
+    data_dir: Path = Path("data")
+    master_key_file: Path | None = None
+    public_url: str = "http://localhost:8060"
+    host: str = "127.0.0.1"
+    port: int = 8060
+    role: Literal["all", "api", "worker"] = "all"
+    workers: Annotated[int, Field(ge=1, le=32)] = 2
+
+    # Redes privadas a las que sí se puede salir, como «ollama:11434». Una lista por propósito:
+    # permitir un modelo local no permite que un documento lea la red interna.
+    private_providers: Annotated[frozenset[str], NoDecode] = frozenset()
+    private_sources: Annotated[frozenset[str], NoDecode] = frozenset()
+
+    max_upload_mb: Annotated[int, Field(ge=1, le=2048)] = 50
+    max_document_chars: Annotated[int, Field(ge=1000)] = 20_000_000
+    extraction_timeout: Annotated[int, Field(ge=1)] = 120
+    extraction_memory_mb: Annotated[int, Field(ge=256)] = 1024
+    provider_timeout: Annotated[int, Field(ge=1)] = 60
+
+    job_attempts: Annotated[int, Field(ge=1, le=20)] = 5
+    job_lease: Annotated[int, Field(ge=5)] = 60
+    # Fragmentos a partir de los que un índice pasa de búsqueda exacta a HNSW (ADR-05).
+    hnsw_threshold: Annotated[int, Field(ge=1)] = 10_000
+
+    session_hours: Annotated[int, Field(ge=1, le=720)] = 12
+    # Sin él, /metrics no existe.
+    metrics_token: SecretStr = SecretStr("")
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    @field_validator("private_providers", "private_sources", mode="before")
+    @classmethod
+    def _split(cls, value: object) -> object:
+        if isinstance(value, str):
+            return frozenset(part.strip().lower() for part in value.split(",") if part.strip())
+        return value
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.public_url.startswith("https://")
+
+    @property
+    def files_dir(self) -> Path:
+        return self.data_dir / "files"
+
+
+@lru_cache
+def settings() -> Settings:
+    return Settings()

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.webp binary
+# Las copias se distribuyen tal cual: su hash se comprueba en las pruebas.
+kronrag/console/vendor/** -text

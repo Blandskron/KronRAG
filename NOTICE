@@ -1,0 +1,13 @@
+KronRAG
+Copyright 2026 BLANDSKRON
+
+Este producto se distribuye bajo la licencia Apache 2.0 (archivo LICENSE).
+Se ofrece «tal cual», sin garantías: quien lo instala y lo usa responde de su
+configuración, de los documentos que carga, de las credenciales de los
+proveedores de modelos que le entregue y del gasto que generen.
+
+Los nombres y los logotipos de BLANDSKRON y de KronRAG no se incluyen en esta
+licencia.
+
+Incluye KronDesignSystem (MIT), las fuentes Inter y JetBrains Mono (OFL-1.1),
+Swagger UI (Apache-2.0) y ReDoc (MIT). Sus licencias acompañan a cada copia.

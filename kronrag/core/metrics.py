@@ -1,0 +1,23 @@
+"""Métricas Prometheus. Etiquetas de pocos valores: nunca organización, clave ni documento."""
+
+from prometheus_client import Counter, Gauge, Histogram
+
+HTTP = Histogram("kronrag_http_seconds", "Duración por ruta", ["method", "route", "status"])
+SEARCH = Histogram(
+    "kronrag_retrieval_seconds",
+    "Duración de cada etapa de la recuperación",
+    ["stage"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+)
+ANSWERS = Counter("kronrag_answers_total", "Respuestas por resultado", ["status"])
+JOBS = Counter("kronrag_jobs_total", "Trabajos terminados", ["kind", "result"])
+JOB_SECONDS = Histogram(
+    "kronrag_job_seconds",
+    "Duración de los trabajos",
+    ["kind"],
+    buckets=(0.1, 0.5, 1, 5, 15, 60, 300, 1800),
+)
+QUEUE = Gauge("kronrag_jobs_waiting", "Trabajos por estado", ["status"])
+CHUNKS = Counter("kronrag_chunks_indexed_total", "Fragmentos indexados")
+PROVIDER = Counter("kronrag_provider_calls_total", "Llamadas a modelos", ["operation", "result"])
+TOKENS = Counter("kronrag_provider_tokens_total", "Tokens que informa el proveedor", ["operation"])

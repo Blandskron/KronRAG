@@ -1,0 +1,374 @@
+import { ApiError, button, card, check, confirmed, date, field, form, get, h, number, post, request, say, state, table } from "./lib.js";
+
+const main = document.getElementById("main");
+const nav = document.getElementById("nav");
+const go = (path) => { if (location.hash === `#${path}`) route(); else location.hash = path; };
+
+const LANGUAGES = [["spanish", "Español"], ["english", "Inglés"], ["portuguese", "Portugués"], ["french", "Francés"], ["german", "Alemán"], ["italian", "Italiano"], ["dutch", "Neerlandés"], ["simple", "Otro o varios"]];
+const STRATEGIES = [["structure", "Por estructura (recomendado)"], ["recursive", "Recursivo"], ["fixed", "Tamaño fijo"]];
+const MODES = [["hybrid", "Híbrida"], ["semantic", "Semántica"], ["lexical", "Léxica"]];
+const SCOPES = [["search", "Buscar y obtener contexto"], ["answers", "Generar respuestas"], ["documents:read", "Leer documentos"], ["documents:write", "Cargar y eliminar documentos"], ["admin", "Administrar"]];
+
+const heading = (title, ...actions) => h("div", { class: "app-between" }, h("h1", { tabindex: "-1" }, title), actions.length > 0 && h("div", { class: "k-row" }, actions));
+const link = (href, text) => h("a", { href: `#${href}` }, text);
+
+// --- Entrar ------------------------------------------------------------------------------
+
+async function setupPage(code = "") {
+  if (!(await get("/setup")).needed) return go("/login");
+  return h("div", { class: "app-narrow app-stack" }, heading("Crea el propietario"),
+    h("p", {}, "Es la primera cuenta y administra todo. El código está en la salida del contenedor al arrancar."),
+    form([
+      field("Código de instalación", "code", { value: code, required: true, autocomplete: "off" }),
+      field("Organización", "organization", { required: true, maxlength: 120 }),
+      field("Tu nombre", "name", { required: true, autocomplete: "name", maxlength: 120 }),
+      field("Correo", "email", { type: "email", required: true, autocomplete: "username" }),
+      field("Contraseña", "password", { type: "password", required: true, minlength: 12, autocomplete: "new-password", hint: "12 caracteres o más." }),
+    ], "Crear y entrar", async (data) => { await post("/setup", Object.fromEntries(data)); await start(); go("/"); }));
+}
+
+async function loginPage() {
+  if ((await get("/setup")).needed) return go("/setup");
+  return h("div", { class: "app-narrow app-stack" }, heading("Entrar"),
+    form([
+      field("Correo", "email", { type: "email", required: true, autocomplete: "username" }),
+      field("Contraseña", "password", { type: "password", required: true, autocomplete: "current-password" }),
+    ], "Entrar", async (data) => { await post("/session", Object.fromEntries(data)); await start(); go("/"); }));
+}
+
+// --- Inicio ------------------------------------------------------------------------------
+
+async function homePage() {
+  const [overview, bases, models, keys] = await Promise.all([get("/overview"), get("/knowledge-bases"), get("/connections"), get("/api-keys")]);
+  const documents = Object.values(overview.documents).reduce((a, b) => a + b, 0);
+  const steps = [
+    [models.items.some((m) => m.kind === "embedding"), "/models", "Conecta un modelo de embeddings", "Opcional: sin él, la búsqueda es solo por palabras."],
+    [bases.total > 0, "/bases/new", "Crea una base de conocimiento"],
+    [documents > 0, bases.total ? `/bases/${bases.items[0].id}` : "/bases/new", "Carga un documento"],
+    [overview.queries > 0, bases.total ? `/bases/${bases.items[0].id}/try` : "/bases/new", "Haz tu primera consulta"],
+    [keys.items.some((k) => !k.revoked_at), "/keys", "Crea una clave para tu aplicación"],
+  ];
+  const stat = (label, value, note) => h("div", { class: "k-card app-tight" }, h("span", { class: "app-muted" }, label), h("span", { class: "app-stat" }, value), note && h("span", { class: "app-muted" }, note));
+  const failed = overview.jobs.failed ?? 0;
+  return h("div", { class: "app-stack" }, heading("Inicio"),
+    steps.some(([done]) => !done) && card("Primeros pasos", h("ol", { class: "app-steps" }, steps.map(([done, href, text, note]) =>
+      h("li", {}, h("span", { class: "k-badge", "data-status": done ? "success" : null }, done ? "Hecho" : "Falta"), h("span", {}, link(href, text), note && h("span", { class: "app-muted" }, ` ${note}`)))))),
+    h("div", { class: "k-grid" },
+      stat("Documentos listos", number(overview.documents.ready), documents !== (overview.documents.ready ?? 0) ? `${number(documents)} en total` : null),
+      stat("Fragmentos", number(overview.chunks)),
+      stat("Consultas, 24 h", number(overview.queries), overview.no_evidence ? `${number(overview.no_evidence)} sin evidencia` : null),
+      stat("Latencia p95, 24 h", overview.p95_milliseconds === null ? "—" : `${number(overview.p95_milliseconds)} ms`, overview.median_milliseconds === null ? null : `mediana ${number(overview.median_milliseconds)} ms`)),
+    failed > 0 && h("p", { class: "k-alert", "data-status": "warning" }, `${number(failed)} trabajos fallidos. `, link("/jobs", "Ver trabajos")));
+}
+
+// --- Bases -------------------------------------------------------------------------------
+
+async function basesPage() {
+  const { items } = await get("/knowledge-bases");
+  return h("div", { class: "app-stack" }, heading("Bases de conocimiento", h("a", { class: "k-button", href: "#/bases/new" }, "Crear base")),
+    table("Bases de conocimiento", ["Nombre", "Documentos", "Fragmentos", "Búsqueda"], items.map((b) => [
+      link(`/bases/${b.id}`, b.name), number(b.documents), number(b.chunks),
+      [b.embedding_id ? "Híbrida" : "Léxica", b.needs_reindex && h("span", { class: "k-badge", "data-status": "warning" }, "Por reindexar")],
+    ]), "Todavía no hay ninguna."));
+}
+
+async function baseFields(base = null) {
+  const { items } = await get("/connections");
+  const pick = (kind, empty) => [["", empty], ...items.filter((m) => m.kind === kind && (kind === "chat" || m.dimensions)).map((m) => [m.id, `${m.name} · ${m.model}${m.boundary === "external" ? " · externo" : ""}`])];
+  const chunking = base?.chunking ?? { strategy: "structure", size: 1200, overlap: 150 };
+  return [
+    field("Nombre", "name", { value: base?.name, required: true, maxlength: 120 }),
+    field("Descripción", "description", { value: base?.description, maxlength: 2000 }),
+    h("div", { class: "k-grid" },
+      field("Idioma", "language", { options: LANGUAGES, value: base?.language, hint: "Para la búsqueda por palabras." }),
+      field("Modelo de embeddings", "embedding_id", { options: pick("embedding", "Ninguno: solo palabras"), value: base?.embedding_id ?? "", hint: "Aparecen los que ya has probado." }),
+      field("Modelo de respuestas", "chat_id", { options: pick("chat", "Ninguno: solo recuperar"), value: base?.chat_id ?? "" })),
+    h("div", { class: "k-grid" },
+      field("Fragmentación", "strategy", { options: STRATEGIES, value: chunking.strategy }),
+      field("Tamaño", "size", { type: "number", min: 200, max: 8000, value: chunking.size, hint: "En caracteres." }),
+      field("Solape", "overlap", { type: "number", min: 0, max: 2000, value: chunking.overlap, hint: "En caracteres." })),
+    field("Indicaciones para las respuestas", "instructions", { rows: 3, value: base?.instructions, maxlength: 4000 }),
+  ];
+}
+
+function baseBody(data) {
+  const text = (name) => data.get(name).trim();
+  return {
+    name: text("name"), description: text("description"), language: text("language"),
+    embedding_id: text("embedding_id") || null, chat_id: text("chat_id") || null, instructions: text("instructions"),
+    chunking: { strategy: text("strategy"), size: Number(text("size")), overlap: Number(text("overlap")) },
+  };
+}
+
+async function newBasePage() {
+  return h("div", { class: "app-stack" }, heading("Crear base de conocimiento"),
+    form(await baseFields(), "Crear base", async (data) => { const base = await post("/knowledge-bases", baseBody(data)); go(`/bases/${base.id}`); }));
+}
+
+function tabs(base, current) {
+  const items = [["", "Documentos"], ["/try", "Probar"], ["/settings", "Configuración"]];
+  return h("nav", { class: "k-nav", "aria-label": "De la base" }, items.map(([path, text]) => h("a", { href: `#/bases/${base.id}${path}`, "aria-current": path === current ? "page" : null }, text)));
+}
+
+async function documentsPage(id, page = "0") {
+  const size = 50, offset = Number(page) * size;
+  const [base, list] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/documents?limit=${size}&offset=${offset}`)]);
+  if (list.items.some((d) => d.status === "processing")) again(3000);
+  const accepted = (result) => { say(result.duplicate ? "Ese contenido ya estaba." : "Recibido. Se está procesando."); route(); };
+  const access = field("Restringir a", "principals", { hint: "Opcional. Identidades separadas por comas. Solo lo recupera una consulta que presente alguna.", placeholder: "grupo:ventas, ana" });
+  const principals = (data) => { const values = data.get("principals").split(",").map((v) => v.trim()).filter(Boolean); return values.length ? values : null; };
+  const upload = form([
+    field("Archivos", "file", { type: "file", multiple: true, required: true, accept: ".pdf,.docx,.xlsx,.pptx,.txt,.log,.md,.markdown,.html,.htm,.csv,.tsv,.json,.xml", hint: "PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON o XML." }), access,
+  ], "Cargar", async (data) => {
+    let last;
+    for (const file of data.getAll("file")) {
+      const body = new FormData();
+      body.append("file", file);
+      if (principals(data)) body.append("allowed_principals", JSON.stringify(principals(data)));
+      try { last = await post(`/knowledge-bases/${id}/documents`, body); } catch (error) { throw new Error(`${file.name}: ${error.message}`); }
+    }
+    accepted(last);
+  });
+  const web = form([field("Dirección", "url", { type: "url", required: true, placeholder: "https://", hint: "Una sola página. No sigue enlaces." })], "Cargar página", async (data) => accepted(await post(`/knowledge-bases/${id}/documents/url`, { url: data.get("url") })));
+  return h("div", { class: "app-stack" }, heading(base.name), base.description && h("p", { class: "app-muted" }, base.description), tabs(base, ""),
+    h("div", { class: "k-grid" }, card("Cargar archivos", upload), card("Cargar una página web", web)),
+    h("section", { class: "app-stack" }, h("h2", {}, `Documentos (${number(list.total)})`),
+      table("Documentos", ["Título", "Estado", "Origen", "Acceso", "Actualizado"], list.items.map((d) => [
+        link(`/documents/${d.id}`, d.title), state(d.status), { file: "Archivo", text: "Texto", url: "Página web" }[d.source] ?? d.source,
+        d.allowed_principals ? h("span", { class: "k-badge" }, "Restringido") : "Toda la base", date(d.updated_at),
+      ]), "Todavía no hay ninguno."),
+      list.total > size && h("div", { class: "k-row" }, offset > 0 && link(`/bases/${id}/page/${Number(page) - 1}`, "Anteriores"), offset + size < list.total && link(`/bases/${id}/page/${Number(page) + 1}`, "Siguientes"))));
+}
+
+async function settingsPage(id) {
+  const [base, indexes] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/indexes`)]);
+  const building = indexes.items.some((i) => i.status === "building");
+  if (building) again(3000);
+  return h("div", { class: "app-stack" }, heading(base.name), tabs(base, "/settings"),
+    base.needs_reindex && !building && h("div", { class: "k-alert app-stack", "data-status": "warning" }, h("p", {}, "La configuración cambió y el índice todavía usa la anterior."),
+      h("div", {}, button("Reindexar", async () => { await post(`/knowledge-bases/${id}/reindex`); say("Reindexando. La base sigue respondiendo."); route(); }))),
+    card("Configuración", form(await baseFields(base), "Guardar", async (data) => { await request("PATCH", `/knowledge-bases/${id}`, baseBody(data)); say("Guardado."); route(); })),
+    card("Índices", table("Índices", ["N.º", "Estado", "Modelo", "Dimensiones", "Fragmentación", "Búsqueda", "Creado"], indexes.items.map((i) => [
+      i.number, [state(i.status), i.error && h("p", { class: "app-muted" }, i.error)], i.model ?? "Ninguno", i.dimensions ?? "—", `${i.chunking.strategy}, ${i.chunking.size}/${i.chunking.overlap}`, i.approximate ? "HNSW" : "Exacta", date(i.created_at),
+    ]), ""),
+      h("div", { class: "k-row" }, button("Reindexar todo", async () => { await post(`/knowledge-bases/${id}/reindex`); route(); }, { disabled: building }),
+        button("Eliminar base", confirmed(`¿Eliminar «${base.name}»?`, `Se borran sus ${number(base.documents)} documentos, con sus archivos e índices. No se puede deshacer.`, "Eliminar base", async () => { await request("DELETE", `/knowledge-bases/${id}`); go("/bases"); }), { "data-variant": "danger" }))));
+}
+
+// --- Probar ------------------------------------------------------------------------------
+
+function passage(source, cited) {
+  const signals = Object.entries(source.signals ?? {}).map(([name, s]) => `${name === "semantic" ? "similitud" : "BM25"} ${s.score.toFixed(3)} (${s.rank}.º)`);
+  return h("article", { class: "k-card app-passage app-tight", "data-cited": cited },
+    h("h3", {}, source.number && `[${source.number}] `, link(`/documents/${source.document_id}`, source.location ?? [...new Set([source.title, ...source.headings])].join(" › "))),
+    h("p", { class: "app-muted" }, [source.page_start && `p. ${source.page_start}`, `caracteres ${number(source.char_start)}–${number(source.char_end)}`, ...signals, cited && "citado"].filter(Boolean).join(" · ")),
+    h("p", { class: "app-text" }, source.text));
+}
+
+async function tryPage(id) {
+  const base = await get(`/knowledge-bases/${id}`);
+  const output = h("div", { class: "app-stack", "aria-live": "polite" });
+  const notes = (warnings) => warnings.map((w) => h("p", { class: "k-alert", "data-status": "warning" }, w));
+  const answering = async (body) => {
+    const text = h("p", { class: "app-text" }), sources = h("div", { class: "app-stack" }), status = h("div", { class: "k-row" }, h("span", { class: "k-spinner", "aria-hidden": "true" }), "Respondiendo…");
+    output.replaceChildren(card("Respuesta", status, text), sources);
+    const response = await request("POST", "/answers", { ...body, stream: true }, { raw: true });
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let pending = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      pending += value;
+      const events = pending.split("\n\n");
+      pending = events.pop();
+      for (const event of events) {
+        const [first, second] = event.split("\n");
+        const name = first.slice(7), data = JSON.parse(second.slice(6));
+        if (name === "delta") text.append(data.text);
+        else if (name === "error") throw new Error(data.detail);
+        else if (name === "done") {
+          const cited = new Set(data.citations.map((c) => c.number));
+          text.replaceChildren(data.answer || "Los documentos no contienen la respuesta.");
+          status.replaceChildren(state(data.status), h("span", { class: "app-muted" }, `${number(data.milliseconds)} ms`));
+          sources.replaceChildren(...notes(data.warnings), h("h2", {}, "Pasajes entregados al modelo"), ...data.sources.map((s) => passage(s, cited.has(s.number))));
+        }
+      }
+    }
+  };
+  const searching = async (body) => {
+    const found = await post("/search", body);
+    output.replaceChildren(...notes(found.warnings), h("h2", {}, `${found.results.length} resultados en ${number(found.milliseconds)} ms`), ...found.results.map((r) => passage(r)));
+    if (!found.results.length) output.append(h("p", {}, "Nada coincide con esa consulta."));
+  };
+  return h("div", { class: "app-stack" }, heading(base.name), tabs(base, "/try"),
+    form([
+      field("Consulta", "query", { rows: 2, required: true, maxlength: 8000 }),
+      h("div", { class: "k-grid" },
+        field("Qué obtener", "kind", { options: [["search", "Fragmentos"], ...(base.chat_id ? [["answer", "Respuesta con citas"]] : [])] }),
+        field("Búsqueda", "mode", { options: base.embedding_id ? MODES : [["lexical", "Léxica"]], value: base.embedding_id ? base.retrieval.mode : "lexical" }),
+        field("Resultados", "top_k", { type: "number", min: 1, max: 50, value: base.retrieval.top_k }),
+        field("En nombre de", "principals", { hint: "Identidades separadas por comas, para los documentos restringidos." })),
+    ], "Consultar", async (data) => {
+      const body = {
+        query: data.get("query"), knowledge_base_ids: [id], principals: data.get("principals").split(",").map((v) => v.trim()).filter(Boolean),
+        retrieval: { mode: data.get("mode"), top_k: Number(data.get("top_k")) },
+      };
+      output.replaceChildren();
+      try { await (data.get("kind") === "answer" ? answering(body) : searching(body)); } catch (error) { output.replaceChildren(); throw error; }
+    }), output);
+}
+
+// --- Documento ---------------------------------------------------------------------------
+
+async function documentPage(id, page = "0") {
+  const size = 50, offset = Number(page) * size;
+  const [doc, chunks] = await Promise.all([get(`/documents/${id}`), get(`/documents/${id}/chunks?limit=${size}&offset=${offset}`)]);
+  if (doc.versions.some((v) => ["queued", "processing"].includes(v.status))) again(2000);
+  const latest = doc.versions[0];
+  return h("div", { class: "app-stack" }, heading(doc.title, h("a", { class: "k-button", "data-variant": "secondary", href: `/api/v1/documents/${id}/file`, download: "" }, "Descargar original")),
+    h("p", {}, link(`/bases/${doc.knowledge_base_id}`, "← Documentos de la base")),
+    latest.error && h("div", { class: "k-alert app-stack", "data-status": "error" }, h("p", {}, latest.error), h("div", {}, button("Reintentar", async () => { await post(`/documents/${id}/retry`); route(); }))),
+    (latest.warnings ?? []).map((w) => h("p", { class: "k-alert", "data-status": "warning" }, w)),
+    card(null, h("dl", { class: "app-facts" }, [
+      ["Estado", state(doc.status)], ["Identificador propio", doc.external_id ?? "—"], ["Dirección", doc.source_uri ?? "—"], ["Tipo", latest.media_type],
+      ["Tamaño", `${number(Math.ceil(latest.size / 1024))} KB`], ["Páginas", latest.pages ?? "—"], ["Atributos", Object.keys(doc.attributes).length ? h("code", {}, JSON.stringify(doc.attributes)) : "—"], ["SHA-256", h("code", {}, latest.sha256)],
+    ].map(([name, value]) => [h("dt", {}, name), h("dd", {}, value)])),
+      form([field("Restringido a", "principals", { value: (doc.allowed_principals ?? []).join(", "), hint: "Identidades separadas por comas. Vacío: toda la base. Vale al momento." })], "Guardar acceso", async (data) => {
+        const values = data.get("principals").split(",").map((v) => v.trim()).filter(Boolean);
+        await request("PATCH", `/documents/${id}`, { allowed_principals: values.length ? values : null });
+        say("Acceso guardado.");
+      }, { variant: "secondary", extra: h("button", { class: "k-button", type: "button", "data-variant": "danger", onclick: confirmed(`¿Eliminar «${doc.title}»?`, "Deja de recuperarse al momento y se borra el archivo. No se puede deshacer.", "Eliminar documento", async () => { await request("DELETE", `/documents/${id}`); go(`/bases/${doc.knowledge_base_id}`); }) }, "Eliminar documento") })),
+    doc.versions.length > 1 && card("Versiones", table("Versiones", ["N.º", "Estado", "Archivo", "Fecha"], doc.versions.map((v) => [v.number, state(v.status), v.filename, date(v.created_at)]), "")),
+    h("section", { class: "app-stack" }, h("h2", {}, `Fragmentos (${number(chunks.total)})`), chunks.items.map((c) => h("article", { class: "k-card app-passage app-tight" },
+      h("h3", {}, `#${c.ordinal + 1} `, c.headings.join(" › ")), h("p", { class: "app-muted" }, [c.page_start && `p. ${c.page_start}`, `caracteres ${number(c.char_start)}–${number(c.char_end)}`].filter(Boolean).join(" · ")),
+      c.context && h("p", { class: "app-muted app-text" }, `Contexto añadido: ${c.context}`), h("p", { class: "app-text" }, c.text))),
+      chunks.total > size && h("div", { class: "k-row" }, offset > 0 && link(`/documents/${id}/page/${Number(page) - 1}`, "Anteriores"), offset + size < chunks.total && link(`/documents/${id}/page/${Number(page) + 1}`, "Siguientes"))));
+}
+
+// --- Modelos, claves, trabajos y actividad -----------------------------------------------
+
+async function modelsPage() {
+  const { items } = await get("/connections");
+  const probe = async (id) => { const r = await post(`/connections/${id}/test`); say(r.dimensions ? `Funciona: ${r.dimensions} dimensiones.` : `Funciona. Respondió: ${r.reply || "(vacío)"}`); };
+  return h("div", { class: "app-stack" }, heading("Modelos"),
+    h("p", { class: "app-muted" }, "Cualquier servicio compatible con la API de OpenAI: OpenAI, Azure OpenAI, Ollama, vLLM o LM Studio."),
+    table("Modelos", ["Nombre", "Uso", "Modelo", "Dirección", "Datos", "Acciones"], items.map((m) => [
+      m.name, m.kind === "chat" ? "Respuestas" : ["Embeddings", h("span", { class: "app-muted" }, m.dimensions ? ` ${m.dimensions} dim.` : " sin probar")], h("code", {}, m.model), h("code", {}, m.base_url),
+      h("span", { class: "k-badge", "data-status": m.boundary === "external" ? "warning" : null }, m.boundary === "external" ? "Salen fuera" : "Locales"),
+      h("div", { class: "k-row" }, button("Probar", async () => { await probe(m.id); route(); }), button("Eliminar", confirmed(`¿Eliminar «${m.name}»?`, "Se borra también su credencial.", "Eliminar conexión", async () => { await request("DELETE", `/connections/${m.id}`); route(); }), { "data-variant": "danger" })),
+    ]), "Todavía no hay ninguno."),
+    card("Conectar un modelo", form([
+      h("div", { class: "k-grid" },
+        field("Nombre", "name", { required: true, maxlength: 120 }), field("Uso", "kind", { options: [["embedding", "Embeddings"], ["chat", "Respuestas"]] }),
+        field("Dirección", "base_url", { type: "url", required: true, placeholder: "https://api.openai.com/v1", hint: "En Ollama, http://ollama:11434/v1." }), field("Modelo", "model", { required: true, placeholder: "text-embedding-3-small" }),
+        field("Clave", "api_key", { type: "password", autocomplete: "off", hint: "Se guarda cifrada y no se vuelve a enseñar." }), field("El contenido", "boundary", { options: [["external", "Sale a un servicio externo"], ["local", "Se queda en mi infraestructura"]] })),
+      h("details", {}, h("summary", {}, "Opciones de embeddings"), h("div", { class: "k-grid" }, field("Prefijo de consulta", "query_prefix", { placeholder: "query: ", hint: "Algunos modelos lo exigen, como E5." }), field("Prefijo de documento", "document_prefix", { placeholder: "passage: " }))),
+    ], "Conectar y probar", async (data) => {
+      const { query_prefix, document_prefix, api_key, ...rest } = Object.fromEntries(data);
+      const created = await post("/connections", { ...rest, api_key: api_key || null, options: { query_prefix, document_prefix } });
+      try { await probe(created.id); } catch (error) { say(`Guardado, pero la prueba falló: ${error.message}`, "error"); }
+      route();
+    })));
+}
+
+async function keysPage() {
+  const [keys, bases] = await Promise.all([get("/api-keys"), get("/knowledge-bases")]);
+  const shown = h("div", { class: "app-stack" }), list = h("div", { class: "app-stack" });
+  const fill = ({ items }) => list.replaceChildren(table("Claves de API", ["Nombre", "Clave", "Alcances", "Bases", "Último uso", "Acciones"], items.map((k) => [
+      k.name, h("code", {}, `${k.prefix}_…`), k.scopes.join(", "), k.knowledge_base_ids ? k.knowledge_base_ids.length : "Todas", date(k.last_used_at),
+      k.revoked_at ? h("span", { class: "k-badge" }, "Revocada") : button("Revocar", confirmed(`¿Revocar «${k.name}»?`, "Las aplicaciones que la usan dejarán de funcionar al momento.", "Revocar clave", async () => { await request("DELETE", `/api-keys/${k.id}`); route(); }), { "data-variant": "danger" }),
+    ]), "Todavía no hay ninguna."));
+  fill(keys);
+  return h("div", { class: "app-stack" }, heading("Claves de API"), shown, list,
+    card("Crear una clave", form([
+      field("Nombre", "name", { required: true, maxlength: 120, placeholder: "Web de soporte" }),
+      h("fieldset", { class: "app-tight" }, h("legend", {}, "Puede"), SCOPES.map(([value, text]) => check(text, "scopes", value === "search", value))),
+      bases.total > 0 && h("fieldset", { class: "app-tight" }, h("legend", {}, "Solo en estas bases"), h("span", { class: "app-muted" }, "Ninguna marcada: todas, también las que se creen después."), bases.items.map((b) => check(b.name, "bases", false, b.id))),
+    ], "Crear clave", async (data, element) => {
+      const limited = data.getAll("bases");
+      const created = await post("/api-keys", { name: data.get("name"), scopes: data.getAll("scopes"), knowledge_base_ids: limited.length ? limited : null });
+      element.reset();
+      const example = `curl ${location.origin}/api/v1/search \\\n  -H "Authorization: Bearer $KRONRAG_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"query": "…", "knowledge_base_ids": ["${limited[0] ?? bases.items[0]?.id ?? "…"}"]}'`;
+      shown.replaceChildren(h("div", { class: "k-alert app-stack", "data-status": "success" }, h("p", {}, "Copia la clave ahora: no se vuelve a enseñar."), h("code", { class: "app-code" }, created.secret),
+        h("div", {}, button("Copiar", async () => { await navigator.clipboard.writeText(created.secret); say("Copiada."); })), h("pre", { class: "app-code", tabindex: "0" }, example)));
+      shown.scrollIntoView();
+      fill(await get("/api-keys"));
+    })));
+}
+
+async function jobsPage() {
+  const { items } = await get("/jobs?limit=100");
+  if (items.some((j) => ["queued", "running"].includes(j.status))) again(3000);
+  const kinds = { ingest: "Procesar documento", reindex: "Reindexar", purge: "Borrar archivos" };
+  return h("div", { class: "app-stack" }, heading("Trabajos"),
+    table("Trabajos", ["Trabajo", "Estado", "Intentos", "Creado", "Detalle"], items.map((j) => [kinds[j.kind] ?? j.kind, state(j.status), j.attempts, date(j.created_at), j.error ?? (j.progress.documents ? `${number(j.progress.documents)} documentos` : "")]), "Todavía no hay ninguno."));
+}
+
+async function auditPage() {
+  const { items } = await get("/audit?limit=200");
+  return h("div", { class: "app-stack" }, heading("Actividad"), h("p", { class: "app-muted" }, "Los últimos 200 cambios."),
+    table("Actividad", ["Fecha", "Acción", "Quién", "Sobre", "Detalle"], items.map((e) => [date(e.created_at), h("code", {}, e.action), h("code", {}, e.actor), h("code", {}, e.target), h("code", {}, Object.keys(e.detail).length ? JSON.stringify(e.detail) : "")]), "Todavía no hay cambios."));
+}
+
+// --- Rutas -------------------------------------------------------------------------------
+
+const ROUTES = [
+  [/^\/setup(?:\/([\w-]+))?$/, setupPage, true], [/^\/login$/, loginPage, true], [/^\/$/, homePage],
+  [/^\/bases$/, basesPage], [/^\/bases\/new$/, newBasePage], [/^\/bases\/([\w-]+)$/, documentsPage], [/^\/bases\/([\w-]+)\/page\/(\d+)$/, documentsPage],
+  [/^\/bases\/([\w-]+)\/try$/, tryPage], [/^\/bases\/([\w-]+)\/settings$/, settingsPage], [/^\/documents\/([\w-]+)$/, documentPage], [/^\/documents\/([\w-]+)\/page\/(\d+)$/, documentPage],
+  [/^\/models$/, modelsPage], [/^\/keys$/, keysPage], [/^\/jobs$/, jobsPage], [/^\/audit$/, auditPage],
+];
+const MENU = [["/", "Inicio"], ["/bases", "Bases"], ["/models", "Modelos"], ["/keys", "Claves de API"], ["/jobs", "Trabajos"], ["/audit", "Actividad"]];
+
+let me = null, timer = null, visit = 0;
+/** Vuelve a cargar la página cuando algo está en marcha, salvo que se esté escribiendo. */
+function again(milliseconds) {
+  const current = visit;
+  timer = setTimeout(() => {
+    if (current !== visit) return;
+    const busy = document.querySelector("dialog[open]") || [...main.querySelectorAll("input, textarea")].some((i) => i === document.activeElement || (i.type === "file" && i.files.length));
+    if (busy) again(milliseconds); else route({ quiet: true });
+  }, milliseconds);
+}
+
+async function start() {
+  me = await get("/me").catch((error) => { if (error.status === 401) return null; throw error; });
+  const theme = button("Cambiar tema", () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; localStorage.setItem("theme", next); });
+  document.getElementById("account").replaceChildren(...[
+    me && h("span", { class: "app-muted" }, `${me.name} · ${me.organization}`), theme,
+    me && button("Salir", async () => { await request("DELETE", "/session"); me = null; await start(); go("/login"); }),
+  ].filter(Boolean));
+}
+
+async function route({ quiet = false } = {}) {
+  clearTimeout(timer);
+  const current = ++visit;
+  const path = location.hash.slice(1) || "/";
+  const found = ROUTES.map(([pattern, page, open]) => [path.match(pattern), page, open]).find(([match]) => match);
+  if (!found) return go("/");
+  const [match, page, open] = found;
+  if (!me && !open) return go("/login");
+  nav.hidden = !me;
+  document.getElementById("shell").toggleAttribute("data-alone", !me);
+  nav.replaceChildren(...MENU.map(([href, text]) => h("a", { href: `#${href}`, "aria-current": (href === "/" ? path === "/" : path.startsWith(href)) ? "page" : null }, text)), h("a", { href: "/api/docs", target: "_blank", rel: "noopener" }, "API"));
+  if (!quiet) main.setAttribute("aria-busy", "true");
+  let content;
+  try {
+    content = await page(...match.slice(1).filter((part) => part !== undefined));
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) { me = null; await start(); return go("/login"); }
+    content = h("div", { class: "app-stack" }, heading("No se pudo cargar"), h("p", { class: "k-alert", "data-status": "error" }, error.message), h("div", {}, button("Reintentar", () => route())));
+  }
+  main.removeAttribute("aria-busy");
+  // Otra navegación llegó antes: esta ya no interesa.
+  if (current !== visit || !content) return;
+  main.replaceChildren(content);
+  const title = main.querySelector("h1");
+  document.title = `${title?.textContent ?? "KronRAG"} · KronRAG`;
+  if (!quiet) { title?.focus({ preventScroll: true }); scrollTo(0, 0); }
+}
+
+document.getElementById("skip").addEventListener("click", (event) => { event.preventDefault(); main.focus(); });
+addEventListener("hashchange", () => route());
+await start();
+await route();

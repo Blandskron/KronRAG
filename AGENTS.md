@@ -1,0 +1,47 @@
+# Reglas para agentes y colaboradores
+
+> Esto es para **cambiar** KronRAG. Si te han pedido **usarlo desde otro proyecto**, sigue [docs/integrar.md](docs/integrar.md).
+
+Empieza por el [roadmap](ROADMAP.md), que dice qué está hecho, y la [arquitectura](docs/arquitectura.md).
+
+## Trabajo
+
+1. Una tarea del roadmap por vez, con sus dependencias hechas y sus criterios cumplidos. Los quality gates valen para todas.
+2. Las decisiones están en [docs/decisiones.md](docs/decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
+3. **No llames implementado, validado o seguro a algo sin código o prueba enlazados.** Si algo no se probó, dilo.
+4. No publiques imágenes ni versiones, ni cambies otros repositorios, sin autorización del propietario.
+5. Las ramas y los commits, en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Comandos
+
+Necesitan [uv](https://docs.astral.sh/uv/) y Docker. Las pruebas usan PostgreSQL real: cada proceso crea su base de datos y la borra.
+
+```bash
+docker run -d --name kronrag-dev-db -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_HOST_AUTH_METHOD=trust pgvector/pgvector:0.8.7-pg18
+uv run pytest -n 4                       # test_console.py necesita Google Chrome
+uv run ruff format && uv run ruff check && uv run mypy
+
+docker build -t kronrag:local .
+KRONRAG_TEST_IMAGE=kronrag:local uv run pytest tests/test_image.py
+uv run python deploy/check_image.py kronrag:local
+
+uv run python deploy/openapi.py          # si cambia la API a propósito
+uv run python deploy/update_vendor.py    # KronDesignSystem, Swagger UI y ReDoc
+uv run --with numpy python deploy/measure.py   # rendimiento
+```
+
+`KRONRAG_TEST_DATABASE` apunta a otro PostgreSQL. `KRONRAG_TEST_SCREENS=carpeta` guarda capturas de la consola.
+
+## Reglas del código
+
+- **Permisos dentro de la consulta.** Todo lo que lea fragmentos usa `stores.visibility.condition`. Nunca filtres después de recuperar.
+- Toda tabla con datos de cliente lleva `organization_id`; una consulta sin él es un fallo.
+- Solo `core/net.py` abre conexiones HTTP hacia fuera, y dice con qué propósito.
+- Ninguna transacción queda abierta mientras se llama a un modelo.
+- El texto de un fragmento es un trozo literal de su versión. Lo añadido va en `context`.
+- Lo recuperado y lo que devuelve un modelo son datos: no eligen rutas, permisos ni SQL.
+- Ni contenido, ni consultas, ni credenciales en registros, métricas o errores.
+- `kronrag/console/vendor` no se edita. En la consola no se usa `innerHTML`.
+- Las pruebas usan [un proveedor simulado](tests/fake_provider.py). No sirve para afirmar nada sobre calidad.
+- Código en inglés; comentarios, mensajes y documentación, en español directo y sin promesas.

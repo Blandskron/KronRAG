@@ -1,0 +1,35 @@
+[
+  {
+    "package": "@blandskron/design-system",
+    "version": "0.1.0-alpha.1",
+    "integrity": "sha512-tDcyC95MRZ17oBBC6Iv07jyiE8eaqtE8wTa+8iQG7xX+/RLIYgDh23sUPz6xn/nZVKKVZuyGGLdgOyNwfbz5iw==",
+    "sha256": {
+      "kds/LICENSE": "6b488a29112c6eebc1f9324c86fbc6bcd83a2e2673f1984c024156288c06ad69",
+      "kds/core.css": "af82834a4cabd9faf72a7ff82c2c71da6d320043c4764e6f4dd04ea663e8ff7d",
+      "kds/brands/blandskron.css": "3f1c579eb84d6fae54553277d0998750236afedf73a475018e75ca4c4934f568",
+      "kds/assets/inter.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
+      "kds/assets/inter.LICENSE": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+      "kds/assets/jetbrains-mono.woff2": "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e",
+      "kds/assets/jetbrains-mono.LICENSE": "403581b69dac5cff4079205e01c6b467e56af449ecbd7247693ddb1baafa005b"
+    }
+  },
+  {
+    "package": "swagger-ui-dist",
+    "version": "5.36.0",
+    "integrity": "sha512-Lt6/Kb0gXmLdiabLhvso4VdJP9V7qJWB0zh0gzeXUV3+CMOTzMmvpJRSXN7EAjfwixwmoi9ezDbLHiexC7lA9A==",
+    "sha256": {
+      "swagger/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "swagger/swagger-ui-bundle.js": "b164c5a22535e40dae08c00271674a67e437ec195098c55fcedf8ffac7ac3c88",
+      "swagger/swagger-ui.css": "7eb9f5a125e4bc9b3f0b71869b66d1a3d7c501f972f53d44ef91c2ae6c5bda5e"
+    }
+  },
+  {
+    "package": "redoc",
+    "version": "3.4.2",
+    "integrity": "sha512-ciRhK/aJcEIEZNnKntyDSrYMKpFX6bRPIOBuBkUu2lR0CfUKRJmRPTps3tVNP0sYkwvIdS+i6sVHHLfVGzOgnA==",
+    "sha256": {
+      "redoc/LICENSE": "02c01d2ca84c2e845a48602cbb51c82b4fa25120b30b7e85045d940db50d15eb",
+      "redoc/redoc.standalone.js": "a60dc97315cf40eec8edbcd52a2798c157761ca26cbaa253f22bac8d9c9c2b5a"
+    }
+  }
+]

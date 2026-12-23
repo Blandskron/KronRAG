@@ -1,2 +1,66 @@
-# KronRAG
-Open-source, self-hosted RAG platform for applications and AI agents. Standardizes document ingestion, chunking, embeddings, vector indexing, hybrid search, reranking and grounded generation with citations. Modular, multi-tenant, Docker-ready and provider-agnostic, with extensible knowledge pipelines.
+# KronRAG by BLANDSKRON
+
+Plataforma open source y autohospedable de conocimiento y recuperación para aplicaciones y agentes. Carga tus documentos, y tus programas los consultan por API con citas que se pueden comprobar.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/probar-oscuro.webp">
+  <img src="docs/images/probar.webp" alt="Consola de KronRAG: una consulta y los fragmentos que encuentra, con su sección y su posición">
+</picture>
+
+> **En desarrollo: aún no hay versión publicada.** Está probado con modelos simulados, no con uno real, y nadie ajeno al proyecto ha revisado su seguridad. Lee los [límites](docs/seguridad.md#límites-conocidos).
+
+## Empezar
+
+Con [Docker](https://docs.docker.com/get-started/get-docker/) en marcha:
+
+```bash
+git clone https://github.com/Blandskron/KronRAG.git
+cd KronRAG
+cp .env.example .env    # y pon una contraseña en KRONRAG_DB_PASSWORD
+docker compose up -d --build --wait
+docker compose logs kronrag
+```
+
+1. Abre el enlace que aparece y crea tu cuenta.
+2. Crea una base y carga un documento. **No hace falta ningún modelo**: sin él, busca por palabras.
+3. Pruébala en **Probar** y crea una clave en **Claves de API**.
+
+```bash
+curl http://localhost:8060/api/v1/search \
+  -H "Authorization: Bearer $KRONRAG_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "¿Cuál es el plazo de devolución?", "knowledge_base_ids": ["…"]}'
+```
+
+Para buscar por significado, [conecta un modelo](docs/operacion.md#conectar-modelos) de OpenAI, Azure OpenAI, Ollama, vLLM o cualquiera compatible.
+
+## Qué hace
+
+| | |
+|---|---|
+| **Documentos** | PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON, XML y páginas web. Con versiones y sin duplicados |
+| **Fragmentos** | Por estructura, recursivos o fijos. Cada uno sabe su página, su sección y su posición exacta |
+| **Búsqueda** | Semántica, por palabras (BM25) o híbrida, con filtros |
+| **Permisos** | Por organización, base y documento, dentro de la consulta |
+| **Respuestas** | Con citas comprobadas y en streaming. Dice cuándo los documentos no lo saben |
+| **Tu propio modelo** | `/context` te da el texto listo y tú generas la respuesta |
+| **Medir** | Recall, Precision, MRR y nDCG con tus preguntas |
+
+Lo que **todavía no** hace, como OCR, reranking, conectores, roles, MCP u otros motores vectoriales, está en el [roadmap](ROADMAP.md) con su orden y sus criterios.
+
+## Documentación
+
+| Quieres | Lee |
+|---|---|
+| Usarlo desde tu aplicación o agente | [Integrar](docs/integrar.md) y los [ejemplos](examples/README.md) |
+| Instalarlo, configurarlo y hacer copias | [Operar](docs/operacion.md) |
+| Saber si recupera bien | [Medir la recuperación](docs/evaluacion.md) |
+| Entenderlo por dentro | [Arquitectura](docs/arquitectura.md), [decisiones](docs/decisiones.md) e [investigación](docs/investigacion.md) |
+| Saber qué protege y qué no | [Seguridad](docs/seguridad.md) |
+| Cambiarlo | [CONTRIBUTING](CONTRIBUTING.md) y [AGENTS](AGENTS.md) |
+
+La referencia de la API está en tu instancia, en `/api/docs` y `/api/redoc`.
+
+## Licencia
+
+[Apache-2.0](LICENSE). Los nombres y logotipos de BLANDSKRON y KronRAG quedan fuera de ella: lee [NOTICE](NOTICE).

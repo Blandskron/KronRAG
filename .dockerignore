@@ -1,0 +1,8 @@
+*
+!kronrag
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!NOTICE
+**/__pycache__

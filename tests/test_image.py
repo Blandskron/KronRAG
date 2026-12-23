@@ -1,0 +1,134 @@
+"""La imagen con ``compose.yaml``: arranque, límites, reinicio y copia de seguridad."""
+
+import json
+import os
+import re
+import subprocess
+import time
+import uuid
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+import httpx
+import pytest
+from conftest import PASSWORD
+
+ROOT = Path(__file__).resolve().parent.parent
+IMAGE = os.environ.get("KRONRAG_TEST_IMAGE")
+pytestmark = [
+    pytest.mark.image,
+    pytest.mark.skipif(not IMAGE, reason="Falta KRONRAG_TEST_IMAGE"),
+]
+
+
+def run(*command: str, data: bytes | None = None) -> bytes:
+    result = subprocess.run(command, input=data, capture_output=True, cwd=ROOT, timeout=150)
+    assert result.returncode == 0, result.stderr.decode(errors="replace")
+    return result.stdout
+
+
+@dataclass
+class Compose:
+    options: tuple[str, ...]
+
+    def raw(self, *arguments: str, data: bytes | None = None) -> bytes:
+        return run("docker", "compose", *self.options, *arguments, data=data)
+
+    def __call__(self, *arguments: str) -> str:
+        return self.raw(*arguments).decode("utf-8", "replace")
+
+    def up(self, *services: str) -> None:
+        self("up", "-d", "--no-build", "--wait", "--wait-timeout", "90", *services)
+
+
+@pytest.fixture
+def stack(tmp_path: Path) -> Iterator[Callable[[str], Compose]]:
+    """Levanta instalaciones independientes con el Compose que se distribuye."""
+    started: list[Compose] = []
+
+    def create(password: str) -> Compose:
+        name = f"kronrag-test-{uuid.uuid4().hex[:8]}"
+        override = tmp_path / f"{name}.yaml"
+        override.write_text(f"services: {{kronrag: {{image: '{IMAGE}'}}}}\n", "utf-8")
+        env = tmp_path / f"{name}.env"
+        env.write_text(f"KRONRAG_DB_PASSWORD={password}\nKRONRAG_PORT=0\n", "utf-8")
+        files = ("-f", "compose.yaml", "-f", str(override), "--env-file", str(env))
+        started.append(Compose(("-p", name, *files)))
+        return started[-1]
+
+    yield create
+    for compose in started:
+        compose("down", "--volumes", "--timeout", "5")
+
+
+def address(compose: Compose) -> str:
+    return "http://" + compose("port", "kronrag", "8060").strip()
+
+
+def key(compose: Compose, client: httpx.Client) -> str:
+    code = re.search(r"#/setup/(\S+)", compose("logs", "kronrag"))
+    assert code
+    owner = {"code": code[1], "organization": "Acme", "name": "Ada", "email": "ada@example.com"}
+    assert client.post("/api/v1/setup", json=owner | {"password": PASSWORD}).status_code < 300
+    body = {"name": "pruebas", "scopes": ["search", "documents:read", "documents:write", "admin"]}
+    created = client.post("/api/v1/api-keys", json=body, headers={"X-KronRAG-Console": "1"})
+    return str(created.json()["secret"])
+
+
+def search(client: httpx.Client, base: str) -> list[str]:
+    body = {"query": "plazo", "knowledge_base_ids": [base]}
+    found = client.post("/api/v1/search", json=body)
+    assert found.status_code == 200, found.text
+    return [result["text"] for result in found.json()["results"]]
+
+
+def test_install_restart_backup_and_restore(stack):
+    first = stack("una-clave")
+    first.up()
+    with httpx.Client(base_url=address(first), timeout=30) as client:
+        client.headers["Authorization"] = f"Bearer {key(first, client)}"
+        base = client.post("/api/v1/knowledge-bases", json={"name": "Ayuda"}).json()["id"]
+        # PDF y no texto: así pasa por el proceso aislado de la imagen.
+        from samples import pdf
+
+        document = {"file": ("plazos.pdf", pdf([["El plazo es de 30 dias."]]))}
+        client.post(f"/api/v1/knowledge-bases/{base}/documents", files=document).raise_for_status()
+        for _ in range(60):
+            if texts := search(client, base):
+                break
+            time.sleep(0.5)
+        assert "30 dias" in texts[0]
+        authorization = client.headers["Authorization"]
+
+    container = first("ps", "-q", "kronrag").strip()
+    limits = json.loads(run("docker", "inspect", container))[0]
+    assert limits["Config"]["User"] == "10001:10001"
+    assert limits["HostConfig"]["ReadonlyRootfs"] is True
+    assert limits["HostConfig"]["CapDrop"] == ["ALL"]
+    bindings = limits["HostConfig"]["PortBindings"]["8060/tcp"]
+    assert [binding["HostIp"] for binding in bindings] == ["127.0.0.1"]
+    assert "krag_" not in first("logs", "kronrag")
+    assert "una-clave" not in first("logs", "kronrag")
+
+    # Se detiene por SIGTERM, no porque Docker lo mate.
+    started = time.monotonic()
+    first("stop", "kronrag")
+    assert time.monotonic() - started < 25
+    assert json.loads(run("docker", "inspect", container))[0]["State"]["ExitCode"] == 0
+
+    # Los mismos comandos que docs/operacion.md.
+    dump = first.raw("exec", "-T", "db", "pg_dump", "-U", "kronrag", "-Fc", "kronrag")
+    copy = ("run", "--rm", "--no-deps", "-T", "--entrypoint", "tar", "kronrag")
+    files = first.raw(*copy, "-C", "/data", "-cf", "-", ".")
+
+    second = stack("otra-clave")
+    second.up("db")
+    second.raw(*copy, "-C", "/data", "-xf", "-", data=files)
+    restore = ("pg_restore", "-U", "kronrag", "-d", "kronrag", "--exit-on-error")
+    second.raw("exec", "-T", "db", *restore, data=dump)
+    second.up()
+    with httpx.Client(base_url=address(second), timeout=30) as client:
+        client.headers["Authorization"] = authorization
+        assert search(client, base) == texts
+    second("exec", "-T", "kronrag", "kronrag", "verify")

@@ -1,0 +1,56 @@
+"""Quién llama: clave de API o sesión de la consola."""
+
+from collections.abc import Callable
+from typing import Annotated
+
+from fastapi import Depends, Request, Security
+from fastapi.security import APIKeyCookie, HTTPBearer
+from fastapi.security.http import HTTPAuthorizationCredentials
+
+from kronrag.access import services
+from kronrag.access.actor import Actor, Scope
+from kronrag.core.db import transaction
+from kronrag.core.errors import Forbidden, Unauthorized
+
+COOKIE = "kronrag_session"
+# Un formulario de otro sitio no puede añadir una cabecera propia sin permiso CORS, que no hay.
+CONSOLE_HEADER = "X-KronRAG-Console"
+
+_bearer = HTTPBearer(auto_error=False, description="Clave de API: `krag_…`")
+_cookie = APIKeyCookie(name=COOKIE, auto_error=False, description="Sesión de la consola")
+
+
+def current_actor(
+    request: Request,
+    bearer: Annotated[HTTPAuthorizationCredentials | None, Security(_bearer)],
+    cookie: Annotated[str | None, Security(_cookie)],
+) -> Actor:
+    # Fuera de la transacción de la operación: la conexión no se retiene mientras se responde.
+    if bearer is not None:
+        with transaction() as session:
+            actor = services.actor_for_key(session, bearer.credentials)
+    elif cookie is not None:
+        if request.method not in ("GET", "HEAD") and CONSOLE_HEADER not in request.headers:
+            raise Forbidden(f"Falta la cabecera {CONSOLE_HEADER}.", code="csrf")
+        with transaction() as session:
+            actor = services.actor_for_session(session, cookie)
+    else:
+        raise Unauthorized("Hace falta una clave de API o una sesión.")
+    request.state.actor = actor
+    return actor
+
+
+def requires(scope: Scope) -> Callable[[Actor], Actor]:
+    def check(actor: Annotated[Actor, Depends(current_actor)]) -> Actor:
+        actor.require(scope)
+        return actor
+
+    check.scope = scope  # type: ignore[attr-defined]
+    return check
+
+
+Admin = Annotated[Actor, Depends(requires("admin"))]
+Reader = Annotated[Actor, Depends(requires("documents:read"))]
+Writer = Annotated[Actor, Depends(requires("documents:write"))]
+Searcher = Annotated[Actor, Depends(requires("search"))]
+Answerer = Annotated[Actor, Depends(requires("answers"))]

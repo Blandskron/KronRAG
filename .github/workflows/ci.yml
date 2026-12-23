@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LOCKED: "1"
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.8"
+      - run: uv sync
+      - run: uv run ruff format --check
+      - run: uv run ruff check
+      - run: uv run mypy
+
+  # Incluye los recorridos en Chrome, que el equipo de GitHub ya trae.
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        pgvector: ["0.8.7-pg18", "1.0.0-pg18"]
+    services:
+      postgres:
+        image: pgvector/pgvector:${{ matrix.pgvector }}
+        env:
+          # Base efímera, solo accesible desde este trabajo.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - *checkout
+      - *uv
+      - run: uv run pytest -n 4
+        env:
+          KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+
+  # Construye y prueba la imagen. No la publica.
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      KRONRAG_TEST_IMAGE: kronrag:ci
+    steps:
+      - *checkout
+      - *uv
+      - run: docker build --build-arg REVISION=${{ github.sha }} --tag "$KRONRAG_TEST_IMAGE" .
+      - run: uv run pytest tests/test_image.py
+      - run: uv run python deploy/check_image.py "$KRONRAG_TEST_IMAGE" --sbom sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.arch }}
+          path: sbom.cdx.json
+          retention-days: 30
