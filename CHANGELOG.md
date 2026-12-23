@@ -2,9 +2,9 @@
 
 Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/). Hasta la 1.0, una versión menor puede traer cambios incompatibles, que se anotan aquí.
 
-## Sin publicar
+## 0.1.0
 
-Primera versión, 0.1.
+Primera versión, con imagen en [Docker Hub](https://hub.docker.com/r/blandskron/kronrag).
 
 ### Añadido
 

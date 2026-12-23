@@ -10,7 +10,7 @@ KronRAG lo mantiene una sola persona: no hay un plazo de respuesta garantizado.
 
 ## Versiones con soporte
 
-Todavía no hay ninguna versión publicada. Desde la primera, solo la última recibirá correcciones.
+Solo la última publicada en [Docker Hub](https://hub.docker.com/r/blandskron/kronrag/tags) recibe correcciones.
 
 ## Límites
 

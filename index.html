@@ -28,7 +28,7 @@ pre { margin: 0; padding: var(--kron-space-4); overflow-x: auto; background: var
 <section>
 <h1>Tus documentos, consultables por API y con citas</h1>
 <p>KronRAG es una plataforma open source que instalas en tu servidor. Carga documentos, y tus aplicaciones y agentes los consultan sin que cada uno construya su propio RAG.</p>
-<p class="k-alert" data-status="warning">En desarrollo: aún no hay versión publicada. Está probado con modelos simulados, no con uno real.</p>
+<p class="k-alert" data-status="warning">Es una 0.x: puede cambiar entre versiones. Está probado con modelos simulados, no con uno real.</p>
 <div class="k-row"><a class="k-button" href="#empezar">Empezar</a><a class="k-button" data-variant="secondary" href="https://github.com/Blandskron/KronRAG/blob/main/docs/integrar.md">Integrarlo</a></div>
 </section>
 <section>
@@ -50,7 +50,7 @@ pre { margin: 0; padding: var(--kron-space-4); overflow-x: auto; background: var
 <pre tabindex="0"><code>git clone https://github.com/Blandskron/KronRAG.git
 cd KronRAG
 cp .env.example .env    # y pon una contraseña en KRONRAG_DB_PASSWORD
-docker compose up -d --build --wait
+docker compose up -d --wait
 docker compose logs kronrag</code></pre>
 <p>Abre el enlace que aparece y crea tu cuenta. El resto está en la <a href="https://github.com/Blandskron/KronRAG/blob/main/docs/operacion.md">guía de instalación</a>.</p>
 </section>

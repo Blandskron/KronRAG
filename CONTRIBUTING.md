@@ -18,6 +18,7 @@ flowchart LR
 - **Título del PR y commits:** [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), como `fix(api): rechazar un filtro vacío`. Lo incompatible lleva `!`.
 - **Tamaño:** que se integre en el día. A los 2 días, divídelo.
 - **Con sus pruebas** y su línea en [CHANGELOG.md](CHANGELOG.md) si se nota.
+- **Publicar:** sube la versión con `uv version 0.2.0`, ponla en `compose.yaml` y en [CHANGELOG.md](CHANGELOG.md), y llévala a `main`. La CI hace el resto ([ADR-20](docs/decisiones.md#adr-20)).
 - **Deshacer:** `git revert` en una rama nueva. Nunca `push --force` en `main` o `develop`.
 
 **Perfil A, individual:** hay un solo mantenedor, así que nadie independiente puede aprobar y no se finge esa revisión.

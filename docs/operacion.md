@@ -13,13 +13,13 @@ cp .env.example .env
 Pon en `.env` una contraseña para la base de datos, en `KRONRAG_DB_PASSWORD`. Por ejemplo, la que da `openssl rand -hex 24`: solo letras y números, porque va dentro de una dirección.
 
 ```bash
-docker compose up -d --build --wait
+docker compose up -d --wait
 docker compose logs kronrag
 ```
 
 Abre el enlace que aparece y crea tu cuenta. ¿Caducó el código? `docker compose exec kronrag kronrag setup-code`.
 
-> Aún no hay imagen publicada: Compose la construye desde el código.
+Compose descarga [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag) en la versión que fija `compose.yaml`; si no está publicada, la construye. Para usar tu código, añade `--build`.
 
 ## Conectar modelos
 
@@ -35,7 +35,7 @@ Se hace en la consola, en **Modelos**. Vale cualquier servicio con la API de Ope
 Un modelo en tu red necesita permiso en `KRONRAG_PRIVATE_PROVIDERS`. Compose ya autoriza los dos de Ollama, y puede levantarlo:
 
 ```bash
-docker compose --profile ollama up -d --build --wait
+docker compose --profile ollama up -d --wait
 docker compose exec ollama ollama pull bge-m3
 ```
 
@@ -95,7 +95,7 @@ Una [prueba](../tests/test_image.py) hace exactamente esto, con otra contraseña
 
 ## Actualizar
 
-Haz una copia. Después, `git pull` y `docker compose up -d --build --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
+Haz una copia. Después, `git pull` y `docker compose up -d --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
 
 ## Vigilar
 

@@ -1,6 +1,6 @@
 # Roadmap de KronRAG
 
-**Estado:** E1 construida, sin publicar; de E2, hechas T2-01, T2-02, T2-03 y T2-11. **Siguiente:** T1-15, medir con un modelo real, y T2-04. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
+**Estado:** E1 construida, como 0.1.0: se publica al llegar a `main` ([ADR-20](docs/decisiones.md#adr-20)). De E2, hechas T2-01, T2-02, T2-03 y T2-11. **Siguiente:** T1-15, medir con un modelo real, y T2-04. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
 
 ## Orden
 

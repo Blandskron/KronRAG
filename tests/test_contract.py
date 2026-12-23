@@ -147,6 +147,14 @@ def test_health(client):
     assert client.get("/health/ready").json() == {"status": "ok"}
 
 
+def test_compose_uses_this_version():
+    import tomllib
+
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    compose = (ROOT / "compose.yaml").read_text("utf-8")
+    assert f"image: blandskron/kronrag:{version}\n" in compose
+
+
 def test_markdown_links_exist():
     import re
 
