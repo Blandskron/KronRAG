@@ -1,5 +1,14 @@
 # KronRAG by BLANDSKRON
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="kronrag/console/brand/kronrag-on-dark.webp">
+  <img src="kronrag/console/brand/kronrag-on-light.webp" alt="KronRAG" width="300">
+</picture>
+
+**KronRAG es un producto de BLANDSKRON.**
+
+[Imagen en Docker Hub](https://hub.docker.com/r/blandskron/kronrag) · [Registro de cambios](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+
 Plataforma open source y autohospedable de conocimiento y recuperación para aplicaciones y agentes. Carga tus documentos, y tus programas los consultan por API con citas que se pueden comprobar.
 
 <picture>
@@ -46,23 +55,28 @@ Para buscar por significado, [conecta un modelo](docs/operacion.md#conectar-mode
 | **Permisos** | Por organización, base y documento, dentro de la consulta |
 | **Respuestas** | Con citas comprobadas y en streaming. Dice cuándo los documentos no lo saben |
 | **Tu propio modelo** | `/context` te da el texto listo y tú generas la respuesta |
-| **Medir** | Recall, Precision, MRR y nDCG con tus preguntas |
+| **Medir** | Si recupera bien (Recall, Precision, MRR y nDCG) y si responde bien (fidelidad, citas y cobertura), con tus preguntas |
 
-Lo que **todavía no** hace, como OCR, reranking, conectores, roles, MCP u otros motores vectoriales, está en el [roadmap](ROADMAP.md) con su orden y sus criterios.
+Lo que **todavía no** hace, como OCR, reranking, conectores, roles, MCP u otros motores vectoriales, está en el [roadmap](ROADMAP.md), por paquetes.
 
 ## Documentación
 
 | Quieres | Lee |
 |---|---|
-| Usarlo desde tu aplicación o agente | [Integrar](docs/integrar.md) y los [ejemplos](examples/README.md) |
+| Usarlo desde tu aplicación o agente | [Integrar](docs/integrar.md), con [ejemplos que se ejecutan](docs/integrar.md#ejemplos) |
 | Instalarlo, configurarlo y hacer copias | [Operar](docs/operacion.md) |
-| Saber si recupera bien | [Medir la recuperación](docs/evaluacion.md) |
+| Saber si recupera y responde bien | [Medir](docs/evaluacion.md) |
 | Entenderlo por dentro | [Arquitectura](docs/arquitectura.md), [decisiones](docs/decisiones.md) e [investigación](docs/investigacion.md) |
 | Saber qué protege y qué no | [Seguridad](docs/seguridad.md) |
 | Cambiarlo | [CONTRIBUTING](CONTRIBUTING.md) y [AGENTS](AGENTS.md) |
 
 La referencia de la API está en tu instancia, en `/api/docs` y `/api/redoc`.
 
-## Licencia
+## Licencia y marca
 
 [Apache-2.0](LICENSE). Los nombres y logotipos de BLANDSKRON y KronRAG quedan fuera de ella: lee [NOTICE](NOTICE).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="kronrag/console/brand/blandskron-on-dark.webp">
+  <img src="kronrag/console/brand/blandskron-on-light.webp" alt="BLANDSKRON" width="160">
+</picture>

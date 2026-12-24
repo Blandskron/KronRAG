@@ -29,7 +29,7 @@ flowchart LR
   M --> API
 ```
 
-La aplicación con clave **es de confianza para decir quién pregunta** (`principals`). KronRAG no lo puede comprobar hasta la 0.4.
+La aplicación con clave **es de confianza para decir quién pregunta** (`principals`). KronRAG no lo puede comprobar hasta la tarea T4-04 del [roadmap](../ROADMAP.md#1-privacidad-e-identidad).
 
 ## Amenazas
 
@@ -53,7 +53,7 @@ La aplicación con clave **es de confianza para decir quién pregunta** (`princi
 - **La inyección indirecta no está resuelta**, ni aquí ni en ningún sitio. Un documento puede sesgar una respuesta. Lo que no puede es usar herramientas ni ver credenciales.
 - **La extracción no es un aislamiento fuerte:** otro proceso, mismo usuario. Si procesas archivos de desconocidos, pon el `worker` en su propio contenedor.
 - **Los documentos se guardan sin cifrar** en PostgreSQL y en el volumen. Solo se cifran las credenciales de los modelos. Cifra el disco.
-- **Con un modelo externo, el contenido sale de tu infraestructura.** La consola lo marca como «Salen fuera». No hay detección ni anonimización de datos personales.
+- **Con un modelo externo, el contenido sale de tu infraestructura.** La consola lo marca como «Salen fuera». No hay detección ni anonimización de datos personales: es la tarea T3-10.
 - **Los conjuntos de evaluación guardan sus preguntas**, con los `principals` que lleven, y las ejecuciones, las respuestas. El juez recibe los pasajes. Los ve quien administra la base.
 - **Los permisos por documento rigen al buscar, no al administrar:** una clave con `documents:read` lista y descarga también los restringidos de sus bases. No se la des a una aplicación de cara a personas.
 - **Una versión sustituida se conserva** con su texto y su archivo hasta borrar el documento, para poder comprobar citas antiguas. Tampoco caducan los registros de consultas ni de actividad: es la tarea T4-05.

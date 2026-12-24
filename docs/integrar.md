@@ -1,6 +1,6 @@
 # Integrar una aplicación o un agente
 
-La referencia completa está en tu instancia: `/api/docs` (Swagger), `/api/redoc` y `/api/v1/openapi.json`. Hay [ejemplos que se ejecutan](../examples/README.md) en Python y JavaScript.
+La referencia completa está en tu instancia: `/api/docs` (Swagger), `/api/redoc` y `/api/v1/openapi.json`. Hay [ejemplos que se ejecutan](#ejemplos) en Python y JavaScript.
 
 ## Qué ruta usar
 
@@ -59,7 +59,7 @@ Con `"stream": true` llegan eventos `sources`, `delta`, `done` y, si algo falla 
 
 ## Agentes
 
-Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP está previsto en la 0.4.
+Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP es la tarea T4-08 del [roadmap](../ROADMAP.md#7-integración).
 
 ## Errores
 
@@ -70,11 +70,28 @@ Siguen el RFC 9457. Decide con `code`, que no cambia, y no con `detail`. Incluye
 | `401`, `403`, `404`, `409`, `422` | No |
 | `429`, `502`, `503` | Sí, con espera creciente |
 
-## Con el ecosistema Kron
+## Ejemplos
 
-| Producto | Cómo | Estado |
+Sin dependencias. Las pruebas los ejecutan contra una instancia en cada cambio.
+
+| Archivo | Qué enseña | Alcances de la clave |
 |---|---|---|
-| Cualquiera | Con la API, como cualquier aplicación | Disponible |
-| KronLLM | Como conexión compatible con OpenAI | Sin probar: aún no tiene versión |
-| KronIAM | Entrar en la consola y tokens de persona | Previsto en la 0.4 |
-| KronFlow, KronDocs, KronLearn y Agnara | Pilotos | Previsto en E6 del [roadmap](../ROADMAP.md) |
+| [recorrido.py](../examples/recorrido.py) | Cargar un documento, esperar a que esté listo y buscar. Python 3.11 o posterior | Búsqueda, lectura y carga |
+| [respuesta.mjs](../examples/respuesta.mjs) | Una respuesta con citas, en streaming. Node 20 o posterior | Respuestas, y una base con modelo |
+| [agente.py](../examples/agente.py) | KronRAG como herramienta de un agente, con cualquier modelo que admita herramientas | Búsqueda |
+
+Todos leen `KRONRAG_URL`, `KRONRAG_API_KEY` y `KRONRAG_BASE`, el identificador de la base. La clave se crea en la consola, en **Claves de API**.
+
+## Con otros productos de BLANDSKRON
+
+Cualquiera puede usar la API hoy, como cualquier aplicación. Lo específico está pendiente:
+
+| Producto | Para qué | Estado |
+|---|---|---|
+| KronIAM | Tokens de persona y entrar en la consola | Tareas T4-04 y T4-03 |
+| KronLLM | Una conexión más, compatible con OpenAI | Sin probar: aún no tiene versión |
+| KronFlow | Sustituir su RAG propio; necesita saber cuándo falta evidencia | Piloto, T6-03 |
+| KronDocs | Buscar en sus documentos con permisos por persona | Piloto, T6-04 |
+| KronLearn y Agnara | Por definir: no se ha revisado su código | T6-05 |
+
+El orden, en el [roadmap](../ROADMAP.md).

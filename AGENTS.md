@@ -2,15 +2,16 @@
 
 > Esto es para **cambiar** KronRAG. Si te han pedido **usarlo desde otro proyecto**, sigue [docs/integrar.md](docs/integrar.md).
 
-Empieza por el [roadmap](ROADMAP.md), que dice qué está hecho, y la [arquitectura](docs/arquitectura.md).
+Empieza por el [roadmap](ROADMAP.md), que dice qué falta, y la [arquitectura](docs/arquitectura.md).
 
 ## Trabajo
 
-1. Una tarea del roadmap por vez, con sus dependencias hechas y sus criterios cumplidos. Los quality gates valen para todas.
+1. Una tarea del roadmap por vez, con sus dependencias hechas y sus criterios cumplidos. Los gates valen para todas. Al terminarla, quítala de allí y anótala en [CHANGELOG.md](CHANGELOG.md).
 2. Las decisiones están en [docs/decisiones.md](docs/decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
 3. **No llames implementado, validado o seguro a algo sin código o prueba enlazados.** Si algo no se probó, dilo.
 4. No publiques imágenes ni versiones, ni cambies otros repositorios, sin autorización del propietario.
 5. Las ramas y los commits, en [CONTRIBUTING.md](CONTRIBUTING.md).
+6. Se escribe «KronRAG by BLANDSKRON»: KronRAG es un producto de BLANDSKRON. Los logos están en [kronrag/console/brand](kronrag/console/brand); no se redibujan ni se recolorean.
 
 ## Comandos
 

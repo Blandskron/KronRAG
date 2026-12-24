@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KronRAG</title>
-<link rel="icon" href="/console/favicon.svg" type="image/svg+xml">
+<title>KronRAG by BLANDSKRON</title>
+<link rel="icon" href="/console/brand/kronrag-icon.png" type="image/png">
 <link rel="stylesheet" href="/console/vendor/kds/core.css">
 <link rel="stylesheet" href="/console/vendor/kds/brands/blandskron.css">
 <link rel="stylesheet" href="/console/app.css">
@@ -14,13 +14,20 @@
 <body>
 <a class="app-skip" href="#main" id="skip">Saltar al contenido</a>
 <header class="k-toolbar">
-  <a href="#/" class="app-brand">KronRAG <span class="app-muted">by BLANDSKRON</span></a>
+  <a href="#/" class="app-brand">
+    <img class="app-on-light" src="/console/brand/kronrag-on-light.webp" width="120" height="32" alt="KronRAG">
+    <img class="app-on-dark" src="/console/brand/kronrag-on-dark.webp" width="120" height="32" alt="KronRAG">
+    <span class="app-muted">by</span>
+    <img class="app-on-light" src="/console/brand/blandskron-on-light.webp" width="97" height="20" alt="BLANDSKRON">
+    <img class="app-on-dark" src="/console/brand/blandskron-on-dark.webp" width="97" height="20" alt="BLANDSKRON">
+  </a>
   <div class="k-row" id="account"></div>
 </header>
 <div class="k-shell app-shell" id="shell">
   <nav class="k-nav app-side" id="nav" aria-label="Principal" hidden></nav>
   <main id="main" class="k-container" tabindex="-1"><noscript>La consola necesita JavaScript. La API no.</noscript></main>
 </div>
+<footer class="app-footer app-muted">KronRAG es un producto de BLANDSKRON.</footer>
 <div id="live" class="app-toast" role="status" aria-live="polite"></div>
 </body>
 </html>

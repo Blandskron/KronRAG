@@ -95,7 +95,7 @@ Una [prueba](../tests/test_image.py) hace exactamente esto, con otra contraseña
 
 ## Actualizar
 
-Haz una copia. Después, `git pull` y `docker compose up -d --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
+Haz una copia y lee el [registro de cambios](../CHANGELOG.md): alguna versión pide reindexar. Después, `git pull` y `docker compose up -d --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
 
 ## Vigilar
 
@@ -106,7 +106,7 @@ Haz una copia. Después, `git pull` y `docker compose up -d --wait`: las migraci
 
 ## Escalar
 
-Separa los papeles: un contenedor con `KRONRAG_ROLE=api` y los que quieras con `worker`. **Comparten base de datos y volumen**, así que hoy tienen que estar en la misma máquina o usar un volumen de red. S3 y Kubernetes llegan en la 0.5.
+Separa los papeles: un contenedor con `KRONRAG_ROLE=api` y los que quieras con `worker`. **Comparten base de datos y volumen**, así que hoy tienen que estar en la misma máquina o usar un volumen de red. S3 y Kubernetes son las tareas T5-03 y T5-06 del [roadmap](../ROADMAP.md#3-observabilidad-y-operación).
 
 ## Si algo falla
 
@@ -114,7 +114,7 @@ Separa los papeles: un contenedor con `KRONRAG_ROLE=api` y los que quieras con `
 |---|---|
 | Olvidaste la contraseña | `docker compose exec kronrag kronrag set-password tu@correo.com` |
 | «Dirección no permitida» al conectar un modelo | Añade su nombre y puerto a `KRONRAG_PRIVATE_PROVIDERS` |
-| Un PDF queda sin texto | Está escaneado. El OCR llega en la 0.3 |
+| Un PDF queda sin texto | Está escaneado. El OCR es la tarea T3-07 |
 | «La clave maestra no es la de esta base de datos» | Recupera `master.key` de tu copia |
 | Sospechas que algo no cuadra | `docker compose exec kronrag kronrag verify` |
 

@@ -10,8 +10,10 @@ main:focus { outline: none; }
 main { inline-size: 100%; }
 .kron a { text-decoration: none; }
 .kron a:hover, .kron main a:not(.k-button, .k-nav a) { text-decoration: underline; text-underline-offset: 0.2em; }
-.app-brand { font-weight: var(--kron-bold); font-size: 1.125rem; }
-.app-brand .app-muted { font-weight: var(--kron-weight); }
+.app-brand { display: flex; align-items: center; gap: var(--kron-space-2); }
+.app-brand img { display: block; }
+[data-theme="dark"] .app-on-light, [data-theme="light"] .app-on-dark { display: none; }
+.app-footer { padding: var(--kron-space-4); border-block-start: 1px solid var(--kron-divider); }
 .app-muted { color: var(--kron-secondary); font-size: var(--kron-small); }
 .app-shell { flex: 1; align-content: start; }
 .app-side { padding: var(--kron-space-4); border-block-end: 1px solid var(--kron-divider); }

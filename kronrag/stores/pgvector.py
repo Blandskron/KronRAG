@@ -107,5 +107,5 @@ class PgVectorStore:
             connection.execute(text(f"DROP INDEX CONCURRENTLY IF EXISTS {_name(index_id)}"))
 
 
-# El único motor de la 0.1. Con el segundo (T5-01) lo elegirá la configuración.
+# El único motor. Con el segundo (T5-01) lo elegirá la configuración.
 STORE: VectorStore = PgVectorStore()
