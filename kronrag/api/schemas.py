@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from kronrag.access.actor import Scope
 from kronrag.chunking import ChunkingConfig
+from kronrag.ingestion.sensitive import SensitiveRules
 from kronrag.retrieval.config import RetrievalConfig
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -16,6 +17,9 @@ Attributes = Annotated[
     dict[Annotated[str, StringConstraints(min_length=1, max_length=100)], Any],
     Field(max_length=100),
 ]
+
+
+Days = Annotated[int, Field(ge=1, le=36_500)]
 
 
 class In(BaseModel):
@@ -144,6 +148,48 @@ class ConnectionTest(Out):
     reply: str | None
 
 
+# --- Identidad ---
+
+
+class IdentityIn(In):
+    name: Name
+    issuer: Annotated[str, StringConstraints(min_length=1, max_length=2000)] = Field(
+        description="URL pública de KronIAM, sin barra final."
+    )
+    server_url: Annotated[str, StringConstraints(max_length=2000)] | None = Field(
+        default=None, description="Por dónde lo alcanza KronRAG, si no es la pública."
+    )
+    client_id: Annotated[str, StringConstraints(min_length=1, max_length=200)] = Field(
+        description="Un cliente de tipo API, de la misma aplicación que pide los tokens."
+    )
+    client_secret: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+    audience: Annotated[str, StringConstraints(min_length=1, max_length=2000)] = Field(
+        description="El identificador de recurso de esa aplicación."
+    )
+    tenant: Annotated[str, StringConstraints(min_length=1, max_length=200)] = Field(
+        description="Identificador de la organización de KronIAM cuyas personas se admiten."
+    )
+
+
+class IdentitySecretIn(In):
+    client_secret: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+
+
+class IdentityOut(Out):
+    id: uuid.UUID
+    name: str
+    issuer: str
+    server_url: str
+    client_id: str
+    audience: str
+    tenant: str
+    created_at: datetime
+
+
+class IdentityTest(Out):
+    ok: bool
+
+
 # --- Bases ---
 
 
@@ -160,6 +206,18 @@ class KnowledgeBaseIn(In):
     instructions: Annotated[str, StringConstraints(max_length=4000)] = Field(
         default="", description="Indicaciones para las respuestas. Texto, no plantilla."
     )
+    identity_id: uuid.UUID | None = Field(
+        default=None, description="Con ella, consultar exige el token de la persona."
+    )
+    sensitive: SensitiveRules = Field(
+        default=SensitiveRules(), description="Se aplican a lo que se procesa desde ahora."
+    )
+    documents_days: Days | None = Field(
+        default=None, description="Un documento se borra tantos días después de su última carga."
+    )
+    versions_days: Days | None = Field(
+        default=None, description="Una versión se borra tantos días después de ser sustituida."
+    )
 
 
 class KnowledgeBasePatch(In):
@@ -171,6 +229,10 @@ class KnowledgeBasePatch(In):
     chunking: ChunkingConfig | None = None
     retrieval: RetrievalConfig | None = None
     instructions: Annotated[str, StringConstraints(max_length=4000)] | None = None
+    identity_id: uuid.UUID | None = None
+    sensitive: SensitiveRules | None = None
+    documents_days: Days | None = None
+    versions_days: Days | None = None
 
 
 class IndexOut(Out):
@@ -197,10 +259,21 @@ class KnowledgeBaseOut(Out):
     retrieval: dict[str, Any]
     retrieval_version: int
     instructions: str
+    identity_id: uuid.UUID | None
+    sensitive: SensitiveRules
+    documents_days: int | None
+    versions_days: int | None
     created_at: datetime
     documents: int
     chunks: int
     needs_reindex: bool = Field(description="La configuración cambió desde el índice activo.")
+    needs_reprocess: bool = Field(
+        description="Hay documentos leídos con otras reglas de datos sensibles."
+    )
+
+
+class ReprocessOut(Out):
+    documents: int
 
 
 class RetrievalVersionOut(Out):
@@ -255,6 +328,9 @@ class VersionOut(Out):
     error_code: str | None
     error: str | None
     warnings: list[str]
+    sensitive: dict[str, Any] = Field(
+        description="Datos sensibles: cuántos de cada tipo y dónde (`[tipo, inicio, fin]`)."
+    )
     characters: int | None
     chunks: int | None
     created_at: datetime
@@ -333,7 +409,8 @@ class SearchIn(In):
     principals: list[Principal] = Field(
         default_factory=list,
         max_length=1000,
-        description="Identidades de quien pregunta. Las afirma tu aplicación.",
+        description="Identidades de quien pregunta. Las afirma tu aplicación, salvo que la base "
+        "exija el token de la persona.",
     )
     document_ids: Annotated[list[uuid.UUID], Field(max_length=1000)] = Field(default_factory=list)
     retrieval: Overrides = Overrides()
@@ -653,3 +730,18 @@ class Overview(Out):
     median_milliseconds: int | None
     p95_milliseconds: int | None
     no_evidence: int
+
+
+# --- Conservación ---
+
+
+class RetentionIn(In):
+    activity_days: Days | None = Field(
+        description="Consultas, trabajos terminados y ejecuciones de evaluación. Nulo: siempre."
+    )
+    audit_days: Days | None = Field(description="Registro de cambios. Nulo: siempre.")
+
+
+class RetentionOut(Out):
+    activity_days: int | None
+    audit_days: int | None

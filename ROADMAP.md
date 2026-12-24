@@ -3,13 +3,12 @@
 Qué falta y en qué orden. Lo terminado sale de aquí: está en el [registro de cambios](CHANGELOG.md).
 
 - **Un paquete es una versión menor**, y se publica entero. Dentro, las tareas van en el orden de la tabla.
-- Los paquetes 1 a 3 van en ese orden: son la prioridad de la auditoría del 23-12-2026. Del 4 al 8 se pueden reordenar por demanda, si se respetan las dependencias.
+- Los paquetes 2 y 3 van en ese orden: son la prioridad de la auditoría del 23-12-2026. El 1, privacidad e identidad, está terminado. Del 4 al 8 se pueden reordenar por demanda, si se respetan las dependencias.
 - El identificador de una tarea no cambia aunque cambie de paquete.
 - No hay fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
 
 | Paquete | Al terminar se puede… |
 |---|---|
-| [1. Privacidad e identidad](#1-privacidad-e-identidad) · **P0** | Confiar en quién pregunta, no indexar datos personales sin querer y hacer que caduquen |
 | [2. Calidad medida](#2-calidad-medida) · **P1** | Saber cómo recupera con modelos reales, y mejorarlo |
 | [3. Observabilidad y operación](#3-observabilidad-y-operación) · **P2** | Seguir una consulta de punta a punta y operarlo con réplicas |
 | [4. Equipos y gobierno](#4-equipos-y-gobierno) | Dar servicio a varios equipos con roles y cuotas |
@@ -37,18 +36,6 @@ Un fallo se arregla o se escribe como límite; no se omite.
 | G9 Documentación | Enlaces válidos; guías ejecutadas contra la imagen; `CHANGELOG` al día |
 
 Las pruebas usan modelos **simulados**. Una prueba con un modelo real se hace aparte y se dice.
-
-## 1. Privacidad e identidad
-
-| ID | Tarea | Está hecho cuando | Tamaño |
-|---|---|---|---|
-| T4-04 | Tokens de persona en la API | Si la base lo exige, sin token válido de KronIAM responde 401, y `principals` en el cuerpo, 422. Probado contra un KronIAM real | M |
-| T3-10 | Datos sensibles antes de indexar | Con «enmascarar», el valor no está en fragmentos, vectores, texto extraído ni en lo que recibió el modelo. Precisión y cobertura publicadas por tipo, en español | L |
-| T4-05 | Retención y borrado | `kronrag verify` encuentra cero restos vencidos en tablas y archivos. Las copias de seguridad, con su plazo escrito | M |
-
-- **T4-04.** Hoy los `principals` los afirma la aplicación: quien tenga la clave puede pedir como cualquiera. La API aceptará, junto a la clave, el token de la persona; se valida firma, emisor, audiencia y caducidad, y `sub`, grupos y roles pasan a ser los principales.
-- **T3-10.** Hoy el texto se indexa y se envía al modelo tal como llega. Irá un paso entre extraer y fragmentar, con reglas por base: avisar, enmascarar o rechazar. Primero, correos y patrones con dígito de control (RUT, tarjeta, IBAN); después, un detector de nombres como servicio opcional. Se guarda tipo y posición, nunca el valor.
-- **T4-05.** Hoy borrar un documento lo quita de los dos índices en una transacción, pero no caducan las versiones sustituidas ni los registros de consultas y actividad. Habrá un plazo por base para documentos y versiones, y por organización para registros. Cada borrado deja constancia sin contenido.
 
 ## 2. Calidad medida
 
@@ -101,6 +88,7 @@ Las pruebas usan modelos **simulados**. Una prueba con un modelo real se hace ap
 | T3-07 | OCR y diseño de página | — | Servicio aparte (Docling); la base dice qué extractor usó | L |
 | T3-08 | Imágenes y gráficos como texto | T3-07 | Descripción marcada como generada | M |
 | T3-09 | Idioma, entidades y clasificación | T3-01 | Metadatos filtrables, con procedencia | M |
+| T3-12 | Nombres y direcciones antes de indexar | — | Servicio opcional, con las mismas reglas que los demás [datos sensibles](docs/seguridad.md#datos-sensibles); precisión y cobertura publicadas en español | M |
 | T3-11 | Análisis de contenido malicioso | — | ClamAV opcional; señales de inyección, con sus falsos positivos publicados | M |
 
 ## 7. Integración
@@ -122,7 +110,7 @@ Las pruebas usan modelos **simulados**. Una prueba con un modelo real se hace ap
 
 ## 9. Versión 1.0
 
-Necesita los paquetes 1 a 8.
+Necesita los paquetes 2 a 8.
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
@@ -130,7 +118,7 @@ Necesita los paquetes 1 a 8.
 | T6-06 | Revisión de seguridad | — | Cada amenaza con evidencia; lo pendiente, publicado | M |
 | T6-01 | Contrato 1.0 | — | Qué no cambia, por escrito y con prueba | S |
 | T6-03 | Piloto en KronFlow | T6-01 | Sus pruebas pasan; calidad comparada con su RAG actual. Requiere autorización en su repositorio | L |
-| T6-04 | Piloto en KronDocs | T4-04, T6-03 | Permisos por persona, de punta a punta | L |
+| T6-04 | Piloto en KronDocs | T6-03 | Permisos por persona, de punta a punta | L |
 | T6-05 | KronLLM, KronLearn y Agnara | T6-01 | Probados cuando exista su versión | M |
 | T6-07 | Publicar la 1.0 | todas | Imagen firmada, SBOM y notas; autorización del propietario | S |
 

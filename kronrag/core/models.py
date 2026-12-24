@@ -95,6 +95,9 @@ class Organization(_Row):
     __tablename__ = "organization"
 
     name: Mapped[str] = mapped_column(String(120), unique=True)
+    # Días que se guardan consultas, trabajos y evaluaciones, y la actividad. Nulo: siempre.
+    activity_days: Mapped[int | None]
+    audit_days: Mapped[int | None]
 
 
 class User(_Owned):
@@ -151,6 +154,23 @@ class Connection(_Owned):
     options: Mapped[Json] = mapped_column(default=dict)
 
 
+class IdentitySource(_Owned):
+    """Un KronIAM que dice quién pregunta, con la credencial para consultarlo (ADR-22)."""
+
+    __tablename__ = "identity_source"
+    __table_args__ = (UniqueConstraint("organization_id", "name"),)
+
+    name: Mapped[str] = mapped_column(String(120))
+    issuer: Mapped[str] = mapped_column(Text)
+    # Por dónde se alcanza desde aquí: puede ser una dirección interna.
+    server_url: Mapped[str] = mapped_column(Text)
+    client_id: Mapped[str] = mapped_column(String(200))
+    secret: Mapped[bytes] = mapped_column(LargeBinary)
+    audience: Mapped[str] = mapped_column(Text)
+    # La organización de allí cuyas personas se admiten aquí.
+    tenant: Mapped[str] = mapped_column(String(200))
+
+
 class KnowledgeBase(_Owned):
     __tablename__ = "knowledge_base"
     __table_args__ = (UniqueConstraint("organization_id", "name"),)
@@ -169,6 +189,15 @@ class KnowledgeBase(_Owned):
     retrieval: Mapped[Json]
     retrieval_version: Mapped[int] = mapped_column(default=1)
     instructions: Mapped[str] = mapped_column(Text, default="")
+    # Con ella, solo se consulta con el token de una persona.
+    identity_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("identity_source.id", ondelete="RESTRICT")
+    )
+    # Qué hacer con cada tipo de dato sensible. Los que no están, nada.
+    sensitive: Mapped[Json] = mapped_column(default=dict)
+    # Días que se guardan los documentos y las versiones sustituidas. Nulo: siempre.
+    documents_days: Mapped[int | None]
+    versions_days: Mapped[int | None]
 
 
 class RetrievalVersion(_Owned):
@@ -268,6 +297,9 @@ class DocumentVersion(_Owned):
     text: Mapped[str | None] = mapped_column(Text, deferred=True)
     pages: Mapped[int | None]
     info: Mapped[Json] = mapped_column(default=dict)
+    # Reglas con las que se procesó y qué se encontró: tipo y posición, nunca el valor.
+    rules: Mapped[Json] = mapped_column(default=dict)
+    sensitive: Mapped[Json] = mapped_column(default=dict)
 
 
 class Chunk(_Owned):

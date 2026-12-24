@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     # permitir un modelo local no permite que un documento lea la red interna.
     private_providers: Annotated[frozenset[str], NoDecode] = frozenset()
     private_sources: Annotated[frozenset[str], NoDecode] = frozenset()
+    private_identities: Annotated[frozenset[str], NoDecode] = frozenset()
 
     max_upload_mb: Annotated[int, Field(ge=1, le=2048)] = 50
     max_document_chars: Annotated[int, Field(ge=1000)] = 20_000_000
@@ -42,7 +43,7 @@ class Settings(BaseSettings):
     metrics_token: SecretStr = SecretStr("")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    @field_validator("private_providers", "private_sources", mode="before")
+    @field_validator("private_providers", "private_sources", "private_identities", mode="before")
     @classmethod
     def _split(cls, value: object) -> object:
         if isinstance(value, str):

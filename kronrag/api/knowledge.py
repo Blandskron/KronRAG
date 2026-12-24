@@ -10,6 +10,7 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, undefer
 
+from kronrag.access import identity
 from kronrag.api import schemas
 from kronrag.api.deps import Admin, Reader, Writer
 from kronrag.catalog import connections
@@ -21,6 +22,7 @@ from kronrag.core.models import (
     Connection,
     Document,
     DocumentVersion,
+    IdentitySource,
     KnowledgeBase,
     KnowledgeIndex,
 )
@@ -90,6 +92,59 @@ def delete_connection(connection_id: uuid.UUID, actor: Admin) -> None:
         connections.remove(session, actor, connection_id)
 
 
+# --- Identidad ----------------------------------------------------------------------------
+
+
+@router.get("/identities", tags=["Identidad"], summary="Listar fuentes de identidad")
+def list_identities(actor: Admin) -> schemas.Page[schemas.IdentityOut]:
+    actor.require_all_bases()
+    with transaction() as session:
+        rows = session.scalars(
+            select(IdentitySource)
+            .where(IdentitySource.organization_id == actor.organization_id)
+            .order_by(IdentitySource.name)
+        )
+        items = [schemas.IdentityOut.model_validate(row) for row in rows]
+    return schemas.Page(items=items, total=len(items))
+
+
+@router.post("/identities", tags=["Identidad"], status_code=201, summary="Registrar un KronIAM")
+def create_identity(body: schemas.IdentityIn, actor: Admin) -> schemas.IdentityOut:
+    """Las bases que la exijan solo responden a quien presente su token."""
+    with transaction() as session:
+        row = identity.create(session, actor, **body.model_dump())
+        return schemas.IdentityOut.model_validate(row)
+
+
+@router.put(
+    "/identities/{identity_id}/secret",
+    tags=["Identidad"],
+    status_code=204,
+    summary="Cambiar el secreto",
+)
+def replace_identity_secret(
+    identity_id: uuid.UUID, body: schemas.IdentitySecretIn, actor: Admin
+) -> None:
+    with transaction() as session:
+        identity.replace_secret(session, actor, identity_id, body.client_secret)
+
+
+@router.post("/identities/{identity_id}/test", tags=["Identidad"], summary="Probar")
+def test_identity(identity_id: uuid.UUID, actor: Admin) -> schemas.IdentityTest:
+    """Comprueba la dirección, el emisor y la credencial. No necesita a ninguna persona."""
+    actor.require_all_bases()
+    with transaction() as session:
+        source = identity.source(session, actor, identity_id)
+    identity.test(source)
+    return schemas.IdentityTest(ok=True)
+
+
+@router.delete("/identities/{identity_id}", tags=["Identidad"], status_code=204, summary="Eliminar")
+def delete_identity(identity_id: uuid.UUID, actor: Admin) -> None:
+    with transaction() as session:
+        identity.remove(session, actor, identity_id)
+
+
 # --- Bases --------------------------------------------------------------------------------
 
 
@@ -101,7 +156,7 @@ def _base(session: Session, base: KnowledgeBase) -> schemas.KnowledgeBaseOut:
     chunks = session.scalar(
         select(func.count()).select_from(Chunk).where(Chunk.index_id == index.id)
     )
-    computed = {"documents", "chunks", "needs_reindex"}
+    computed = {"documents", "chunks", "needs_reindex", "needs_reprocess"}
     fields = {
         name: getattr(base, name)
         for name in schemas.KnowledgeBaseOut.model_fields
@@ -112,6 +167,7 @@ def _base(session: Session, base: KnowledgeBase) -> schemas.KnowledgeBaseOut:
         documents=count or 0,
         chunks=chunks or 0,
         needs_reindex=bases.needs_reindex(session, base),
+        needs_reprocess=bases.needs_reprocess(session, base),
     )
 
 
@@ -147,11 +203,15 @@ def update_base(
 ) -> schemas.KnowledgeBaseOut:
     """Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`.
 
+    Las reglas de datos sensibles valen para lo que se procese desde ahora: lo anterior sigue
+    igual hasta `reprocess`. Los plazos se aplican en la revisión diaria.
+
     Cambiar `retrieval` publica otra versión, que vale desde la siguiente consulta.
     """
     values = body.model_dump(exclude_unset=True)
+    optional = {"embedding_id", "chat_id", "identity_id", "documents_days", "versions_days"}
     for name, value in values.items():
-        if value is None and name not in ("embedding_id", "chat_id"):
+        if value is None and name not in optional:
             raise Invalid(f"«{name}» no puede ser nulo.")
     with transaction() as session:
         return _base(session, bases.update(session, actor, base_id, values))
@@ -230,6 +290,21 @@ def reindex(base_id: uuid.UUID, actor: Admin) -> schemas.ReindexOut:
     with transaction() as session:
         index, job = bases.reindex(session, actor, base_id)
         return schemas.ReindexOut(index=schemas.IndexOut.model_validate(index), job_id=job.id)
+
+
+@router.post(
+    "/knowledge-bases/{base_id}/reprocess",
+    tags=["Bases de conocimiento"],
+    status_code=202,
+    summary="Aplicar las reglas de datos sensibles a lo ya cargado",
+)
+def reprocess(base_id: uuid.UUID, actor: Admin) -> schemas.ReprocessOut:
+    """Lee otra vez los originales. Con modelo de embeddings, vuelve a llamarlo.
+
+    Hasta que termine, cada documento sigue respondiendo como antes.
+    """
+    with transaction() as session:
+        return schemas.ReprocessOut(documents=bases.reprocess(session, actor, base_id))
 
 
 # --- Documentos ---------------------------------------------------------------------------

@@ -9,6 +9,11 @@ const STRATEGIES = [["structure", "Por estructura (recomendado)"], ["recursive",
 const MODES = [["hybrid", "Híbrida"], ["semantic", "Semántica"], ["lexical", "Léxica"]];
 const SCOPES = [["search", "Buscar y obtener contexto"], ["answers", "Generar respuestas"], ["documents:read", "Leer documentos"], ["documents:write", "Cargar y eliminar documentos"], ["admin", "Administrar"]];
 
+const KINDS = [["email", "Correos"], ["rut", "RUT"], ["card", "Tarjetas"], ["iban", "IBAN"]];
+const ACTIONS = [["off", "No buscar"], ["warn", "Avisar"], ["mask", "Enmascarar"], ["reject", "Rechazar el documento"]];
+
+const days = (value) => (value === "" ? null : Number(value));
+const daysField = (label, name, value, hint) => field(label, name, { type: "number", min: 1, max: 36500, value: value ?? "", hint });
 const heading = (title, ...actions) => h("div", { class: "app-between" }, h("h1", { tabindex: "-1" }, title), actions.length > 0 && h("div", { class: "k-row" }, actions));
 const link = (href, text) => h("a", { href: `#${href}` }, text);
 
@@ -67,7 +72,7 @@ async function basesPage() {
   const { items } = await get("/knowledge-bases");
   return h("div", { class: "app-stack" }, heading("Bases de conocimiento", h("a", { class: "k-button", href: "#/bases/new" }, "Crear base")),
     table("Bases de conocimiento", ["Nombre", "Documentos", "Fragmentos", "Búsqueda"], items.map((b) => [
-      link(`/bases/${b.id}`, b.name), number(b.documents), number(b.chunks),
+      [link(`/bases/${b.id}`, b.name), b.identity_id && [" ", h("span", { class: "k-badge" }, "Con token")]], number(b.documents), number(b.chunks),
       [b.embedding_id ? "Híbrida" : "Léxica", b.needs_reindex && h("span", { class: "k-badge", "data-status": "warning" }, "Por reindexar")],
     ]), "Todavía no hay ninguna."));
 }
@@ -149,14 +154,36 @@ function searchText(c) {
   return `${Object.fromEntries(MODES)[c.mode]}, ${c.top_k} resultados de ${c.candidates} candidatos${weights}${least}`;
 }
 
+/** Quién pregunta, qué se oculta y cuánto dura. */
+function privacyCard(base, identities) {
+  return card("Privacidad", form([
+    field("Quién pregunta", "identity_id", { options: [["", "Lo dice la aplicación, con su clave"], ...identities.map((i) => [i.id, `Se exige el token de la persona: ${i.name}`])], value: base.identity_id ?? "", hint: identities.length ? "Con token, los principales salen de él y la aplicación no puede afirmarlos." : "Para exigir el token de la persona, registra antes un KronIAM en Privacidad." }),
+    h("fieldset", { class: "app-tight" }, h("legend", {}, "Datos sensibles"), h("span", { class: "app-muted" }, "Se buscan antes de indexar. Enmascarar quita el valor del texto, los fragmentos y lo que recibe el modelo. El archivo original no cambia."),
+      h("div", { class: "k-grid" }, KINDS.map(([kind, label]) => field(label, kind, { options: ACTIONS, value: base.sensitive[kind] })))),
+    h("div", { class: "k-grid" },
+      daysField("Días que dura un documento", "documents_days", base.documents_days, "Desde su última carga. Vacío: no caduca."),
+      daysField("Días que dura una versión sustituida", "versions_days", base.versions_days, "Desde que se sustituye. Vacío: hasta borrar el documento.")),
+    h("p", { class: "app-muted" }, "Los plazos se aplican una vez al día y lo borrado no se recupera."),
+  ], "Guardar privacidad", async (data) => {
+    await request("PATCH", `/knowledge-bases/${base.id}`, {
+      identity_id: data.get("identity_id") || null, sensitive: Object.fromEntries(KINDS.map(([kind]) => [kind, data.get(kind)])),
+      documents_days: days(data.get("documents_days")), versions_days: days(data.get("versions_days")),
+    });
+    say("Guardado."); route();
+  }));
+}
+
 async function settingsPage(id) {
-  const [base, indexes, versions] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/indexes`), get(`/knowledge-bases/${id}/retrieval-versions`)]);
+  const [base, indexes, versions, identities] = await Promise.all([get(`/knowledge-bases/${id}`), get(`/knowledge-bases/${id}/indexes`), get(`/knowledge-bases/${id}/retrieval-versions`), get("/identities")]);
   const building = indexes.items.some((i) => i.status === "building");
   if (building) again(3000);
   return h("div", { class: "app-stack" }, heading(base.name), tabs(base, "/settings"),
     base.needs_reindex && !building && h("div", { class: "k-alert app-stack", "data-status": "warning" }, h("p", {}, "La configuración cambió y el índice todavía usa la anterior."),
       h("div", {}, button("Reindexar", async () => { await post(`/knowledge-bases/${id}/reindex`); say("Reindexando. La base sigue respondiendo."); route(); }))),
+    base.needs_reprocess && h("div", { class: "k-alert app-stack", "data-status": "warning" }, h("p", {}, "Hay documentos leídos con otras reglas de datos sensibles: siguen como estaban."),
+      h("div", {}, button("Procesarlos de nuevo", async () => { const r = await post(`/knowledge-bases/${id}/reprocess`); say(`Procesando ${number(r.documents)} documentos.`); go("/jobs"); }))),
     card("Configuración", form(await baseFields(base), "Guardar", async (data) => { await request("PATCH", `/knowledge-bases/${id}`, baseBody(data)); say("Guardado."); route(); })),
+    privacyCard(base, identities.items),
     card("Búsqueda", h("p", {}, "Al guardar se publica una versión, que vale desde la siguiente consulta. No hace falta reindexar."),
       form([
         h("div", { class: "k-grid" },
@@ -201,10 +228,10 @@ async function tryPage(id) {
   const base = await get(`/knowledge-bases/${id}`);
   const output = h("div", { class: "app-stack", "aria-live": "polite" });
   const notes = (warnings) => warnings.map((w) => h("p", { class: "k-alert", "data-status": "warning" }, w));
-  const answering = async (body) => {
+  const answering = async (body, options) => {
     const text = h("p", { class: "app-text" }), sources = h("div", { class: "app-stack" }), status = h("div", { class: "k-row" }, h("span", { class: "k-spinner", "aria-hidden": "true" }), "Respondiendo…");
     output.replaceChildren(card("Respuesta", status, text), sources);
-    const response = await request("POST", "/answers", { ...body, stream: true }, { raw: true });
+    const response = await request("POST", "/answers", { ...body, stream: true }, { ...options, raw: true });
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let pending = "";
     for (;;) {
@@ -227,8 +254,8 @@ async function tryPage(id) {
       }
     }
   };
-  const searching = async (body) => {
-    const found = await post("/search", body);
+  const searching = async (body, options) => {
+    const found = await request("POST", "/search", body, options);
     output.replaceChildren(...notes(found.warnings), h("h2", {}, `${found.results.length} resultados en ${number(found.milliseconds)} ms`), h("p", { class: "app-muted" }, usedText(found.configurations)), ...found.results.map((r) => passage(r)));
     if (!found.results.length) output.append(h("p", {}, "Nada coincide con esa consulta."));
   };
@@ -239,14 +266,17 @@ async function tryPage(id) {
         field("Qué obtener", "kind", { options: [["search", "Fragmentos"], ...(base.chat_id ? [["answer", "Respuesta con citas"]] : [])] }),
         field("Búsqueda", "mode", { options: base.embedding_id ? MODES : [["lexical", "Léxica"]], value: base.embedding_id ? base.retrieval.mode : "lexical" }),
         field("Resultados", "top_k", { type: "number", min: 1, max: 50, value: base.retrieval.top_k }),
-        field("En nombre de", "principals", { hint: "Identidades separadas por comas, para los documentos restringidos." })),
+        base.identity_id
+          ? field("Token de la persona", "token", { type: "password", required: true, autocomplete: "off", hint: "Esta base lo exige. Un token de acceso de KronIAM: dura 10 minutos y no se guarda." })
+          : field("En nombre de", "principals", { hint: "Identidades separadas por comas, para los documentos restringidos." })),
     ], "Consultar", async (data) => {
       const body = {
-        query: data.get("query"), knowledge_base_ids: [id], principals: data.get("principals").split(",").map((v) => v.trim()).filter(Boolean),
+        query: data.get("query"), knowledge_base_ids: [id], principals: (data.get("principals") ?? "").split(",").map((v) => v.trim()).filter(Boolean),
         retrieval: { mode: data.get("mode"), top_k: Number(data.get("top_k")) },
       };
+      const options = base.identity_id ? { headers: { "X-KronRAG-User-Token": data.get("token").trim() } } : {};
       output.replaceChildren();
-      try { await (data.get("kind") === "answer" ? answering(body) : searching(body)); } catch (error) { output.replaceChildren(); throw error; }
+      try { await (data.get("kind") === "answer" ? answering : searching)(body, options); } catch (error) { output.replaceChildren(); throw error; }
     }), output);
 }
 
@@ -459,10 +489,45 @@ async function keysPage() {
     })));
 }
 
+async function privacyPage() {
+  const [identities, kept] = await Promise.all([get("/identities"), get("/retention")]);
+  return h("div", { class: "app-stack" }, heading("Privacidad"),
+    card("Cuánto se guardan los registros", form([
+      h("div", { class: "k-grid" },
+        daysField("Días de consultas, trabajos y evaluaciones", "activity_days", kept.activity_days, "Vacío: siempre."),
+        daysField("Días de actividad", "audit_days", kept.audit_days, "Quién cambió qué. Vacío: siempre.")),
+      h("p", { class: "app-muted" }, "Se aplica una vez al día y lo borrado no se recupera. Los documentos tienen su plazo en la configuración de cada base."),
+    ], "Guardar plazos", async (data) => {
+      await request("PUT", "/retention", { activity_days: days(data.get("activity_days")), audit_days: days(data.get("audit_days")) });
+      say("Guardado."); route();
+    })),
+    h("section", { class: "app-stack" }, h("h2", {}, "Quién pregunta"),
+      h("p", { class: "app-muted" }, "Un KronIAM que comprueba el token de cada persona. Después, elige en la configuración de la base que lo exija."),
+      table("Fuentes de identidad", ["Nombre", "Emisor", "Audiencia", "Acciones"], identities.items.map((i) => [
+        i.name, h("code", {}, i.issuer), h("code", {}, i.audience),
+        h("div", { class: "k-row" }, button("Probar", async () => { await post(`/identities/${i.id}/test`); say("KronIAM responde y acepta el cliente."); }),
+          button("Eliminar", confirmed(`¿Eliminar «${i.name}»?`, "Se borra también su secreto.", "Eliminar", async () => { await request("DELETE", `/identities/${i.id}`); route(); }), { "data-variant": "danger" })),
+      ]), "Todavía no hay ninguna.")),
+    card("Registrar un KronIAM", form([
+      h("div", { class: "k-grid" },
+        field("Nombre", "name", { required: true, maxlength: 120 }), field("Emisor", "issuer", { type: "url", required: true, placeholder: "https://id.example.org", hint: "La URL pública de KronIAM." }),
+        field("Dirección interna", "server_url", { type: "url", placeholder: "http://kroniam:8000", hint: "Opcional. Por dónde lo alcanza KronRAG, si no es la pública." })),
+      h("div", { class: "k-grid" },
+        field("Identificador del cliente", "client_id", { required: true, autocomplete: "off", hint: "Un cliente de tipo API, en la misma aplicación que inicia la sesión." }), field("Secreto del cliente", "client_secret", { type: "password", required: true, autocomplete: "off", hint: "Se guarda cifrado y no se vuelve a enseñar." })),
+      h("div", { class: "k-grid" },
+        field("Audiencia", "audience", { required: true, hint: "El identificador de recurso de esa aplicación." }), field("Organización", "tenant", { required: true, hint: "Su identificador en KronIAM. A las personas de otra no se les responde." })),
+    ], "Registrar y probar", async (data) => {
+      const { server_url, ...rest } = Object.fromEntries(data);
+      const created = await post("/identities", { ...rest, server_url: server_url || null });
+      try { await post(`/identities/${created.id}/test`); say("KronIAM responde y acepta el cliente."); } catch (error) { say(`Guardado, pero la prueba falló: ${error.message}`, "error"); }
+      route();
+    })));
+}
+
 async function jobsPage() {
   const { items } = await get("/jobs?limit=100");
   if (items.some((j) => ["queued", "running"].includes(j.status))) again(3000);
-  const kinds = { ingest: "Procesar documento", reindex: "Reindexar", purge: "Borrar archivos", evaluate: "Evaluar" };
+  const kinds = { ingest: "Procesar documento", reindex: "Reindexar", purge: "Borrar archivos", evaluate: "Evaluar", retain: "Borrar lo vencido" };
   return h("div", { class: "app-stack" }, heading("Trabajos"),
     table("Trabajos", ["Trabajo", "Estado", "Intentos", "Creado", "Detalle"], items.map((j) => [kinds[j.kind] ?? j.kind, state(j.status), j.attempts, date(j.created_at), j.error ?? (j.progress.documents ? `${number(j.progress.documents)} documentos` : "")]), "Todavía no hay ninguno."));
 }
@@ -480,9 +545,9 @@ const ROUTES = [
   [/^\/bases$/, basesPage], [/^\/bases\/new$/, newBasePage], [/^\/bases\/([\w-]+)$/, documentsPage], [/^\/bases\/([\w-]+)\/page\/(\d+)$/, documentsPage],
   [/^\/bases\/([\w-]+)\/try$/, tryPage], [/^\/bases\/([\w-]+)\/settings$/, settingsPage], [/^\/bases\/([\w-]+)\/evaluate$/, evaluatePage], [/^\/runs\/([\w-]+)$/, runPage], [/^\/runs\/([\w-]+)\/vs\/([\w-]+)$/, comparisonPage],
   [/^\/documents\/([\w-]+)$/, documentPage], [/^\/documents\/([\w-]+)\/page\/(\d+)$/, documentPage],
-  [/^\/models$/, modelsPage], [/^\/keys$/, keysPage], [/^\/jobs$/, jobsPage], [/^\/audit$/, auditPage],
+  [/^\/models$/, modelsPage], [/^\/keys$/, keysPage], [/^\/privacy$/, privacyPage], [/^\/jobs$/, jobsPage], [/^\/audit$/, auditPage],
 ];
-const MENU = [["/", "Inicio"], ["/bases", "Bases"], ["/models", "Modelos"], ["/keys", "Claves de API"], ["/jobs", "Trabajos"], ["/audit", "Actividad"]];
+const MENU = [["/", "Inicio"], ["/bases", "Bases"], ["/models", "Modelos"], ["/keys", "Claves de API"], ["/privacy", "Privacidad"], ["/jobs", "Trabajos"], ["/audit", "Actividad"]];
 
 let me = null, timer = null, visit = 0;
 /** Vuelve a cargar la página cuando algo está en marcha, salvo que se esté escribiendo. */

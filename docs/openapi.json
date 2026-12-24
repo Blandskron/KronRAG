@@ -1194,6 +1194,498 @@
         }
       }
     },
+    "/api/v1/identities": {
+      "get": {
+        "tags": [
+          "Identidad"
+        ],
+        "summary": "Listar fuentes de identidad",
+        "operationId": "list_identities_api_v1_identities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_IdentityOut_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "title": "Type",
+                      "default": "about:blank"
+                    },
+                    "title": {
+                      "type": "string",
+                      "title": "Title"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "title": "Status"
+                    },
+                    "detail": {
+                      "type": "string",
+                      "title": "Detail"
+                    },
+                    "code": {
+                      "type": "string",
+                      "title": "Code"
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "title": "Request Id"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Identidad"
+        ],
+        "summary": "Registrar un KronIAM",
+        "description": "Las bases que la exijan solo responden a quien presente su token.",
+        "operationId": "create_identity_api_v1_identities_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "title": "Type",
+                      "default": "about:blank"
+                    },
+                    "title": {
+                      "type": "string",
+                      "title": "Title"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "title": "Status"
+                    },
+                    "detail": {
+                      "type": "string",
+                      "title": "Detail"
+                    },
+                    "code": {
+                      "type": "string",
+                      "title": "Code"
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "title": "Request Id"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/identities/{identity_id}/secret": {
+      "put": {
+        "tags": [
+          "Identidad"
+        ],
+        "summary": "Cambiar el secreto",
+        "operationId": "replace_identity_secret_api_v1_identities__identity_id__secret_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Identity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentitySecretIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identities/{identity_id}/test": {
+      "post": {
+        "tags": [
+          "Identidad"
+        ],
+        "summary": "Probar",
+        "description": "Comprueba la dirección, el emisor y la credencial. No necesita a ninguna persona.",
+        "operationId": "test_identity_api_v1_identities__identity_id__test_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Identity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityTest"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identities/{identity_id}": {
+      "delete": {
+        "tags": [
+          "Identidad"
+        ],
+        "summary": "Eliminar",
+        "operationId": "delete_identity_api_v1_identities__identity_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Identity Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/knowledge-bases": {
       "get": {
         "tags": [
@@ -1488,7 +1980,7 @@
           "Bases de conocimiento"
         ],
         "summary": "Cambiar",
-        "description": "Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`.\n\nCambiar `retrieval` publica otra versión, que vale desde la siguiente consulta.",
+        "description": "Idioma, embeddings y chunking se aplican al reindexar: mira `needs_reindex`.\n\nLas reglas de datos sensibles valen para lo que se procese desde ahora: lo anterior sigue\nigual hasta `reprocess`. Los plazos se aplican en la revisión diaria.\n\nCambiar `retrieval` publica otra versión, que vale desde la siguiente consulta.",
         "operationId": "update_base_api_v1_knowledge_bases__base_id__patch",
         "security": [
           {
@@ -2040,6 +2532,109 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReindexOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge-bases/{base_id}/reprocess": {
+      "post": {
+        "tags": [
+          "Bases de conocimiento"
+        ],
+        "summary": "Aplicar las reglas de datos sensibles a lo ya cargado",
+        "description": "Lee otra vez los originales. Con modelo de embeddings, vuelve a llamarlo.\n\nHasta que termine, cada documento sigue respondiendo como antes.",
+        "operationId": "reprocess_api_v1_knowledge_bases__base_id__reprocess_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReprocessOut"
                 }
               }
             }
@@ -3384,15 +3979,43 @@
         "summary": "Buscar fragmentos",
         "description": "No usa ningún modelo generativo.",
         "operationId": "search_api_v1_search_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-KronRAG-User-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Token de acceso de la persona, de KronIAM. Solo si la base lo exige.",
+              "title": "X-Kronrag-User-Token"
+            },
+            "description": "Token de acceso de la persona, de KronIAM. Solo si la base lo exige."
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SearchIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -3410,31 +4033,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
                   "properties": {
                     "type": {
-                      "type": "string",
+                      "default": "about:blank",
                       "title": "Type",
-                      "default": "about:blank"
+                      "type": "string"
                     },
                     "title": {
-                      "type": "string",
-                      "title": "Title"
+                      "title": "Title",
+                      "type": "string"
                     },
                     "status": {
-                      "type": "integer",
-                      "title": "Status"
+                      "title": "Status",
+                      "type": "integer"
                     },
                     "detail": {
-                      "type": "string",
-                      "title": "Detail"
+                      "title": "Detail",
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "title": "Code"
+                      "title": "Code",
+                      "type": "string"
                     },
                     "request_id": {
-                      "type": "string",
-                      "title": "Request Id"
+                      "title": "Request Id",
+                      "type": "string"
                     },
                     "errors": {
                       "anyOf": [
@@ -3452,7 +4076,6 @@
                       "title": "Errors"
                     }
                   },
-                  "type": "object",
                   "required": [
                     "title",
                     "status",
@@ -3461,20 +4084,12 @@
                     "request_id"
                   ],
                   "title": "Problem",
-                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                  "type": "object"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/context": {
@@ -3485,15 +4100,43 @@
         "summary": "Construir contexto para tu propio modelo",
         "description": "Une fragmentos vecinos y respeta el presupuesto. No usa ningún modelo generativo.",
         "operationId": "context_api_v1_context_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-KronRAG-User-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Token de acceso de la persona, de KronIAM. Solo si la base lo exige.",
+              "title": "X-Kronrag-User-Token"
+            },
+            "description": "Token de acceso de la persona, de KronIAM. Solo si la base lo exige."
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ContextIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -3511,31 +4154,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
                   "properties": {
                     "type": {
-                      "type": "string",
+                      "default": "about:blank",
                       "title": "Type",
-                      "default": "about:blank"
+                      "type": "string"
                     },
                     "title": {
-                      "type": "string",
-                      "title": "Title"
+                      "title": "Title",
+                      "type": "string"
                     },
                     "status": {
-                      "type": "integer",
-                      "title": "Status"
+                      "title": "Status",
+                      "type": "integer"
                     },
                     "detail": {
-                      "type": "string",
-                      "title": "Detail"
+                      "title": "Detail",
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "title": "Code"
+                      "title": "Code",
+                      "type": "string"
                     },
                     "request_id": {
-                      "type": "string",
-                      "title": "Request Id"
+                      "title": "Request Id",
+                      "type": "string"
                     },
                     "errors": {
                       "anyOf": [
@@ -3553,7 +4197,6 @@
                       "title": "Errors"
                     }
                   },
-                  "type": "object",
                   "required": [
                     "title",
                     "status",
@@ -3562,20 +4205,12 @@
                     "request_id"
                   ],
                   "title": "Problem",
-                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                  "type": "object"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/answers": {
@@ -3586,15 +4221,43 @@
         "summary": "Responder con citas",
         "description": "Usa el modelo de respuestas de la primera base indicada.\n\nCon `stream: true` emite los eventos `sources`, `delta` (varios) y `done`, o `error`.",
         "operationId": "answers_api_v1_answers_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-KronRAG-User-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Token de acceso de la persona, de KronIAM. Solo si la base lo exige.",
+              "title": "X-Kronrag-User-Token"
+            },
+            "description": "Token de acceso de la persona, de KronIAM. Solo si la base lo exige."
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AnswerIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -3615,31 +4278,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
                   "properties": {
                     "type": {
-                      "type": "string",
+                      "default": "about:blank",
                       "title": "Type",
-                      "default": "about:blank"
+                      "type": "string"
                     },
                     "title": {
-                      "type": "string",
-                      "title": "Title"
+                      "title": "Title",
+                      "type": "string"
                     },
                     "status": {
-                      "type": "integer",
-                      "title": "Status"
+                      "title": "Status",
+                      "type": "integer"
                     },
                     "detail": {
-                      "type": "string",
-                      "title": "Detail"
+                      "title": "Detail",
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "title": "Code"
+                      "title": "Code",
+                      "type": "string"
                     },
                     "request_id": {
-                      "type": "string",
-                      "title": "Request Id"
+                      "title": "Request Id",
+                      "type": "string"
                     },
                     "errors": {
                       "anyOf": [
@@ -3657,7 +4321,6 @@
                       "title": "Errors"
                     }
                   },
-                  "type": "object",
                   "required": [
                     "title",
                     "status",
@@ -3666,20 +4329,12 @@
                     "request_id"
                   ],
                   "title": "Problem",
-                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                  "type": "object"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/knowledge-bases/{base_id}/evaluation-sets": {
@@ -5124,6 +5779,195 @@
         }
       }
     },
+    "/api/v1/retention": {
+      "get": {
+        "tags": [
+          "Operación"
+        ],
+        "summary": "Cuánto se guardan los registros",
+        "operationId": "get_retention_api_v1_retention_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "title": "Type",
+                      "default": "about:blank"
+                    },
+                    "title": {
+                      "type": "string",
+                      "title": "Title"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "title": "Status"
+                    },
+                    "detail": {
+                      "type": "string",
+                      "title": "Detail"
+                    },
+                    "code": {
+                      "type": "string",
+                      "title": "Code"
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "title": "Request Id"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Operación"
+        ],
+        "summary": "Cambiar cuánto se guardan los registros",
+        "description": "Se aplica en la revisión diaria. Los plazos de documentos son de cada base.",
+        "operationId": "set_retention_api_v1_retention_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "title": "Type",
+                      "default": "about:blank"
+                    },
+                    "title": {
+                      "type": "string",
+                      "title": "Title"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "title": "Status"
+                    },
+                    "detail": {
+                      "type": "string",
+                      "title": "Detail"
+                    },
+                    "code": {
+                      "type": "string",
+                      "title": "Code"
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "title": "Request Id"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/overview": {
       "get": {
         "tags": [
@@ -5258,7 +6102,7 @@
             "type": "array",
             "maxItems": 1000,
             "title": "Principals",
-            "description": "Identidades de quien pregunta. Las afirma tu aplicación."
+            "description": "Identidades de quien pregunta. Las afirma tu aplicación, salvo que la base exija el token de la persona."
           },
           "document_ids": {
             "items": {
@@ -6489,7 +7333,7 @@
             "type": "array",
             "maxItems": 1000,
             "title": "Principals",
-            "description": "Identidades de quien pregunta. Las afirma tu aplicación."
+            "description": "Identidades de quien pregunta. Las afirma tu aplicación, salvo que la base exija el token de la persona."
           },
           "document_ids": {
             "items": {
@@ -7510,6 +8354,153 @@
         ],
         "title": "EvaluationSetOut"
       },
+      "IdentityIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Issuer",
+            "description": "URL pública de KronIAM, sin barra final."
+          },
+          "server_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Url",
+            "description": "Por dónde lo alcanza KronRAG, si no es la pública."
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Id",
+            "description": "Un cliente de tipo API, de la misma aplicación que pide los tokens."
+          },
+          "client_secret": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Client Secret"
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Audience",
+            "description": "El identificador de recurso de esa aplicación."
+          },
+          "tenant": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Tenant",
+            "description": "Identificador de la organización de KronIAM cuyas personas se admiten."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "issuer",
+          "client_id",
+          "client_secret",
+          "audience",
+          "tenant"
+        ],
+        "title": "IdentityIn"
+      },
+      "IdentityOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "server_url": {
+            "type": "string",
+            "title": "Server Url"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "tenant": {
+            "type": "string",
+            "title": "Tenant"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "issuer",
+          "server_url",
+          "client_id",
+          "audience",
+          "tenant",
+          "created_at"
+        ],
+        "title": "IdentityOut"
+      },
+      "IdentitySecretIn": {
+        "properties": {
+          "client_secret": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Client Secret"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "client_secret"
+        ],
+        "title": "IdentitySecretIn"
+      },
+      "IdentityTest": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "IdentityTest"
+      },
       "IndexOut": {
         "properties": {
           "id": {
@@ -7765,6 +8756,57 @@
             "title": "Instructions",
             "description": "Indicaciones para las respuestas. Texto, no plantilla.",
             "default": ""
+          },
+          "identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Id",
+            "description": "Con ella, consultar exige el token de la persona."
+          },
+          "sensitive": {
+            "$ref": "#/components/schemas/SensitiveRules",
+            "description": "Se aplican a lo que se procesa desde ahora.",
+            "default": {
+              "email": "off",
+              "rut": "off",
+              "card": "off",
+              "iban": "off"
+            }
+          },
+          "documents_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents Days",
+            "description": "Un documento se borra tantos días después de su última carga."
+          },
+          "versions_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versions Days",
+            "description": "Una versión se borra tantos días después de ser sustituida."
           }
         },
         "additionalProperties": false,
@@ -7835,6 +8877,43 @@
             "type": "string",
             "title": "Instructions"
           },
+          "identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Id"
+          },
+          "sensitive": {
+            "$ref": "#/components/schemas/SensitiveRules"
+          },
+          "documents_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents Days"
+          },
+          "versions_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versions Days"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -7852,6 +8931,11 @@
             "type": "boolean",
             "title": "Needs Reindex",
             "description": "La configuración cambió desde el índice activo."
+          },
+          "needs_reprocess": {
+            "type": "boolean",
+            "title": "Needs Reprocess",
+            "description": "Hay documentos leídos con otras reglas de datos sensibles."
           }
         },
         "type": "object",
@@ -7866,10 +8950,15 @@
           "retrieval",
           "retrieval_version",
           "instructions",
+          "identity_id",
+          "sensitive",
+          "documents_days",
+          "versions_days",
           "created_at",
           "documents",
           "chunks",
-          "needs_reindex"
+          "needs_reindex",
+          "needs_reprocess"
         ],
         "title": "KnowledgeBaseOut"
       },
@@ -7966,6 +9055,54 @@
               }
             ],
             "title": "Instructions"
+          },
+          "identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Id"
+          },
+          "sensitive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SensitiveRules"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "documents_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents Days"
+          },
+          "versions_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versions Days"
           }
         },
         "additionalProperties": false,
@@ -8329,6 +9466,27 @@
         ],
         "title": "Page[EvaluationSetOut]"
       },
+      "Page_IdentityOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[IdentityOut]"
+      },
       "Page_IndexOut_": {
         "properties": {
           "items": {
@@ -8573,6 +9731,90 @@
         ],
         "title": "ReindexOut"
       },
+      "ReprocessOut": {
+        "properties": {
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents"
+        ],
+        "title": "ReprocessOut"
+      },
+      "RetentionIn": {
+        "properties": {
+          "activity_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Days",
+            "description": "Consultas, trabajos terminados y ejecuciones de evaluación. Nulo: siempre."
+          },
+          "audit_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Days",
+            "description": "Registro de cambios. Nulo: siempre."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "activity_days",
+          "audit_days"
+        ],
+        "title": "RetentionIn"
+      },
+      "RetentionOut": {
+        "properties": {
+          "activity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Days"
+          },
+          "audit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity_days",
+          "audit_days"
+        ],
+        "title": "RetentionOut"
+      },
       "RetrievalConfig": {
         "properties": {
           "mode": {
@@ -8712,7 +9954,7 @@
             "type": "array",
             "maxItems": 1000,
             "title": "Principals",
-            "description": "Identidades de quien pregunta. Las afirma tu aplicación."
+            "description": "Identidades de quien pregunta. Las afirma tu aplicación, salvo que la base exija el token de la persona."
           },
           "document_ids": {
             "items": {
@@ -8777,6 +10019,58 @@
           "milliseconds"
         ],
         "title": "SearchOut"
+      },
+      "SensitiveRules": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "enum": [
+              "off",
+              "warn",
+              "mask",
+              "reject"
+            ],
+            "title": "Email",
+            "default": "off"
+          },
+          "rut": {
+            "type": "string",
+            "enum": [
+              "off",
+              "warn",
+              "mask",
+              "reject"
+            ],
+            "title": "Rut",
+            "default": "off"
+          },
+          "card": {
+            "type": "string",
+            "enum": [
+              "off",
+              "warn",
+              "mask",
+              "reject"
+            ],
+            "title": "Card",
+            "default": "off"
+          },
+          "iban": {
+            "type": "string",
+            "enum": [
+              "off",
+              "warn",
+              "mask",
+              "reject"
+            ],
+            "title": "Iban",
+            "default": "off"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SensitiveRules",
+        "description": "Qué hacer con cada tipo: nada, avisar, enmascarar o rechazar el documento."
       },
       "SentenceOut": {
         "properties": {
@@ -9324,6 +10618,12 @@
             "type": "array",
             "title": "Warnings"
           },
+          "sensitive": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Sensitive",
+            "description": "Datos sensibles: cuántos de cada tipo y dónde (`[tipo, inicio, fin]`)."
+          },
           "characters": {
             "anyOf": [
               {
@@ -9365,6 +10665,7 @@
           "error_code",
           "error",
           "warnings",
+          "sensitive",
           "characters",
           "chunks",
           "created_at"

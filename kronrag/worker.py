@@ -13,7 +13,7 @@ from kronrag.core.db import transaction
 from kronrag.core.errors import KronRAGError, ProviderError
 from kronrag.evaluation import runs
 from kronrag.extraction.model import ExtractionError
-from kronrag.ingestion import jobs, pipeline
+from kronrag.ingestion import jobs, pipeline, retention
 from kronrag.ingestion.jobs import Claimed, LeaseLost
 
 log = logging.getLogger("kronrag.worker")
@@ -23,6 +23,7 @@ _RUN: dict[str, Callable[[Claimed], None]] = {
     "reindex": pipeline.reindex,
     "purge": pipeline.purge,
     "evaluate": runs.execute,
+    "retain": retention.execute,
 }
 _FAILED: dict[str, Callable[[Session, Claimed, str, str], None]] = {
     "ingest": pipeline.ingest_failed,
@@ -30,6 +31,8 @@ _FAILED: dict[str, Callable[[Session, Claimed, str, str], None]] = {
     "evaluate": runs.failed,
 }
 _CHANGES = 20
+# Cada cuánto se mira si a alguien le toca la revisión diaria de plazos.
+_SCHEDULE_SECONDS = 600
 
 
 def _describe(error: Exception) -> tuple[str, str, bool]:
@@ -112,6 +115,9 @@ class Worker:
             threading.Thread(target=self._loop, name=f"worker-{n}", daemon=True)
             for n in range(count)
         ]
+        self._threads.append(
+            threading.Thread(target=self._schedule, name="worker-schedule", daemon=True)
+        )
 
     def start(self) -> None:
         for thread in self._threads:
@@ -126,6 +132,15 @@ class Worker:
 
     def alive(self) -> bool:
         return all(thread.is_alive() for thread in self._threads)
+
+    def _schedule(self) -> None:
+        while True:
+            try:
+                retention.schedule()
+            except Exception:
+                log.exception("No se pudo programar la revisión de plazos")
+            if self._stop.wait(_SCHEDULE_SECONDS):
+                return
 
     def _loop(self) -> None:
         while not self._stop.is_set():

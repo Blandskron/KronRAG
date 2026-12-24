@@ -132,7 +132,7 @@
 
 - `allowed_principals` en el documento; `principals` en la petición. Son texto opaco: los define la aplicación.
 - **Porque** filtrar después de recuperar deja huecos y revela que algo existe.
-- **Quién lo afirma:** la aplicación, con su clave. Una clave de búsqueda equivale a confiar en ella para decir quién pregunta. Los tokens de persona verificados con KronIAM son la tarea T4-04.
+- **Quién lo afirma:** la aplicación, con su clave. Una clave de búsqueda equivale a confiar en ella para decir quién pregunta. Una base puede exigir que lo diga KronIAM ([ADR-22](#adr-22)).
 
 ## ADR-15
 
@@ -189,3 +189,35 @@
 - **Límite:** esos controles son fáciles. Un juez que los falla no sirve; uno que los pasa puede fallar con matices. No sustituyen revisar a mano una muestra.
 - Un veredicto ilegible se repite una vez y, si sigue mal, esa pregunta no puntúa. Un fallo de red repite el trabajo desde lo ya medido.
 - **Descartado:** RAGAS y similares. Traen sus dependencias, sus instrucciones en inglés y sus propias llamadas de red.
+
+## ADR-22
+
+**Una base puede exigir el token de la persona. Se le pregunta a KronIAM, no se descifra.**
+
+- El roadmap decía validar la firma. Los tokens de acceso de KronIAM son opacos: su contrato manda preguntar por ellos (RFC 7662). Tiene una ventaja: una suspensión se nota en 60 segundos, sin esperar a que caduque.
+- La clave dice qué aplicación llama; `X-KronRAG-User-Token`, quién pregunta. Hacen falta las dos cosas: el token no da alcances ni bases.
+- **Lo exige la base, no la petición**, y lo comprueba el servicio de búsqueda, no solo la API. Un token enviado a una base que no lo exige es un error: ignorarlo haría creer que protege algo.
+- Los principales llevan prefijo (`user:`, `role:`): sin él, un rol llamado como el identificador de alguien daría su acceso.
+- Se comprueba la organización: un rol solo vale en la suya, y otra podría conceder el que quisiera.
+- **Si KronIAM no responde, no se responde.** El secreto y el token solo van al servidor configurado, aunque su descubrimiento diga otro.
+- **Coste:** una llamada más cada 60 segundos por persona y proceso.
+
+## ADR-23
+
+**Lo que caduca lo borra un trabajo diario. Por defecto, nada caduca.**
+
+- Los plazos son de la base (documentos y versiones) y de la organización (registros). Un valor por defecto borraría sin avisar los datos de quien actualiza.
+- Un documento cuenta desde su última carga con contenido nuevo. Cambiar sus permisos no lo renueva: si no, editar alargaría el plazo sin querer.
+- Usa la misma cola y el mismo borrado que las demás tareas. Al ser una revisión diaria, un plazo mal puesto se puede corregir antes de que actúe.
+- Cada borrado queda en la actividad, con el identificador y el plazo, y `kronrag verify` avisa si algo vencido sigue ahí.
+
+## ADR-24
+
+**Los datos sensibles se buscan entre extraer y fragmentar, por su forma y su dígito de control.**
+
+- Ahí se cubre todo de una vez: texto guardado, fragmentos, vectores y modelos. Al consultar ya sería tarde.
+- Correo, RUT, tarjeta e IBAN. Con dígito de control se inventa poco, y no hace falta otro modelo ni dependencia.
+- **Descartado por ahora:** nombres y direcciones. Exigen un modelo de lenguaje; irá como servicio opcional (T3-12). Presidio trae spaCy y sus modelos.
+- El original se conserva tal cual: sin él no se podría cambiar de regla. Quien no pueda guardarlo, que lo limpie antes de cargarlo.
+- Cambiar la regla no toca lo ya cargado hasta pedirlo: volver a procesar cuesta embeddings. La base avisa mientras tanto.
+- Si lo ya publicado pasa a estar prohibido, deja de responder al procesarlo de nuevo.

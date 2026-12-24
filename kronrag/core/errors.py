@@ -70,3 +70,10 @@ class BlockedAddress(KronRAGError):
 
     status = 422
     code = "blocked_address"
+
+
+class IdentityUnavailable(KronRAGError):
+    """No se pudo preguntar quién es la persona. Sin saberlo, no se responde."""
+
+    status = 503
+    code = "identity_unavailable"

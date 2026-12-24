@@ -30,7 +30,7 @@ from kronrag.core.models import (
 from kronrag.core.text import codes
 from kronrag.extraction.model import Extracted, ExtractionError, assemble
 from kronrag.extraction.sandbox import extract_file
-from kronrag.ingestion import files, jobs
+from kronrag.ingestion import files, jobs, sensitive
 from kronrag.ingestion.jobs import Claimed
 from kronrag.providers import Target
 from kronrag.providers.openai_compatible import OpenAICompatible
@@ -164,11 +164,18 @@ def _write(
         STORE.add(session, reference, list(zip(identifiers, prepared.vectors, strict=True)))
 
 
-def _lock_plans(session: Session, base_id: uuid.UUID, prepared: list[_Prepared]) -> None:
+def _lock_plans(
+    session: Session, base_id: uuid.UUID, prepared: list[_Prepared], rules: dict[str, str]
+) -> None:
     # Compartido: varias ingestas a la vez, pero ninguna mientras cambia el índice activo.
-    session.execute(
-        select(KnowledgeBase.id).where(KnowledgeBase.id == base_id).with_for_update(read=True)
+    current = session.scalar(
+        select(KnowledgeBase.sensitive)
+        .where(KnowledgeBase.id == base_id)
+        .with_for_update(read=True)
     )
+    # Unas reglas más estrictas no pueden llegar tarde a lo que ya se procesaba.
+    if current is not None and current != rules:
+        raise Changed
     if {p.id for p in _plans(session, base_id)} != {p.plan.id for p in prepared}:
         raise Changed
 
@@ -195,16 +202,27 @@ def ingest(claimed: Claimed) -> None:
         key, media, title = version.storage_key, version.media_type, document.title
         titled, base_id = version.info.get("titled"), document.knowledge_base_id
         plans = _plans(session, base_id)
+        rules = session.get_one(KnowledgeBase, base_id).sensitive
 
     extracted = extract_file(files.path_for(key), media)
-    body, extracted.blocks = assemble(extracted.blocks)
+    original = title
     if not titled and extracted.title:
-        title = extracted.title.replace("\n", " ")[:500]
+        title = extracted.title.replace("\n", " ")
+    # Antes de nada más: lo que se enmascara no llega a guardarse ni al modelo.
+    title, report = sensitive.screen(extracted.blocks, title, rules)
+    title = title[:500]
+    if rejected := report.text("reject", rules):
+        raise ExtractionError("sensitive_data", f"Contiene {rejected}, y esta base no lo admite.")
+    notes = [sensitive.review(note, rules)[0] for note in extracted.warnings]
+    for action, verb in (("warn", "Contiene"), ("mask", "Enmascarado:")):
+        if noted := report.text(action, rules):
+            notes.append(f"{verb} {noted}.")
+    body, extracted.blocks = assemble(extracted.blocks)
     prepared = [_prepare(plan, title, body, extracted) for plan in plans]
 
     with transaction() as session:
         jobs.hold(session, claimed)
-        _lock_plans(session, base_id, prepared)
+        _lock_plans(session, base_id, prepared, rules)
         current = session.scalar(
             select(Document)
             .join(DocumentVersion, DocumentVersion.document_id == Document.id)
@@ -214,7 +232,7 @@ def ingest(claimed: Claimed) -> None:
         if current is None:
             jobs.succeed(session, claimed)
             return
-        if titled and current.title != title:
+        if titled and current.title != original:
             raise Changed
         current.title = title
         for item in prepared:
@@ -225,9 +243,12 @@ def ingest(claimed: Claimed) -> None:
         version = session.get_one(DocumentVersion, version_id)
         version.status, version.error, version.error_code = "ready", None, None
         version.text, version.pages = body, extracted.pages
+        version.rules, version.sensitive = rules, report.stored()
+        version.filename = sensitive.mask_name(version.filename, rules)
+        _forget_text(session, current.id, rules)
         version.info = {
             **version.info,
-            "warnings": extracted.warnings,
+            "warnings": notes,
             "characters": len(body),
             "chunks": len(prepared[0].pieces) if prepared else 0,
             # Para reindexar sin volver a leer el archivo.
@@ -255,11 +276,39 @@ def ingest(claimed: Claimed) -> None:
         maybe_optimize(item.plan.id)
 
 
+def _forget_text(session: Session, document_id: uuid.UUID, rules: dict[str, str]) -> None:
+    """El texto de otras versiones, leído con otras reglas, conserva lo que ahora se oculta."""
+    if not {"mask", "reject"} & set(rules.values()):
+        return
+    session.execute(
+        update(DocumentVersion)
+        .where(DocumentVersion.document_id == document_id, DocumentVersion.rules != rules)
+        .values(text=None, info=DocumentVersion.info.op("-")("blocks"), sensitive={})
+        .execution_options(synchronize_session=False)
+    )
+
+
+def _withdraw(session: Session, version: DocumentVersion) -> None:
+    """Rechazado: tampoco sigue respondiendo lo que se publicó con otras reglas."""
+    document = session.get_one(Document, version.document_id, with_for_update=True)
+    rules = session.get_one(KnowledgeBase, document.knowledge_base_id).sensitive
+    published = session.get(DocumentVersion, document.current_version_id or version.id)
+    if published is not None and (published.id == version.id or published.rules != rules):
+        session.execute(delete(Chunk).where(Chunk.document_id == document.id))
+        document.current_version_id = published.text = None
+        if published.id != version.id:
+            published.status = "superseded"
+    session.flush()
+    _forget_text(session, document.id, rules)
+
+
 def ingest_failed(session: Session, claimed: Claimed, code: str, detail: str) -> None:
     version = session.get(DocumentVersion, uuid.UUID(claimed.payload["version_id"]))
     if version is None:
         return
     version.status, version.error_code, version.error = "failed", code, detail
+    if code == "sensitive_data":
+        _withdraw(session, version)
     # Con una versión anterior publicada, el documento sigue respondiendo.
     session.execute(
         update(Document)

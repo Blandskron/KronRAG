@@ -261,6 +261,7 @@ def execute(claimed: Claimed) -> None:
             principals=case["principals"],
             filters=case["filters"],
             overrides=retrieval,
+            simulated=True,
         )
 
     using = None
