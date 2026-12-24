@@ -11,6 +11,10 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 - Los códigos (RUT, contratos, SKU, facturas) se encuentran aunque se escriban sin puntos, guiones o barras, o solo por su número. Lo ya indexado sigue igual hasta **reindexar**.
 - Cada pasaje de `/context` y `/answers` lleva su `score`.
 - Métricas `kronrag_retrieval_seconds{stage="total"}` y `kronrag_retrieval_results`.
+- **Quién pregunta:** una base puede exigir el token de la persona, comprobado con KronIAM. Sus principales salen de él y la aplicación no puede afirmarlos.
+- **Datos sensibles:** correos, RUT, tarjetas e IBAN se avisan, se enmascaran o hacen rechazar el documento, antes de indexar. [Qué encuentra y qué no](docs/seguridad.md#datos-sensibles).
+- **Plazos** para documentos, versiones sustituidas y registros, con una revisión diaria. Sin configurarlos, nada caduca. `kronrag verify` avisa de lo vencido.
+- `KRONRAG_PRIVATE_IDENTITIES`, para un KronIAM en tu red.
 
 ### Seguridad
 

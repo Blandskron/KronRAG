@@ -21,6 +21,7 @@ SERVER = os.environ.get("KRONRAG_TEST_DATABASE", "postgresql://postgres@127.0.0.
 DATABASE = f"kronrag_test_{uuid.uuid4().hex[:8]}"
 os.environ["KRONRAG_DATABASE_URL"] = f"{SERVER}/{DATABASE}"
 os.environ["KRONRAG_PRIVATE_PROVIDERS"] = "127.0.0.1"
+os.environ["KRONRAG_PRIVATE_IDENTITIES"] = "127.0.0.1,localhost"
 _DATA = tempfile.TemporaryDirectory(prefix="kronrag-", ignore_cleanup_errors=True)
 os.environ["KRONRAG_DATA_DIR"] = _DATA.name
 

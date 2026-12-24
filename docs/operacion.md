@@ -56,6 +56,7 @@ Algunos modelos piden un prefijo. En E5, `query: ` y `passage: `. Míralo en su 
 | `KRONRAG_HOST`, `KRONRAG_PORT` | `0.0.0.0` en la imagen, `8060` | Dónde escucha |
 | `KRONRAG_PRIVATE_PROVIDERS` | — | Modelos en tu red: `ollama:11434,10.0.0.5` |
 | `KRONRAG_PRIVATE_SOURCES` | — | Sitios de tu red de los que se puede cargar una página |
+| `KRONRAG_PRIVATE_IDENTITIES` | — | KronIAM en tu red: `kroniam:8000`. Solo ahí se admite `http://` |
 | `KRONRAG_MAX_UPLOAD_MB` | `50` | Tamaño de un archivo |
 | `KRONRAG_MAX_DOCUMENT_CHARS` | `20000000` | Texto de un documento |
 | `KRONRAG_EXTRACTION_TIMEOUT`, `KRONRAG_EXTRACTION_MEMORY_MB` | `120`, `1024` | Límites de la extracción |
@@ -93,6 +94,13 @@ docker compose exec kronrag kronrag verify
 
 Una [prueba](../tests/test_image.py) hace exactamente esto, con otra contraseña y otros volúmenes, y comprueba que la búsqueda da lo mismo.
 
+### Cuánto guardar las copias
+
+**Una copia conserva lo que borres después de hacerla**, y KronRAG no puede limpiarla. Su plazo es el tuyo: si prometes borrar un dato en 90 días y guardas copias 30, tarda 120 en desaparecer del todo. Escríbelo donde declares tus plazos.
+
+- **Recomendado: 30 días.** Bórralas con la regla de caducidad de donde las guardes.
+- Al restaurar, vuelve lo que había. Lo vencido se borra solo el primer día; lo que borraste a mano, **no**: repítelo.
+
 ## Actualizar
 
 Haz una copia y lee el [registro de cambios](../CHANGELOG.md): alguna versión pide reindexar. Después, `git pull` y `docker compose up -d --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
@@ -116,6 +124,7 @@ Separa los papeles: un contenedor con `KRONRAG_ROLE=api` y los que quieras con `
 | «Dirección no permitida» al conectar un modelo | Añade su nombre y puerto a `KRONRAG_PRIVATE_PROVIDERS` |
 | Un PDF queda sin texto | Está escaneado. El OCR es la tarea T3-07 |
 | «La clave maestra no es la de esta base de datos» | Recupera `master.key` de tu copia |
+| `kronrag verify` dice que hay algo vencido sin borrar | ¿Hay un `worker` en marcha? Mira en **Trabajos** si falló «Borrar lo vencido» |
 | Sospechas que algo no cuadra | `docker compose exec kronrag kronrag verify` |
 
 ## Rendimiento medido

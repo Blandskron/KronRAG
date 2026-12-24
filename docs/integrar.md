@@ -41,6 +41,41 @@ Operadores: `in`, `ne`, `gt`, `gte`, `lt` y `lte`. Un valor suelto significa «i
 
 Sin un principal que coincida, el documento no aparece ni cuenta en ninguna estadística. **Los principales los pone tu servidor con la persona que ha iniciado sesión**, nunca el navegador ni el modelo: KronRAG confía en quien tiene la clave.
 
+### Exigir el token de la persona
+
+Si no quieres confiar en la aplicación, haz que lo diga [KronIAM](https://github.com/Blandskron/KronIAM). Necesitas uno en marcha, con tu aplicación registrada y su identificador de recurso (`resource`).
+
+1. En KronIAM, añade a **esa misma aplicación** un cliente de tipo **API**.
+2. En KronRAG, abre **Privacidad → Registrar un KronIAM** y escribe el emisor, ese cliente, su secreto, el identificador de recurso como audiencia y el de la organización. Si está en tu red, autorízalo antes en `KRONRAG_PRIVATE_IDENTITIES`.
+3. En **Configuración → Privacidad** de la base, elige que se exija el token.
+4. Tu aplicación pide el token con `resource` y lo envía junto a su clave:
+
+```bash
+curl http://localhost:8060/api/v1/search \
+  -H "Authorization: Bearer $KRONRAG_API_KEY" \
+  -H "X-KronRAG-User-Token: $TOKEN_DE_LA_PERSONA" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "vacaciones", "knowledge_base_ids": ["…"]}'
+```
+
+Los principales salen del token. Úsalos en `allowed_principals`:
+
+| Principal | De dónde sale |
+|---|---|
+| `user:<sub>` | La persona. El `sub` es un UUID que no cambia |
+| `role:<código>` | Cada rol suyo en esa aplicación y organización, también los que tiene por un grupo |
+| `service:<client_id>`, `agent:<client_id>` | Un servicio o un agente. KronIAM lo distingue desde la versión siguiente a la 1.0.1; probado solo con el simulado |
+
+| Respuesta | `code` | Qué hacer |
+|---|---|---|
+| `401` | `user_token_required`, `invalid_user_token` | Renovar el token una vez; si falla, iniciar sesión |
+| `422` | `principals_not_allowed` | No enviar `principals`: los dice el token |
+| `422` | `unexpected_user_token` | Esa base no exige token: quítalo, o exígelo |
+| `422` | `identity_mismatch` | No consultar a la vez bases con KronIAM distintos |
+| `503` | `identity_unavailable` y otros | KronIAM no responde o está mal configurado: **Probar** dice qué pasa |
+
+KronIAM no comunica todavía los grupos: concede un rol al grupo. `kronrag evaluate` no envía token; en estas bases, mide desde la consola.
+
 ## Leer una respuesta
 
 | `status` | Qué significa | Qué hacer |
@@ -88,7 +123,7 @@ Cualquiera puede usar la API hoy, como cualquier aplicación. Lo específico est
 
 | Producto | Para qué | Estado |
 |---|---|---|
-| KronIAM | Tokens de persona y entrar en la consola | Tareas T4-04 y T4-03 |
+| KronIAM | [Tokens de persona](#exigir-el-token-de-la-persona) y entrar en la consola | Lo primero, probado con la 1.0.1. Lo segundo, tarea T4-03 |
 | KronLLM | Una conexión más, compatible con OpenAI | Sin probar: aún no tiene versión |
 | KronFlow | Sustituir su RAG propio; necesita saber cuándo falta evidencia | Piloto, T6-03 |
 | KronDocs | Buscar en sus documentos con permisos por persona | Piloto, T6-04 |

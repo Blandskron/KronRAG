@@ -58,6 +58,11 @@ jobs:
       - run: uv run pytest -n 4
         env:
           KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+      # Con la imagen publicada de KronIAM, no con el simulado.
+      - run: uv run pytest tests/test_kroniam.py
+        env:
+          KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+          KRONRAG_TEST_KRONIAM: blandskron/kroniam:1.0.1@sha256:dec8800db36cebd6195a7bb1bde36337ed440b88e4cde74dafb7659cb2db0515
 
   # Construye y prueba la imagen. En main la guarda para publicar esa misma.
   image:

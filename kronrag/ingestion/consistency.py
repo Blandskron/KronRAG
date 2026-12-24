@@ -6,7 +6,7 @@ from sqlalchemy import select, text
 
 from kronrag.core.db import transaction
 from kronrag.core.models import DocumentVersion
-from kronrag.ingestion import files
+from kronrag.ingestion import files, retention
 
 _CHECKS = {
     "Fragmentos cuyo texto no es el de su documento": """
@@ -43,6 +43,7 @@ def check(*, clean: bool = False) -> list[str]:
         for name, query in _CHECKS.items():
             if count := session.scalar(text(query)):
                 problems.append(f"{name}: {count}.")
+        problems += retention.overdue(session)
         known = set(session.scalars(select(DocumentVersion.storage_key)))
         pending = session.scalars(
             text(

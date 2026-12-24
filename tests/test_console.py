@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ import httpx
 import pytest
 import samples
 from conftest import PASSWORD
+from fake_identity import AUDIENCE, SECRET, TENANT, running_identity
 from test_judge import _is_judge as is_judge
 from test_judge import _verdict as verdict
 
@@ -41,7 +43,7 @@ def audit(page: Any, name: str) -> None:
             assert wide <= width, f"{name} desborda a {width}: {wide}"
             if SHOTS:
                 Path(SHOTS).mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=f"{SHOTS}/{name}-{theme}-{width}.png")
+                page.screenshot(path=f"{SHOTS}/{name}-{theme}-{width}.png", full_page=True)
         violations = Axe().run(page).response["violations"]
         found = [(v["id"], [n["html"][:120] for n in v["nodes"]][:3]) for v in violations]
         assert found == [], f"{name} en {theme}"
@@ -188,11 +190,61 @@ def test_a_new_owner_reaches_a_cited_answer(server, browser, provider):
 
     page.goto(f"/#/bases/{base}/settings")
     page.get_by_label("Tamaño").fill("600")
-    page.get_by_role("button", name="Guardar").click()
+    page.get_by_role("button", name="Guardar", exact=True).click()
     page.get_by_role("button", name="Reindexar", exact=True).click()
     expect(page.get_by_text("Activo", exact=True)).to_be_visible(timeout=30_000)
     expect(page.get_by_text("structure, 600/150")).to_be_visible()
     audit(page, "settings")
+
+    with running_identity() as kroniam:
+        page.get_by_role("link", name="Privacidad", exact=True).click()
+        page.get_by_label("Días de consultas").fill("90")
+        with page.expect_response("**/api/v1/retention"):
+            page.get_by_role("button", name="Guardar plazos").click()
+        page.reload()
+        expect(page.get_by_label("Días de consultas")).to_have_value("90")
+        fields = {
+            "Nombre": "KronIAM",
+            "Emisor": kroniam.url,
+            "Identificador del cliente": "api",
+            "Secreto del cliente": SECRET,
+            "Audiencia": AUDIENCE,
+            "Organización": TENANT,
+        }
+        for label, value in fields.items():
+            page.get_by_label(label, exact=True).fill(value)
+        page.get_by_role("button", name="Registrar y probar").click()
+        expect(page.get_by_text("KronIAM responde y acepta el cliente.")).to_be_visible()
+        expect(page.get_by_role("cell", name="KronIAM", exact=True)).to_be_visible()
+        audit(page, "privacy")
+
+        page.goto(f"/#/bases/{base}/settings")
+        page.get_by_label("Quién pregunta").select_option(index=1)
+        page.get_by_label("Correos", exact=True).select_option("mask")
+        page.get_by_label("Días que dura un documento").fill("365")
+        page.get_by_role("button", name="Guardar privacidad").click()
+        page.get_by_role("button", name="Procesarlos de nuevo").click()
+        # Lleva a los trabajos, que se refrescan solos.
+        expect(page.get_by_role("heading", name="Trabajos", level=1)).to_be_visible()
+        expect(page.get_by_text(re.compile("^(En cola|En curso)$"))).to_have_count(
+            0, timeout=30_000
+        )
+        page.goto(f"/#/bases/{base}/settings")
+        expect(page.get_by_label("Días que dura un documento")).to_have_value("365")
+        expect(page.get_by_role("button", name="Procesarlos de nuevo")).to_have_count(0)
+        audit(page, "settings-privacy")
+        assert httpx.post(f"{url}/api/v1/search", headers=bearer, json=body).status_code == 401
+
+        page.get_by_role("link", name="Probar", exact=True).click()
+        page.get_by_label("Consulta").fill("¿Cuál es el plazo de devolución?")
+        page.get_by_label("Token de la persona").fill("inventado")
+        page.get_by_role("button", name="Consultar").click()
+        expect(page.get_by_text("El token de la persona no es válido.")).to_be_visible()
+        page.get_by_label("Token de la persona").fill(kroniam.token("de-ana"))
+        page.get_by_role("button", name="Consultar").click()
+        expect(page.get_by_text("El plazo de devolución es de 30 días.").first).to_be_visible()
+        audit(page, "try-token")
+    page.goto(f"/#/bases/{base}/settings")
 
     page.get_by_role("button", name="Eliminar base").click()
     page.get_by_role("dialog").get_by_role("button", name="Eliminar base").click()

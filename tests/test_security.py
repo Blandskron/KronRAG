@@ -51,7 +51,17 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
     path = f"/knowledge-bases/{base}/evaluation-sets"
     questions = victim("POST", path, 201, json={"name": "x", "cases": [case]})["id"]
     run = victim("POST", f"/evaluation-sets/{questions}/runs", 202, json={})["id"]
+    body = {
+        "name": "KronIAM",
+        "issuer": "http://127.0.0.1:9",
+        "client_id": "api",
+        "client_secret": "secreto",
+        "audience": "https://api.example.org",
+        "tenant": "t",
+    }
+    source = victim("POST", "/identities", 201, json=body)["id"]
     foreign = {
+        "identity_id": source,
         "set_id": questions,
         "run_id": run,
         "number": "1",
@@ -63,6 +73,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
     }
     bodies = {
         ("PUT", "key"): {"api_key": "x"},
+        ("PUT", "secret"): {"client_secret": "x"},
         ("PATCH", "knowledge-bases"): {"name": "robada"},
         ("PATCH", "documents"): {"title": "robado"},
         ("POST", "text"): {"text": "intruso"},
@@ -90,7 +101,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
         attacker(method, concrete.removeprefix("/api/v1"), 404, **options)
         checked += 1
     assert checked >= 18
-    for path in ("/knowledge-bases", "/connections", "/jobs"):
+    for path in ("/knowledge-bases", "/connections", "/identities", "/jobs"):
         assert attacker("GET", path)["items"] == []
     assert len(attacker("GET", "/api-keys")["items"]) == 1
     query = {"query": "víctima", "knowledge_base_ids": [base]}
@@ -98,6 +109,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
         attacker("POST", path, 404, json=query)
     # Tampoco al crear algo propio que apunte a lo ajeno.
     attacker("POST", "/knowledge-bases", 404, json={"name": "x", "embedding_id": connection})
+    attacker("POST", "/knowledge-bases", 404, json={"name": "x", "identity_id": source})
     body = {"name": "x", "scopes": ["search"], "knowledge_base_ids": [base]}
     attacker("POST", "/api-keys", 404, json=body)
     mine = attacker.base()

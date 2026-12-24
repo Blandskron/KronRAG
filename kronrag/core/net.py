@@ -18,7 +18,12 @@ import httpx
 from kronrag.core.config import settings
 from kronrag.core.errors import BlockedAddress
 
-Purpose = Literal["provider", "source"]
+Purpose = Literal["provider", "source", "identity"]
+_VARIABLES: dict[Purpose, str] = {
+    "provider": "PRIVATE_PROVIDERS",
+    "source": "PRIVATE_SOURCES",
+    "identity": "PRIVATE_IDENTITIES",
+}
 
 # Nunca, ni autorizadas: servicios de metadatos de las nubes.
 _METADATA = frozenset(
@@ -40,8 +45,7 @@ def _plain(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
 
 
 def _allowed(host: str, port: int, purpose: Purpose) -> bool:
-    config = settings()
-    names = config.private_providers if purpose == "provider" else config.private_sources
+    names: frozenset[str] = getattr(settings(), _VARIABLES[purpose].lower())
     return f"{host}:{port}" in names or host in names
 
 
@@ -53,21 +57,23 @@ def resolve(url: httpx.URL, purpose: Purpose) -> str:
         raise BlockedAddress("La dirección no puede llevar usuario ni contraseña.")
     host = url.host.lower().rstrip(".")
     port = url.port or (443 if url.scheme == "https" else 80)
+    private = _allowed(host, port, purpose)
+    if purpose == "identity" and url.scheme == "http" and not private:
+        # Van un secreto y el token de una persona: sin cifrar, solo por la red propia.
+        raise BlockedAddress(f"{host}:{port} debe usar https://.")
     try:
         found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except (OSError, UnicodeError) as error:
         raise BlockedAddress(f"No se encuentra el servidor {host}.", code="unresolved") from error
     addresses = [_plain(str(entry[4][0])) for entry in found]
-    private = _allowed(host, port, purpose)
     for ip in addresses:
         if ip in _METADATA or ip.is_link_local or ip.is_multicast or ip.is_unspecified:
             raise BlockedAddress(f"{host} apunta a una dirección que nunca se permite.")
         # Basta una privada para rechazar: elegir la pública dejaría elegir al DNS.
         if not ip.is_global and not private:
-            variable = "PROVIDERS" if purpose == "provider" else "SOURCES"
             raise BlockedAddress(
                 f"{host}:{port} está en una red privada. Para permitirlo, añádelo a "
-                f"KRONRAG_PRIVATE_{variable}."
+                f"KRONRAG_{_VARIABLES[purpose]}."
             )
     # Primero IPv4: muchos contenedores resuelven IPv6 sin tener salida por ella.
     return str(min(addresses, key=lambda ip: ip.version))

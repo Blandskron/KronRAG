@@ -15,6 +15,7 @@ services:
       KRONRAG_DATABASE_URL: postgresql://kronrag:${KRONRAG_DB_PASSWORD:?Pon una contraseña en .env}@db/kronrag
       KRONRAG_PUBLIC_URL: ${KRONRAG_PUBLIC_URL:-http://localhost:8060}
       KRONRAG_PRIVATE_PROVIDERS: ${KRONRAG_PRIVATE_PROVIDERS:-ollama:11434,host.docker.internal}
+      KRONRAG_PRIVATE_IDENTITIES: ${KRONRAG_PRIVATE_IDENTITIES:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports:
       - "127.0.0.1:${KRONRAG_PORT:-8060}:8060"

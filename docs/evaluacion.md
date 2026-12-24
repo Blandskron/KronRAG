@@ -11,7 +11,7 @@ Un archivo JSON por líneas, con los `external_id` de los documentos que contien
 {"query": "garantía de la lavadora", "relevant": ["garantias"], "filters": {"año": 2026}}
 ```
 
-Admite también `principals`, para los documentos restringidos.
+Admite también `principals`, para los documentos restringidos. Vale aunque la base exija el token de la persona: se mide como si preguntara ella.
 
 ## 2. Mide y compara
 

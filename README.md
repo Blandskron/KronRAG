@@ -52,7 +52,8 @@ Para buscar por significado, [conecta un modelo](docs/operacion.md#conectar-mode
 | **Documentos** | PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON, XML y páginas web. Con versiones y sin duplicados |
 | **Fragmentos** | Por estructura, recursivos o fijos. Cada uno sabe su página, su sección y su posición exacta |
 | **Búsqueda** | Semántica, por palabras (BM25) o híbrida, con filtros |
-| **Permisos** | Por organización, base y documento, dentro de la consulta |
+| **Permisos** | Por organización, base y documento, dentro de la consulta. Quién pregunta lo puede decir [KronIAM](docs/integrar.md#exigir-el-token-de-la-persona) |
+| **Privacidad** | Correos, RUT, tarjetas e IBAN [ocultos antes de indexar](docs/seguridad.md#datos-sensibles), con sus fallos publicados, y [plazos](docs/seguridad.md#cuánto-se-guarda) que borran lo vencido |
 | **Respuestas** | Con citas comprobadas y en streaming. Dice cuándo los documentos no lo saben |
 | **Tu propio modelo** | `/context` te da el texto listo y tú generas la respuesta |
 | **Medir** | Si recupera bien (Recall, Precision, MRR y nDCG) y si responde bien (fidelidad, citas y cobertura), con tus preguntas |

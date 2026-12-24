@@ -25,6 +25,7 @@ uv run ruff format && uv run ruff check && uv run mypy
 
 docker build -t kronrag:local .
 KRONRAG_TEST_IMAGE=kronrag:local uv run pytest tests/test_image.py
+KRONRAG_TEST_KRONIAM=blandskron/kroniam:1.0.1 uv run pytest tests/test_kroniam.py
 uv run python deploy/check_image.py kronrag:local
 
 uv run python deploy/openapi.py          # si cambia la API a propósito

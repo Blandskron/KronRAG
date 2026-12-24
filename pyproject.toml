@@ -69,6 +69,7 @@ markers = [
     "sandbox: extrae en un proceso aparte, como en producción",
     "browser: necesita Google Chrome",
     "image: necesita Docker y KRONRAG_TEST_IMAGE",
+    "kroniam: necesita Docker y KRONRAG_TEST_KRONIAM",
 ]
 
 [tool.ruff]

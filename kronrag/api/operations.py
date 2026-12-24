@@ -24,7 +24,7 @@ from kronrag.core.models import (
     QueryRecord,
     now,
 )
-from kronrag.ingestion import jobs
+from kronrag.ingestion import jobs, retention
 
 router = APIRouter()
 probes = APIRouter(include_in_schema=False)
@@ -83,6 +83,21 @@ def audit(
         rows = session.scalars(query.order_by(AuditEvent.id.desc()).limit(limit))
         items = [schemas.AuditOut.model_validate(row) for row in rows]
     return schemas.Page(items=items, total=total or 0)
+
+
+@router.get("/retention", tags=["Operación"], summary="Cuánto se guardan los registros")
+def get_retention(actor: Admin) -> schemas.RetentionOut:
+    with transaction() as session:
+        return schemas.RetentionOut.model_validate(retention.terms(session, actor))
+
+
+@router.put("/retention", tags=["Operación"], summary="Cambiar cuánto se guardan los registros")
+def set_retention(body: schemas.RetentionIn, actor: Admin) -> schemas.RetentionOut:
+    """Se aplica en la revisión diaria. Los plazos de documentos son de cada base."""
+    with transaction() as session:
+        return schemas.RetentionOut.model_validate(
+            retention.update(session, actor, body.activity_days, body.audit_days)
+        )
 
 
 @router.get("/overview", tags=["Operación"], summary="Resumen de la organización")

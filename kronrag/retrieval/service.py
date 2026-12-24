@@ -8,11 +8,13 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from kronrag.access import identity
 from kronrag.access.actor import Actor
+from kronrag.access.identity import Source
 from kronrag.catalog import connections
 from kronrag.core import metrics
 from kronrag.core.db import transaction
-from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError
+from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError, Unauthorized
 from kronrag.core.models import Connection, KnowledgeBase, KnowledgeIndex, QueryRecord
 from kronrag.providers import Target
 from kronrag.providers.openai_compatible import OpenAICompatible
@@ -35,6 +37,10 @@ class Query:
     document_ids: list[uuid.UUID] = field(default_factory=list)
     # Lo que la petición cambia respecto a la configuración de la base.
     overrides: dict[str, Any] = field(default_factory=dict)
+    # Quién comprobó los principales. Nulo: los afirma quien llama.
+    identity_id: uuid.UUID | None = None
+    # Quien administra mide «como si» fuera otra persona. No lo decide una petición.
+    simulated: bool = False
 
 
 @dataclass(slots=True)
@@ -111,9 +117,23 @@ def bases_for(session: Session, actor: Actor, ids: list[uuid.UUID]) -> list[Know
     return [found[base_id] for base_id in wanted]
 
 
+def identity_for(session: Session, actor: Actor, ids: list[uuid.UUID]) -> Source | None:
+    """El KronIAM que debe decir quién pregunta en esas bases, si alguna lo exige."""
+    bases = bases_for(session, actor, ids)
+    required = {base.identity_id for base in bases if base.identity_id is not None}
+    if len(required) > 1:
+        raise Invalid("Esas bases exigen tokens de sitios distintos.", code="identity_mismatch")
+    return identity.source(session, actor, required.pop()) if required else None
+
+
 def _prepare(session: Session, actor: Actor, query: Query) -> list[_Base]:
     prepared = []
     for base in bases_for(session, actor, query.knowledge_base_ids):
+        # Aquí y no solo en la API: ningún camino nuevo puede olvidarlo.
+        if base.identity_id not in (None, query.identity_id) and not query.simulated:
+            raise Unauthorized(
+                f"La base «{base.name}» exige el token de la persona.", code="user_token_required"
+            )
         index = session.scalar(
             select(KnowledgeIndex).where(
                 KnowledgeIndex.knowledge_base_id == base.id, KnowledgeIndex.status == "active"
