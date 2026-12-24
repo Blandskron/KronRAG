@@ -16,6 +16,8 @@ from conftest import PASSWORD
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = os.environ.get("KRONRAG_TEST_IMAGE")
+# Parecido que da el modelo incluido en amd64 con AVX-512. En otra CPU cambia en milésimas.
+SCORE = 0.85
 pytestmark = [
     pytest.mark.image,
     pytest.mark.skipif(not IMAGE, reason="Falta KRONRAG_TEST_IMAGE"),
@@ -88,7 +90,14 @@ def test_install_restart_backup_and_restore(stack):
     first.up()
     with httpx.Client(base_url=address(first), timeout=30) as client:
         client.headers["Authorization"] = f"Bearer {key(first, client)}"
-        base = client.post("/api/v1/knowledge-bases", json={"name": "Ayuda"}).json()["id"]
+        # Con el modelo incluido: en las dos arquitecturas, sin red ni otro servicio.
+        model = {"name": "Incluido", "kind": "embedding", "base_url": "builtin"}
+        model |= {"model": "multilingual-e5-small", "boundary": "local"}
+        embedding = client.post("/api/v1/connections", json=model).json()["id"]
+        tested = client.post(f"/api/v1/connections/{embedding}/test")
+        assert tested.json().get("dimensions") == 384, tested.text
+        body = {"name": "Ayuda", "embedding_id": embedding}
+        base = client.post("/api/v1/knowledge-bases", json=body).json()["id"]
         # PDF y no texto: así pasa por el proceso aislado de la imagen.
         from samples import pdf
 
@@ -99,6 +108,10 @@ def test_install_restart_backup_and_restore(stack):
                 break
             time.sleep(0.5)
         assert "30 dias" in texts[0]
+        meaning = {"query": "¿cuánto tiempo tengo?", "retrieval": {"mode": "semantic"}}
+        meaning["knowledge_base_ids"] = [base]
+        found = client.post("/api/v1/search", json=meaning).json()["results"]
+        assert found[0]["signals"]["semantic"]["score"] == pytest.approx(SCORE, abs=0.03)
         authorization = client.headers["Authorization"]
 
     container = first("ps", "-q", "kronrag").strip()
@@ -110,6 +123,8 @@ def test_install_restart_backup_and_restore(stack):
     assert [binding["HostIp"] for binding in bindings] == ["127.0.0.1"]
     assert "krag_" not in first("logs", "kronrag")
     assert "una-clave" not in first("logs", "kronrag")
+    # Con su telemetría encendida, ONNX Runtime se queja aquí de no poder guardar su identificador.
+    assert "telemetry" not in first("logs", "kronrag").lower()
 
     # Se detiene por SIGTERM, no porque Docker lo mate.
     started = time.monotonic()

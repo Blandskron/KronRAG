@@ -113,9 +113,10 @@ class EmbeddingOptions(In):
 
 class ConnectionIn(In):
     name: Name
-    kind: Literal["embedding", "chat"]
+    kind: Literal["embedding", "chat", "rerank"]
     base_url: Annotated[str, StringConstraints(max_length=2000)] = Field(
-        description="Raíz compatible con OpenAI, como `https://api.openai.com/v1`."
+        description="Raíz compatible con OpenAI, como `https://api.openai.com/v1`. Con `builtin`, "
+        "el modelo de embeddings incluido, `multilingual-e5-small`."
     )
     model: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     boundary: Literal["local", "external"] = Field(
@@ -201,6 +202,9 @@ class KnowledgeBaseIn(In):
         default=None, description="Sin ella, la base usa solo búsqueda léxica."
     )
     chat_id: uuid.UUID | None = None
+    rerank_id: uuid.UUID | None = Field(
+        default=None, description="Modelo que vuelve a ordenar los primeros `retrieval.rerank`."
+    )
     chunking: ChunkingConfig = ChunkingConfig()
     retrieval: RetrievalConfig = RetrievalConfig()
     instructions: Annotated[str, StringConstraints(max_length=4000)] = Field(
@@ -226,6 +230,7 @@ class KnowledgeBasePatch(In):
     language: str | None = None
     embedding_id: uuid.UUID | None = None
     chat_id: uuid.UUID | None = None
+    rerank_id: uuid.UUID | None = None
     chunking: ChunkingConfig | None = None
     retrieval: RetrievalConfig | None = None
     instructions: Annotated[str, StringConstraints(max_length=4000)] | None = None
@@ -255,6 +260,7 @@ class KnowledgeBaseOut(Out):
     language: str
     embedding_id: uuid.UUID | None
     chat_id: uuid.UUID | None
+    rerank_id: uuid.UUID | None
     chunking: dict[str, Any]
     retrieval: dict[str, Any]
     retrieval_version: int
@@ -390,6 +396,9 @@ class Tuning(In):
     semantic_weight: float | None = Field(default=None, ge=0, le=10)
     lexical_weight: float | None = Field(default=None, ge=0, le=10)
     min_similarity: float | None = Field(default=None, ge=-1, le=1)
+    rerank: int | None = Field(
+        default=None, ge=0, le=100, description="Cuántos vuelve a ordenar el modelo. 0: ninguno."
+    )
 
 
 class Overrides(Tuning):

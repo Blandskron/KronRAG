@@ -79,7 +79,7 @@ async function basesPage() {
 
 async function baseFields(base = null) {
   const { items } = await get("/connections");
-  const pick = (kind, empty) => [["", empty], ...items.filter((m) => m.kind === kind && (kind === "chat" || m.dimensions)).map((m) => [m.id, `${m.name} · ${m.model}${m.boundary === "external" ? " · externo" : ""}`])];
+  const pick = (kind, empty) => [["", empty], ...items.filter((m) => m.kind === kind && (kind !== "embedding" || m.dimensions)).map((m) => [m.id, `${m.name} · ${m.model}${m.boundary === "external" ? " · externo" : ""}`])];
   const chunking = base?.chunking ?? { strategy: "structure", size: 1200, overlap: 150 };
   return [
     field("Nombre", "name", { value: base?.name, required: true, maxlength: 120 }),
@@ -87,7 +87,8 @@ async function baseFields(base = null) {
     h("div", { class: "k-grid" },
       field("Idioma", "language", { options: LANGUAGES, value: base?.language, hint: "Para la búsqueda por palabras." }),
       field("Modelo de embeddings", "embedding_id", { options: pick("embedding", "Ninguno: solo palabras"), value: base?.embedding_id ?? "", hint: "Aparecen los que ya has probado." }),
-      field("Modelo de respuestas", "chat_id", { options: pick("chat", "Ninguno: solo recuperar"), value: base?.chat_id ?? "" })),
+      field("Modelo de respuestas", "chat_id", { options: pick("chat", "Ninguno: solo recuperar"), value: base?.chat_id ?? "" }),
+      items.some((m) => m.kind === "rerank") && field("Modelo para reordenar", "rerank_id", { options: pick("rerank", "Ninguno"), value: base?.rerank_id ?? "", hint: "Recibe la pregunta y los fragmentos. Cuántos, se elige en Búsqueda." })),
     h("div", { class: "k-grid" },
       field("Fragmentación", "strategy", { options: STRATEGIES, value: chunking.strategy }),
       field("Tamaño", "size", { type: "number", min: 200, max: 8000, value: chunking.size, hint: "En caracteres." }),
@@ -97,10 +98,10 @@ async function baseFields(base = null) {
 }
 
 function baseBody(data) {
-  const text = (name) => data.get(name).trim();
+  const text = (name) => (data.get(name) ?? "").trim();
   return {
     name: text("name"), description: text("description"), language: text("language"),
-    embedding_id: text("embedding_id") || null, chat_id: text("chat_id") || null, instructions: text("instructions"),
+    embedding_id: text("embedding_id") || null, chat_id: text("chat_id") || null, rerank_id: text("rerank_id") || null, instructions: text("instructions"),
     chunking: { strategy: text("strategy"), size: Number(text("size")), overlap: Number(text("overlap")) },
   };
 }
@@ -151,7 +152,8 @@ function searchText(c) {
   const decimal = (value) => value.toLocaleString("es");
   const weights = c.mode === "hybrid" ? `, pesos ${decimal(c.semantic_weight)} y ${decimal(c.lexical_weight)}` : "";
   const least = c.min_similarity === null ? "" : `, similitud desde ${decimal(c.min_similarity)}`;
-  return `${Object.fromEntries(MODES)[c.mode]}, ${c.top_k} resultados de ${c.candidates} candidatos${weights}${least}`;
+  const again = c.rerank ? `, reordena ${c.rerank}` : "";
+  return `${Object.fromEntries(MODES)[c.mode]}, ${c.top_k} resultados de ${c.candidates} candidatos${weights}${least}${again}`;
 }
 
 /** Quién pregunta, qué se oculta y cuánto dura. */
@@ -193,9 +195,10 @@ async function settingsPage(id) {
         h("div", { class: "k-grid" },
           field("Peso semántico", "semantic_weight", { type: "number", min: 0, max: 10, step: "any", value: base.retrieval.semantic_weight, required: true }),
           field("Peso léxico", "lexical_weight", { type: "number", min: 0, max: 10, step: "any", value: base.retrieval.lexical_weight, required: true }),
-          field("Similitud mínima", "min_similarity", { type: "number", min: -1, max: 1, step: "any", value: base.retrieval.min_similarity ?? "", hint: "Opcional. Depende del modelo: elígela midiendo." })),
+          field("Similitud mínima", "min_similarity", { type: "number", min: -1, max: 1, step: "any", value: base.retrieval.min_similarity ?? "", hint: "Opcional. Depende del modelo: elígela midiendo." }),
+          base.rerank_id && field("Reordenar los primeros", "rerank", { type: "number", min: 0, max: 100, value: base.retrieval.rerank, required: true, hint: "Con 0 no se reordena. Cada uno suma espera." })),
       ], "Publicar", async (data) => {
-        const numbers = Object.fromEntries(["top_k", "candidates", "semantic_weight", "lexical_weight"].map((name) => [name, Number(data.get(name))]));
+        const numbers = Object.fromEntries(["top_k", "candidates", "semantic_weight", "lexical_weight", ...(base.rerank_id ? ["rerank"] : [])].map((name) => [name, Number(data.get(name))]));
         const least = data.get("min_similarity");
         const saved = await publishSearch(base, { ...numbers, mode: data.get("mode"), min_similarity: least === "" ? null : Number(least) });
         say(saved.retrieval_version === base.retrieval_version ? "No había cambios." : `Publicada la versión ${saved.retrieval_version}.`); route();
@@ -215,7 +218,8 @@ async function settingsPage(id) {
 // --- Probar ------------------------------------------------------------------------------
 
 function passage(source, cited) {
-  const signals = Object.entries(source.signals ?? {}).map(([name, s]) => `${name === "semantic" ? "similitud" : "BM25"} ${s.score.toFixed(3)} (${s.rank}.º)`);
+  const names = { semantic: "similitud", lexical: "BM25", fusion: "fusión", rerank: "reordenado" };
+  const signals = Object.entries(source.signals ?? {}).map(([name, s]) => `${names[name] ?? name} ${s.score.toFixed(3)} (${s.rank}.º)`);
   return h("article", { class: "k-card app-passage app-tight", "data-cited": cited },
     h("h3", {}, source.number && `[${source.number}] `, link(`/documents/${source.document_id}`, source.location ?? [...new Set([source.title, ...source.headings])].join(" › "))),
     h("p", { class: "app-muted" }, [source.page_start && `p. ${source.page_start}`, `caracteres ${number(source.char_start)}–${number(source.char_end)}`, ...signals, cited && "citado"].filter(Boolean).join(" · ")),
@@ -286,7 +290,7 @@ const METRICS = [["recall", "Recall"], ["precision", "Precision"], ["mrr", "MRR"
 const ANSWERS = [["fidelity", "Fidelidad"], ["citations", "Citas exactas"], ["relevance", "Relevancia"], ["coverage", "Cobertura"], ["abstention", "Acierta al callar"]];
 const score = (value) => (value === undefined || value === null ? "—" : value.toLocaleString("es", { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
 const signed = (value) => (value > 0 ? "+" : "") + score(value);
-const modeName = (run) => Object.fromEntries(MODES)[run.retrieval.mode];
+const modeName = (run) => Object.fromEntries(MODES)[run.retrieval.mode] + (run.retrieval.rerank ? ` y reordena ${run.retrieval.rerank}` : "");
 const runName = (run) => run.label || `${modeName(run)}, índice ${run.index.number}`;
 const measured = (run) => `${runName(run)} · ${date(run.created_at)}`;
 
@@ -314,11 +318,12 @@ async function evaluatePage(id) {
         field("Conjunto", "set", { options: sets.items.map((s) => [s.id, `${s.name} · v${s.version} · ${number(s.size)} preguntas`]) }),
         field("Resultados que cuentan (k)", "k", { type: "number", min: 1, max: 50, value: 5, required: true }),
         field("Etiqueta", "label", { maxlength: 120, placeholder: "Fragmentos de 600", hint: "Opcional. Para reconocerla después." }),
+        base.rerank_id && field("Reordenar los primeros", "rerank", { type: "number", min: 0, max: 100, value: base.retrieval.rerank, required: true, hint: "Mide también con 0 para comparar." }),
         judges.length > 0 && field("Respuestas", "judge", { options: [["", "No medirlas"], ...judges.map((m) => [m.id, `Juez: ${m.name} · ${m.model}${m.boundary === "external" ? " · externo" : ""}`])], hint: "Responde a cada pregunta y otro modelo la juzga: dos llamadas o más por pregunta. Mejor un juez distinto del que responde." })),
       h("fieldset", { class: "app-tight" }, h("legend", {}, "Búsqueda"), modes.map(([value, text]) => check(text, "modes", value === (base.embedding_id ? base.retrieval.mode : "lexical"), value))),
     ], "Medir", async (data) => {
       if (!data.getAll("modes").length) throw new Error("Elige al menos una búsqueda.");
-      for (const mode of data.getAll("modes")) await post(`/evaluation-sets/${data.get("set")}/runs`, { k: Number(data.get("k")), label: data.get("label"), retrieval: { mode }, judge_id: data.get("judge") || null });
+      for (const mode of data.getAll("modes")) await post(`/evaluation-sets/${data.get("set")}/runs`, { k: Number(data.get("k")), label: data.get("label"), retrieval: { mode, rerank: Number(data.get("rerank") ?? 0) }, judge_id: data.get("judge") || null });
       say("Midiendo."); route();
     })),
     sets.total > 0 && h("section", { class: "app-stack" }, h("h2", {}, "Ejecuciones"),
@@ -442,17 +447,23 @@ async function documentPage(id, page = "0") {
 
 async function modelsPage() {
   const { items } = await get("/connections");
-  const probe = async (id) => { const r = await post(`/connections/${id}/test`); say(r.dimensions ? `Funciona: ${r.dimensions} dimensiones.` : `Funciona. Respondió: ${r.reply || "(vacío)"}`); };
+  const probe = async (id) => { const r = await post(`/connections/${id}/test`); say(r.dimensions ? `Funciona: ${r.dimensions} dimensiones.` : r.reply === null ? "Funciona." : `Funciona. Respondió: ${r.reply || "(vacío)"}`); };
   return h("div", { class: "app-stack" }, heading("Modelos"),
     h("p", { class: "app-muted" }, "Cualquier servicio compatible con la API de OpenAI: OpenAI, Azure OpenAI, Ollama, vLLM o LM Studio."),
     table("Modelos", ["Nombre", "Uso", "Modelo", "Dirección", "Datos", "Acciones"], items.map((m) => [
-      m.name, m.kind === "chat" ? "Respuestas" : ["Embeddings", h("span", { class: "app-muted" }, m.dimensions ? ` ${m.dimensions} dim.` : " sin probar")], h("code", {}, m.model), h("code", {}, m.base_url),
+      m.name, m.kind === "chat" ? "Respuestas" : m.kind === "rerank" ? "Reordenar" : ["Embeddings", h("span", { class: "app-muted" }, m.dimensions ? ` ${m.dimensions} dim.` : " sin probar")], h("code", {}, m.model), m.base_url === "builtin" ? "En KronRAG" : h("code", {}, m.base_url),
       h("span", { class: "k-badge", "data-status": m.boundary === "external" ? "warning" : null }, m.boundary === "external" ? "Salen fuera" : "Locales"),
       h("div", { class: "k-row" }, button("Probar", async () => { await probe(m.id); route(); }), button("Eliminar", confirmed(`¿Eliminar «${m.name}»?`, "Se borra también su credencial.", "Eliminar conexión", async () => { await request("DELETE", `/connections/${m.id}`); route(); }), { "data-variant": "danger" })),
     ]), "Todavía no hay ninguno."),
+    !items.some((m) => m.base_url === "builtin") && h("div", { class: "k-alert app-stack" }, h("p", {}, "KronRAG trae un modelo de embeddings pequeño que funciona aquí mismo, sin cuenta ni servicio aparte. Otro mayor encuentra mejor."),
+      h("div", {}, button("Usar el modelo incluido", async () => {
+        const created = await post("/connections", { name: "Modelo incluido", kind: "embedding", base_url: "builtin", model: "multilingual-e5-small", boundary: "local" });
+        try { await probe(created.id); } catch (error) { await request("DELETE", `/connections/${created.id}`); throw error; }
+        route();
+      }))),
     card("Conectar un modelo", form([
       h("div", { class: "k-grid" },
-        field("Nombre", "name", { required: true, maxlength: 120 }), field("Uso", "kind", { options: [["embedding", "Embeddings"], ["chat", "Respuestas"]] }),
+        field("Nombre", "name", { required: true, maxlength: 120 }), field("Uso", "kind", { options: [["embedding", "Embeddings"], ["chat", "Respuestas"], ["rerank", "Reordenar"]], hint: "Para reordenar hace falta que tenga /rerank, como llama.cpp, vLLM, Jina o Cohere." }),
         field("Dirección", "base_url", { type: "url", required: true, placeholder: "https://api.openai.com/v1", hint: "En Ollama, http://ollama:11434/v1." }), field("Modelo", "model", { required: true, placeholder: "text-embedding-3-small" }),
         field("Clave", "api_key", { type: "password", autocomplete: "off", hint: "Se guarda cifrada y no se vuelve a enseñar." }), field("El contenido", "boundary", { options: [["external", "Sale a un servicio externo"], ["local", "Se queda en mi infraestructura"]] })),
       h("details", {}, h("summary", {}, "Opciones de embeddings"), h("div", { class: "k-grid" }, field("Prefijo de consulta", "query_prefix", { placeholder: "query: ", hint: "Algunos modelos lo exigen, como E5." }), field("Prefijo de documento", "document_prefix", { placeholder: "passage: " }))),

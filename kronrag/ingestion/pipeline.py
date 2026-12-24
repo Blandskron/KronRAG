@@ -33,7 +33,7 @@ from kronrag.extraction.sandbox import extract_file
 from kronrag.ingestion import files, jobs, sensitive
 from kronrag.ingestion.jobs import Claimed
 from kronrag.providers import Target
-from kronrag.providers.openai_compatible import OpenAICompatible
+from kronrag.providers.embeddings import embeddings
 from kronrag.retrieval.lexical import terms_sql
 from kronrag.stores import IndexRef
 from kronrag.stores.pgvector import STORE
@@ -96,7 +96,7 @@ def _prepare(plan: _Plan, title: str, body: str, document: Extracted) -> _Prepar
     if plan.target is not None:
         prefix = plan.target.document_prefix
         inputs = [prefix + _indexed(title, piece, body) for piece in pieces]
-        vectors = OpenAICompatible(plan.target).embed(inputs)
+        vectors = embeddings(plan.target).embed(inputs)
         if vectors and len(vectors[0]) != plan.dimensions:
             raise ProviderError(
                 f"El modelo da {len(vectors[0])} dimensiones y el índice espera "

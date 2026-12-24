@@ -46,6 +46,8 @@ def _check(session: Session, actor: Actor, values: dict[str, Any]) -> dict[str, 
             raise Conflict("Prueba antes la conexión de embeddings.", code="untested_connection")
     if chat_id := values.get("chat_id"):
         connections.get(session, actor, chat_id, "chat")
+    if rerank_id := values.get("rerank_id"):
+        connections.get(session, actor, rerank_id, "rerank")
     if identity_id := values.get("identity_id"):
         identity.get(session, actor, identity_id)
     if "sensitive" in values:

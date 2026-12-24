@@ -69,10 +69,12 @@ def test_what_the_rules_do_not_name_stays():
 def test_a_long_text_does_not_block_it():
     import time
 
-    started = time.perf_counter()
+    # Tiempo de procesador, para que un equipo cargado no la haga fallar. Crece con el largo:
+    # unos 15 segundos en un portátil. Si creciera con su cuadrado, serían muchos minutos.
+    started = time.process_time()
     for piece in ("a.", "1 ", "4", "ES91 ", "a@", "1.234.", "RUT ", "x" * 63 + "."):
         find(piece * (300_000 // len(piece)))
-    assert time.perf_counter() - started < 20
+    assert time.process_time() - started < 60
 
 
 def everything(session):

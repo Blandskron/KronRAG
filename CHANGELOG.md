@@ -15,6 +15,13 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 - **Datos sensibles:** correos, RUT, tarjetas e IBAN se avisan, se enmascaran o hacen rechazar el documento, antes de indexar. [Qué encuentra y qué no](docs/seguridad.md#datos-sensibles).
 - **Plazos** para documentos, versiones sustituidas y registros, con una revisión diaria. Sin configurarlos, nada caduca. `kronrag verify` avisa de lo vencido.
 - `KRONRAG_PRIVATE_IDENTITIES`, para un KronIAM en tu red.
+- **Modelo de embeddings incluido** en la imagen, `multilingual-e5-small`: buscar por significado sin cuenta, red ni otro servicio. La imagen crece 140 MB al descargarla y 290 MB en disco.
+- **Reordenar** los primeros resultados con un modelo que hable `/rerank`. Apagado por defecto. Si falla o tarda más de `KRONRAG_RERANK_TIMEOUT`, se responde sin él y se avisa.
+- **Medido con modelos reales**, en español: [resultados](docs/evaluacion.md#medido-con-modelos-reales), repetibles con `deploy/benchmark.py`. La CI vigila además un conjunto propio de más de 200 preguntas.
+
+### Corregido
+
+- En Windows, cargar varios documentos a la vez podía rechazar alguno por una ruta que era correcta.
 
 ### Seguridad
 

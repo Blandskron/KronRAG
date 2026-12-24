@@ -20,10 +20,11 @@ flowchart LR
   API -.->|"¿de quién es este token?"| KronIAM
   Recuperación -.->|embedding de la consulta| Modelos[Modelos compatibles con OpenAI]
   Generación -.-> Modelos
+  Recuperación -.->|reordenar| Modelos
   Worker -.->|embeddings| Modelos
 ```
 
-Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras.
+Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras, y los embeddings puede calcularlos el modelo incluido, sin salir del proceso.
 
 `KRONRAG_ROLE` decide qué hace cada proceso: `all`, `api` o `worker`.
 
@@ -36,7 +37,7 @@ Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras.
 | [catalog](../kronrag/catalog) | Conexiones con modelos |
 | [extraction](../kronrag/extraction) | De un archivo a texto con estructura, en un proceso aparte |
 | [chunking](../kronrag/chunking) | Del texto a fragmentos con posición |
-| [providers](../kronrag/providers) | Contrato y adaptador de modelos |
+| [providers](../kronrag/providers) | Contrato y adaptadores de modelos: compatibles con OpenAI e incluido |
 | [stores](../kronrag/stores) | Contrato y adaptador de motores vectoriales, y condición de visibilidad |
 | [ingestion](../kronrag/ingestion) | Bases, documentos, versiones, datos sensibles, plazos, trabajos y reindexación |
 | [retrieval](../kronrag/retrieval) | Señales, fusión, filtros y contexto |
@@ -74,7 +75,8 @@ Hasta el último paso responde la versión anterior. Si el worker muere, el arre
 2. Se calcula el embedding de la consulta, si la base tiene modelo. Si el modelo falla, responde la búsqueda por palabras y lo dice en `warnings`.
 3. Cada señal busca **solo** entre lo que la consulta puede ver: organización, base, principales y filtros van en la misma sentencia SQL.
 4. RRF une las señales.
-5. `/search` devuelve fragmentos; `/context`, un texto dentro de un presupuesto; `/answers`, una respuesta con sus citas comprobadas.
+5. Si la base lo pide, un modelo reordena los primeros. Si falla, vale el orden anterior y lo dice en `warnings`.
+6. `/search` devuelve fragmentos; `/context`, un texto dentro de un presupuesto; `/answers`, una respuesta con sus citas comprobadas.
 
 ## Datos
 

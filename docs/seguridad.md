@@ -88,9 +88,10 @@ Medido con [152 frases en español](../tests/sensitive/frases.jsonl), **escritas
 ## Límites conocidos
 
 - **La inyección indirecta no está resuelta**, ni aquí ni en ningún sitio. Un documento puede sesgar una respuesta. Lo que no puede es usar herramientas ni ver credenciales.
+- **Un texto hostil relleno de palabras puede salir el primero.** En el [conjunto de referencia](evaluacion.md#conjunto-de-referencia), escrito para provocarlo, ocurre en 12 de 208 preguntas. Cuida quién puede cargar documentos.
 - **La extracción no es un aislamiento fuerte:** otro proceso, mismo usuario. Si procesas archivos de desconocidos, pon el `worker` en su propio contenedor.
 - **Los documentos se guardan sin cifrar** en PostgreSQL y en el volumen. Solo se cifran las credenciales de los modelos. Cifra el disco.
-- **Con un modelo externo, el contenido sale de tu infraestructura.** La consola lo marca como «Salen fuera». Ocultar [datos sensibles](#datos-sensibles) es opcional y parcial.
+- **Con un modelo externo, el contenido sale de tu infraestructura**, también con uno que solo reordena. El incluido no envía nada. La consola lo marca como «Salen fuera». Ocultar [datos sensibles](#datos-sensibles) es opcional y parcial.
 - **Los conjuntos de evaluación guardan sus preguntas**, con los `principals` que lleven, y las ejecuciones, las respuestas. El juez recibe los pasajes. Los ve quien administra la base.
 - **Los permisos por documento rigen al buscar, no al administrar:** una clave con `documents:read` lista y descarga también los restringidos de sus bases. No se la des a una aplicación de cara a personas. Tampoco le pide el token de nadie.
 - **Con token, una suspensión tarda hasta 60 segundos** en notarse: es lo que se recuerda la respuesta de KronIAM. Si KronIAM no responde, no se responde a nadie nuevo.

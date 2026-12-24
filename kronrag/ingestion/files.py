@@ -12,8 +12,9 @@ def key_for(organization_id: uuid.UUID, version_id: uuid.UUID) -> str:
 
 
 def path_for(key: str) -> Path:
-    root = settings().files_dir.resolve()
-    path = (root / key).resolve()
+    # Sin mirar el disco: en Windows, resolve() falla a veces si la carpeta se crea a la vez.
+    root = Path(os.path.abspath(settings().files_dir))
+    path = Path(os.path.abspath(root / key))
     if not path.is_relative_to(root):
         raise ValueError(key)
     return path

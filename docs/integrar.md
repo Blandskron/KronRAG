@@ -86,6 +86,8 @@ KronIAM no comunica todavía los grupos: concede un rol al grupo. `kronrag evalu
 
 Una cita comprobada garantiza que **el pasaje existe y se entregó al modelo**, no que la frase se deduzca de él. Lee también `warnings`: ahí se dice, por ejemplo, que el modelo de embeddings no respondía y se buscó solo por palabras.
 
+`signals` explica cada resultado: su puesto y su nota por significado (`semantic`), por palabras (`lexical`) y, si se reordenó, antes (`fusion`) y después (`rerank`). **El orden de la lista es el bueno**: `score` es la nota de la fusión y no siempre baja.
+
 `configurations` dice con qué versión de la búsqueda se respondió en cada base, y si tu petición la cambió con `retrieval` (`modified`). Guárdala junto a la respuesta si quieres saber después por qué salió así.
 
 **Para guardar una cita**, usa `document_id`, `version_id`, `char_start` y `char_end`: `GET /api/v1/documents/{id}/text?version_id=…` devuelve ese texto aunque el documento haya cambiado después. `chunk_id` no sirve: cambia al reindexar. Las posiciones cuentan caracteres Unicode; en JavaScript, corta con `Array.from(texto).slice(inicio, fin)`.

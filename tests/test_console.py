@@ -71,7 +71,11 @@ def test_a_new_owner_reaches_a_cited_answer(server, browser, provider):
     audit(page, "home-empty")
 
     page.get_by_role("link", name="Modelos", exact=True).click()
-    for name, kind in (("Vectores", "embedding"), ("Redactor", "chat")):
+    # Fuera de la imagen no viene: lo dice y no deja una conexión a medias.
+    page.get_by_role("button", name="Usar el modelo incluido").click()
+    expect(page.get_by_text("El modelo incluido no está en esta instalación.")).to_be_visible()
+    expect(page.get_by_role("cell", name="Modelo incluido")).to_have_count(0)
+    for name, kind in (("Vectores", "embedding"), ("Redactor", "chat"), ("Orden", "rerank")):
         page.get_by_label("Nombre", exact=True).fill(name)
         page.get_by_label("Uso").select_option(kind)
         page.get_by_label("Dirección").fill(provider.url)
@@ -86,6 +90,7 @@ def test_a_new_owner_reaches_a_cited_answer(server, browser, provider):
     page.get_by_label("Nombre", exact=True).fill("Atención al cliente")
     page.get_by_label("Modelo de embeddings").select_option(index=1)
     page.get_by_label("Modelo de respuestas").select_option(index=1)
+    page.get_by_label("Modelo para reordenar").select_option(index=1)
     audit(page, "base-new")
     page.get_by_role("button", name="Crear base").click()
 
@@ -166,8 +171,14 @@ def test_a_new_owner_reaches_a_cited_answer(server, browser, provider):
     page.get_by_role("button", name="Volver a la 1").click()
     expect(versions.get_by_role("row").nth(2)).to_contain_text("En uso")
     page.get_by_label("Resultados", exact=True).fill("4")
+    page.get_by_label("Reordenar los primeros").fill("5")
     page.get_by_role("button", name="Publicar", exact=True).click()
     expect(versions.get_by_role("row").nth(1)).to_contain_text("Híbrida, 4 resultados")
+    expect(versions.get_by_role("row").nth(1)).to_contain_text("reordena 5")
+    page.get_by_role("link", name="Probar", exact=True).click()
+    page.get_by_label("Consulta").fill("¿Cuál es el plazo de devolución?")
+    page.get_by_role("button", name="Consultar").click()
+    expect(page.get_by_text("reordenado").first).to_be_visible()
 
     page.get_by_role("link", name="Claves de API").click()
     expect(page.get_by_role("heading", name="Claves de API", level=1)).to_be_visible()

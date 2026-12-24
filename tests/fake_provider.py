@@ -32,9 +32,16 @@ class FakeProvider:
         self.dimensions = 64
         self.requests: list[dict[str, Any]] = []
         self.keys: list[str | None] = []
+        # Otra forma de calcular los vectores, como los grabados de un modelo real.
+        self.vectors: Callable[[list[str]], list[list[float]]] | None = None
         # Estados HTTP que devolverá antes de volver a la normalidad.
         self.failures: list[int] = []
         self.reply: Callable[[list[dict[str, str]]], str] = self.cite_first
+        # Nota de cada texto para una consulta. Por defecto, cuántas palabras comparten.
+        self.score: Callable[[str, str], float] = self.shared_words
+        self.on_rerank: Callable[[], None] | None = None
+        # Lo que devuelve al reordenar, para estropearlo.
+        self.spoil: Callable[[list[Any]], list[Any]] = list
         # Corta el streaming antes de terminar.
         self.cut = False
         self.on_embed: Callable[[], None] | None = None
@@ -43,6 +50,11 @@ class FakeProvider:
     @property
     def url(self) -> str:
         return f"http://127.0.0.1:{self.port}/v1"
+
+    @staticmethod
+    def shared_words(query: str, text: str) -> float:
+        words = {word[:5] for word in re.findall(r"\w+", query.lower()) if len(word) > 3}
+        return float(sum(word in text.lower() for word in words))
 
     @staticmethod
     def cite_first(messages: list[dict[str, str]]) -> str:
@@ -74,13 +86,28 @@ class FakeProvider:
                     if fake.on_embed:
                         action, fake.on_embed = fake.on_embed, None
                         action()
-                    rows = [
-                        {"index": n, "embedding": embed(text, fake.dimensions)}
-                        for n, text in enumerate(body["input"])
-                    ]
+                    if fake.vectors:
+                        vectors = fake.vectors(body["input"])
+                    else:
+                        vectors = [embed(text, fake.dimensions) for text in body["input"]]
+                    rows = [{"index": n, "embedding": found} for n, found in enumerate(vectors)]
                     # Desordenados a propósito: el orden lo da «index».
                     usage = {"prompt_tokens": 7 * len(rows)}
                     self._json(200, {"data": rows[::-1], "usage": usage})
+                elif self.path == "/v1/rerank":
+                    if fake.on_rerank:
+                        action, fake.on_rerank = fake.on_rerank, None
+                        action()
+                    found = [
+                        {"index": n, "relevance_score": fake.score(body["query"], text)}
+                        for n, text in enumerate(body["documents"])
+                    ]
+                    # El protocolo los devuelve por nota, no en el orden en que llegaron.
+                    found.sort(key=lambda row: -row["relevance_score"])
+                    self._json(
+                        200,
+                        {"results": fake.spoil(found), "usage": {"total_tokens": 9 * len(found)}},
+                    )
                 elif self.path == "/v1/chat/completions":
                     self._stream(fake.reply(body["messages"]))
                 else:
