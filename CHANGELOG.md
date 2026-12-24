@@ -6,6 +6,7 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- Los logotipos de KronRAG y de BLANDSKRON, en la consola, el README y la página del proyecto.
 - **Medir respuestas:** fidelidad, citas exactas, relevancia, cobertura y si calla cuando debe, con un modelo juez que cada ejecución pone a prueba. Las preguntas admiten `facts` y `answerable`.
 - Los códigos (RUT, contratos, SKU, facturas) se encuentran aunque se escriban sin puntos, guiones o barras, o solo por su número. Lo ya indexado sigue igual hasta **reindexar**.
 - Cada pasaje de `/context` y `/answers` lleva su `score`.

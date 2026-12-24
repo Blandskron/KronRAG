@@ -1,5 +1,7 @@
 # KronRAG by BLANDSKRON
 
+KronRAG es un producto de BLANDSKRON.
+
 **Tus documentos, consultados por API con citas que se pueden comprobar.** Plataforma RAG de código abierto y autohospedable, con consola de administración. Funciona sin ningún modelo, buscando por palabras; para buscar por significado o responder, conecta OpenAI, Azure OpenAI, Ollama, vLLM o cualquiera compatible.
 
 [Código](https://github.com/Blandskron/KronRAG) · [Integrar](https://github.com/Blandskron/KronRAG/blob/main/docs/integrar.md) · [Operar](https://github.com/Blandskron/KronRAG/blob/main/docs/operacion.md) · [Registro de cambios](https://github.com/Blandskron/KronRAG/blob/main/CHANGELOG.md)

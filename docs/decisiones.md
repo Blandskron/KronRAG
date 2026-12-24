@@ -7,9 +7,8 @@
 | ID | Decisión | Hace falta para |
 |---|---|---|
 | P-01 | Confirmar Apache-2.0 ([ADR-16](#adr-16)) | Aceptar contribuciones |
-| P-02 | Logotipo y color de KronRAG, y registrar la marca en KronDesignSystem | Consola. Mientras, la marca `blandskron` y un nombre en texto |
+| P-02 | Color de KronRAG, y registrar su marca en KronDesignSystem. Los logos ya están | Que la consola tenga identidad propia. Mientras, usa la marca `blandskron` |
 | P-03 | Proteger `main` y `develop`, y activar los avisos privados de seguridad en GitHub | Aceptar contribuciones |
-| P-04 | **Resuelta:** imagen publicada en Docker Hub desde la 0.1.0 ([ADR-20](#adr-20)) | — |
 | P-05 | Activar GitHub Pages | Página del proyecto |
 
 ## ADR-01
@@ -42,13 +41,13 @@
 - **Porque** documento, versión, fragmentos, vectores y trabajo cambian en **una transacción**. Es la única forma sencilla de garantizar que lo borrado deja de aparecer.
 - **Descartado:** SQLite para probar, como en KronIAM. Obligaría a mantener dos motores vectoriales y dos léxicos con resultados distintos.
 - **Coste:** la primera prueba son dos contenedores.
-- **Los archivos originales** van a un volumen; S3, en la 0.5.
+- **Los archivos originales** van a un volumen; S3 es la tarea T5-03.
 
 ## ADR-04
 
 **Los motores vectoriales son adaptadores tras un puerto. En la 0.1 hay uno: pgvector.**
 
-- **Porque** un puerto con una sola implementación es una hipótesis. Se da por bueno cuando el segundo (Qdrant, 0.5) pase el mismo conjunto de contrato.
+- **Porque** un puerto con una sola implementación es una hipótesis. Se da por bueno cuando el segundo (Qdrant, T5-01) pase el mismo conjunto de contrato.
 - **Coste declarado:** un motor externo pierde la transacción única. Necesitará una cola de cambios y una comprobación de consistencia.
 - PostgreSQL sigue siendo la fuente de verdad con cualquier motor: un índice externo siempre se puede reconstruir.
 
@@ -93,7 +92,7 @@
 
 - **Porque** cada modelo cuenta distinto y su tokenizador puede no estar disponible. Un número exacto de otro modelo sería falsa precisión.
 - La estimación tira hacia arriba: un token por cada tres caracteres, y uno por carácter en escrituras sin espacios.
-- **Revisar si** un modelo local entra en el proceso (0.2): traerá su tokenizador.
+- **Revisar si** un modelo local entra en el proceso (T2-09): traerá su tokenizador.
 
 ## ADR-10
 
@@ -133,7 +132,7 @@
 
 - `allowed_principals` en el documento; `principals` en la petición. Son texto opaco: los define la aplicación.
 - **Porque** filtrar después de recuperar deja huecos y revela que algo existe.
-- **Quién lo afirma:** la aplicación, con su clave. Una clave de búsqueda equivale a confiar en ella para decir quién pregunta. Tokens de persona verificados con KronIAM, en la 0.4.
+- **Quién lo afirma:** la aplicación, con su clave. Una clave de búsqueda equivale a confiar en ella para decir quién pregunta. Los tokens de persona verificados con KronIAM son la tarea T4-04.
 
 ## ADR-15
 
@@ -161,7 +160,7 @@
 **La evaluación va antes que las estrategias avanzadas.**
 
 - Reranking, HyDE, multi-query, compresión y grafos nacen apagados, y solo se recomiendan con una medición en un conjunto de datos propio.
-- La 0.1 ya trae las métricas de recuperación y una orden para medirlas.
+- Cómo se mide: [evaluación](evaluacion.md).
 
 ## ADR-19
 
