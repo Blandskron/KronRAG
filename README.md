@@ -16,7 +16,7 @@ Plataforma open source y autohospedable de conocimiento y recuperación para apl
   <img src="docs/images/probar.webp" alt="Consola de KronRAG: una consulta y los fragmentos que encuentra, con su sección y su posición">
 </picture>
 
-> **Es una 0.x: puede cambiar entre versiones.** Está probado con modelos simulados, no con uno real, y nadie ajeno al proyecto ha revisado su seguridad. Lee los [límites](docs/seguridad.md#límites-conocidos).
+> **Es una 0.x: puede cambiar entre versiones.** Su calidad está [medida con modelos reales](docs/evaluacion.md#medido-con-modelos-reales), en pruebas pequeñas, y nadie ajeno al proyecto ha revisado su seguridad. Lee los [límites](docs/seguridad.md#límites-conocidos).
 
 ## Empezar
 
@@ -43,7 +43,7 @@ curl http://localhost:8060/api/v1/search \
   -d '{"query": "¿Cuál es el plazo de devolución?", "knowledge_base_ids": ["…"]}'
 ```
 
-Para buscar por significado, [conecta un modelo](docs/operacion.md#conectar-modelos) de OpenAI, Azure OpenAI, Ollama, vLLM o cualquiera compatible.
+Para buscar por significado, pulsa **Usar el modelo incluido** en **Modelos**, o [conecta](docs/operacion.md#conectar-modelos) uno de OpenAI, Azure OpenAI, Ollama, vLLM o cualquiera compatible.
 
 ## Qué hace
 
@@ -51,7 +51,7 @@ Para buscar por significado, [conecta un modelo](docs/operacion.md#conectar-mode
 |---|---|
 | **Documentos** | PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON, XML y páginas web. Con versiones y sin duplicados |
 | **Fragmentos** | Por estructura, recursivos o fijos. Cada uno sabe su página, su sección y su posición exacta |
-| **Búsqueda** | Semántica, por palabras (BM25) o híbrida, con filtros |
+| **Búsqueda** | Semántica, por palabras (BM25) o híbrida, con filtros. Con un modelo de embeddings incluido, y otro opcional que reordena |
 | **Permisos** | Por organización, base y documento, dentro de la consulta. Quién pregunta lo puede decir [KronIAM](docs/integrar.md#exigir-el-token-de-la-persona) |
 | **Privacidad** | Correos, RUT, tarjetas e IBAN [ocultos antes de indexar](docs/seguridad.md#datos-sensibles), con sus fallos publicados, y [plazos](docs/seguridad.md#cuánto-se-guarda) que borran lo vencido |
 | **Respuestas** | Con citas comprobadas y en streaming. Dice cuándo los documentos no lo saben |

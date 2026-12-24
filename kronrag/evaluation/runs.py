@@ -54,8 +54,9 @@ def get(session: Session, actor: Actor, run_id: uuid.UUID) -> EvaluationRun:
     return run
 
 
-def _snapshot(index: KnowledgeIndex) -> dict[str, Any]:
+def _snapshot(session: Session, base: KnowledgeBase, index: KnowledgeIndex) -> dict[str, Any]:
     """Con qué se midió. El índice puede haberse borrado cuando se compare."""
+    reranker = session.get(Connection, base.rerank_id) if base.rerank_id else None
     return {
         "id": str(index.id),
         "number": index.number,
@@ -64,14 +65,19 @@ def _snapshot(index: KnowledgeIndex) -> dict[str, Any]:
         "model": index.model,
         "dimensions": index.dimensions,
         "approximate": index.approximate,
+        "reranker": reranker.model if reranker else None,
     }
 
 
-def _measured(index: KnowledgeIndex, values: dict[str, Any], k: int) -> RetrievalConfig:
+def _measured(
+    base: KnowledgeBase, index: KnowledgeIndex, values: dict[str, Any], k: int
+) -> RetrievalConfig:
     """Lo que de verdad se va a medir con esa configuración."""
     config = RetrievalConfig.model_validate(values)
     if index.embedding_id is None and config.mode == "hybrid":
         config.mode = "lexical"
+    if base.rerank_id is None:
+        config.rerank = 0
     # Se cuenta por documento, y varios fragmentos pueden ser del mismo.
     config.top_k = min(k * 3, 50)
     return config
@@ -111,10 +117,12 @@ def start(
     version = sets.version(session, found, number)
     base = bases.get(session, actor, found.knowledge_base_id)
     index = bases.active_index(session, base.id)
-    config = _measured(index, {**base.retrieval, **overrides}, k)
+    config = _measured(base, index, {**base.retrieval, **overrides}, k)
     if index.embedding_id is None and config.mode == "semantic":
         raise Conflict("La base no tiene modelo de embeddings.", code="no_embeddings")
-    published = config == _measured(index, base.retrieval, k)
+    if base.rerank_id is None and overrides.get("rerank"):
+        raise Conflict("La base no tiene modelo para reordenar.", code="no_rerank_model")
+    published = config == _measured(base, index, base.retrieval, k)
     answers = _answers(session, actor, base, judge_id) if judge_id else None
     if answers:
         # El modelo recibe los mismos pasajes que en una consulta normal.
@@ -128,7 +136,7 @@ def start(
         k=k,
         retrieval=config.model_dump(),
         retrieval_version=base.retrieval_version if published else None,
-        index=_snapshot(index),
+        index=_snapshot(session, base, index),
         answers=answers,
         total=version.size,
     )
@@ -242,7 +250,8 @@ def execute(claimed: Claimed) -> None:
             return
         cases = session.get_one(EvaluationSetVersion, run.version_id).cases
         base_id, k, retrieval, answers = run.knowledge_base_id, run.k, run.retrieval, run.answers
-        index = _snapshot(bases.active_index(session, base_id))
+        base = session.get_one(KnowledgeBase, base_id)
+        index = _snapshot(session, base, bases.active_index(session, base_id))
         unknown = _unknown(session, base_id, cases)
         # Tras un fallo se sigue donde quedó, si el índice es el mismo.
         same = run.index["id"] == index["id"]
@@ -300,8 +309,8 @@ def execute(claimed: Claimed) -> None:
         unjudged = sum(1 for row in progress.results if not row["judged"])
         answers = {**answers, "controls": checked, "unjudged": unjudged}
     with transaction() as session:
-        base = session.get(KnowledgeBase, base_id, with_for_update=True)
-        if base is not None and str(bases.active_index(session, base_id).id) != index["id"]:
+        locked = session.get(KnowledgeBase, base_id, with_for_update=True)
+        if locked is not None and str(bases.active_index(session, base_id).id) != index["id"]:
             # Unas preguntas verían un índice y otras, el siguiente.
             raise Changed
         jobs.succeed(session, claimed)

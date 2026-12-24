@@ -1,7 +1,8 @@
-"""Protocolo de OpenAI: ``/embeddings`` y ``/chat/completions``.
+"""Protocolo de OpenAI: ``/embeddings`` y ``/chat/completions``. Además, ``/rerank``.
 
 Lo hablan OpenAI, Azure OpenAI (``https://<recurso>.openai.azure.com/openai/v1``), Ollama,
-vLLM, LM Studio y, según su diseño, KronLLM.
+vLLM, LM Studio y, según su diseño, KronLLM. OpenAI no define ``/rerank``: es el de Jina, que
+también hablan llama.cpp, vLLM, Infinity y, en ``https://api.cohere.com/v2``, Cohere.
 """
 
 import json
@@ -97,6 +98,48 @@ class OpenAICompatible:
             self.usage.input_tokens = (self.usage.input_tokens or 0) + tokens
             metrics.TOKENS.labels("embeddings").inc(tokens)
         return vectors
+
+    # --- Reordenar ---
+
+    def rerank(self, query: str, texts: list[str], *, timeout: float) -> list[float]:
+        body = {
+            "model": self._target.model,
+            "query": query,
+            "documents": texts,
+            "top_n": len(texts),
+        }
+        try:
+            try:
+                with net.client("provider", timeout=timeout) as http:
+                    response = http.post(self._url("rerank"), json=body, headers=self._headers())
+            except httpx.HTTPError as error:
+                raise _network(error) from error
+            scores = self._scores(response, len(texts))
+        except ProviderError:
+            metrics.PROVIDER.labels("rerank", "error").inc()
+            raise
+        metrics.PROVIDER.labels("rerank", "ok").inc()
+        return scores
+
+    def _scores(self, response: httpx.Response, expected: int) -> list[float]:
+        if response.status_code != 200:
+            raise _failure(response)
+        try:
+            payload = response.json()
+            scores = {
+                int(row["index"]): float(row["relevance_score"]) for row in payload["results"]
+            }
+        except (ValueError, KeyError, TypeError) as error:
+            raise ProviderError("El proveedor devolvió un orden ilegible.") from error
+        # Se nombra por posición: una que no se envió no puede colar otro fragmento.
+        if set(scores) != set(range(expected)) or not all(map(math.isfinite, scores.values())):
+            raise ProviderError("El proveedor no puntuó todos los fragmentos.")
+        usage = payload.get("usage") or {}
+        tokens = usage.get("prompt_tokens") or usage.get("total_tokens")
+        if isinstance(tokens, int):
+            self.usage.input_tokens = (self.usage.input_tokens or 0) + tokens
+            metrics.TOKENS.labels("rerank").inc(tokens)
+        return [scores[position] for position in range(expected)]
 
     # --- Respuestas ---
 

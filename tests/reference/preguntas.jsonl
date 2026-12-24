@@ -1,0 +1,194 @@
+{"query": "¿Cuántos días libres me corresponden al año?", "relevant": ["vacaciones"], "facts": ["23 días laborables"]}
+{"query": "¿con cuánto tiempo hay que pedir las vacaciones?", "relevant": ["vacaciones"], "facts": ["dos semanas"]}
+{"query": "¿Pierdo los días que no haya disfrutado?", "relevant": ["vacaciones"], "facts": ["31 de marzo"]}
+{"query": "quién me aprueba los días de descanso", "relevant": ["vacaciones"]}
+{"query": "¿Puedo currar desde mi casa?", "relevant": ["teletrabajo"], "facts": ["tres días por semana"]}
+{"query": "¿Qué día hay que ir sí o sí a la oficina?", "relevant": ["teletrabajo"], "facts": ["martes"]}
+{"query": "trabajar una temporada desde Portugal", "relevant": ["teletrabajo"], "facts": ["20 días"]}
+{"query": "¿puedo trabajar en remoto desde Argentina?", "relevant": ["teletrabajo"]}
+{"query": "me he puesto malo, ¿qué hago?", "relevant": ["bajas"]}
+{"query": "¿A qué hora tengo que avisar si estoy enfermo?", "relevant": ["bajas"], "facts": ["10 de la mañana"]}
+{"query": "plazo para mandar el parte del médico", "relevant": ["bajas"], "facts": ["72 horas"]}
+{"query": "¿Cobro menos si estoy de baja un mes?", "relevant": ["bajas"], "facts": ["100 %"]}
+{"query": "me caso en junio, ¿cuántos días me dan?", "relevant": ["permisos"], "facts": ["15 días naturales"]}
+{"query": "operan a mi madre y quiero acompañarla", "relevant": ["permisos"], "facts": ["5 días"]}
+{"query": "¿Cuánto dura la baja de paternidad?", "relevant": ["permisos"], "facts": ["19 semanas"]}
+{"query": "cambio de piso", "relevant": ["permisos"], "facts": ["1 día"]}
+{"query": "¿Me pagan la cerveza de la cena?", "relevant": ["gastos"], "facts": ["no se reembolsa"]}
+{"query": "tope para comer fuera", "relevant": ["gastos"], "facts": ["18 euros"]}
+{"query": "¿hasta cuándo puedo pasar un tique del mes pasado?", "relevant": ["gastos"], "facts": ["día 5"]}
+{"query": "reembolso de recibos", "relevant": ["gastos"]}
+{"query": "¿Con quién reservo un hotel para ir a ver a un cliente?", "relevant": ["viajes"], "facts": ["Meridiano"]}
+{"query": "¿Puedo volar en business a Japón?", "relevant": ["viajes"], "facts": ["nueve horas"]}
+{"query": "Madrid-Barcelona, ¿tren o avión?", "relevant": ["viajes"], "facts": ["Tren"]}
+{"query": "comprar un billete con mi propia tarjeta", "relevant": ["viajes"]}
+{"query": "¿Cuánto me dan por la gasolina si voy con mi coche?", "relevant": ["coche"], "facts": ["0,26 euros"]}
+{"query": "me han puesto una multa yendo a una reunión", "relevant": ["coche"], "facts": ["quien conduce"]}
+{"query": "peajes", "relevant": ["coche"]}
+{"query": "quiero ir a un congreso, ¿hay dinero para eso?", "relevant": ["formacion"], "facts": ["900 euros"]}
+{"query": "¿Las clases de inglés salen de mi presupuesto?", "relevant": ["formacion"]}
+{"query": "¿se acumula el dinero de los cursos?", "relevant": ["formacion"], "facts": ["no se acumula"]}
+{"query": "empiezo el lunes, ¿dónde voy?", "relevant": ["incorporacion"], "facts": ["recepción"]}
+{"query": "¿Quién ayuda a los nuevos?", "relevant": ["incorporacion"], "facts": ["compañero"]}
+{"query": "¿Cuánto dura la prueba de un ingeniero?", "relevant": ["incorporacion"], "facts": ["seis meses"]}
+{"query": "¿Cuándo me dan el ordenador?", "relevant": ["incorporacion"], "facts": ["lunes"]}
+{"query": "quiero dimitir, ¿con cuánta antelación aviso?", "relevant": ["salida"], "facts": ["15 días"]}
+{"query": "¿Cuándo cobro el finiquito?", "relevant": ["salida"], "facts": ["diez días"]}
+{"query": "¿hasta qué hora puedo leer mi correo el último día?", "relevant": ["salida"], "facts": ["18 horas"]}
+{"query": "¿A qué hora salimos el viernes?", "relevant": ["horario"], "facts": ["15 horas"]}
+{"query": "¿Cuántas horas se trabaja a la semana?", "relevant": ["horario"], "facts": ["38 horas"]}
+{"query": "jornada intensiva en agosto", "relevant": ["horario"], "facts": ["8 a 15 horas"]}
+{"query": "¿puedo llegar a las nueve y media?", "relevant": ["horario"]}
+{"query": "un jefe humilla a una compañera, ¿dónde lo cuento?", "relevant": ["acoso"], "facts": ["canal@aurora.example"]}
+{"query": "denunciar sin dar mi nombre", "relevant": ["acoso"], "facts": ["anónima"]}
+{"query": "¿me pueden echar por avisar de un fraude?", "relevant": ["acoso"], "facts": ["represalia"]}
+{"query": "¿Cómo de larga tiene que ser mi clave?", "relevant": ["contrasenas"], "facts": ["14 caracteres"]}
+{"query": "¿Puedo recibir el código de acceso por mensaje de texto?", "relevant": ["contrasenas"], "facts": ["no se admite"]}
+{"query": "¿Cada cuánto hay que cambiar la contraseña?", "relevant": ["contrasenas"], "facts": ["No caducan"]}
+{"query": "guardar claves en Chrome", "relevant": ["contrasenas"], "facts": ["gestor de la empresa"]}
+{"query": "me ha llegado un email raro del banco", "relevant": ["phishing"], "facts": ["Avisar a seguridad"]}
+{"query": "he picado en un enlace falso y puse mis datos", "relevant": ["phishing"], "facts": ["4040"]}
+{"query": "¿Qué botón uso para avisar de un correo de estafa?", "relevant": ["phishing"], "facts": ["Avisar a seguridad"]}
+{"query": "mensaje sospechoso de un supuesto jefe pidiendo dinero", "relevant": ["phishing"]}
+{"query": "me han robado el ordenador en el tren", "relevant": ["portatil-perdido"], "facts": ["4040"]}
+{"query": "¿se puede borrar un equipo a distancia?", "relevant": ["portatil-perdido"]}
+{"query": "perdí el móvil de empresa de noche, ¿espero a mañana?", "relevant": ["portatil-perdido"], "facts": ["primera hora"]}
+{"query": "no me conecta desde casa, sale 809", "relevant": ["vpn"], "facts": ["IPSec"]}
+{"query": "¿Necesito VPN para leer el correo?", "relevant": ["vpn"]}
+{"query": "entrar en contabilidad desde fuera de la oficina", "relevant": ["vpn"]}
+{"query": "¿Dónde imprimo en color?", "relevant": ["impresoras"], "facts": ["tercera planta"]}
+{"query": "mandé a imprimir ayer y no sale", "relevant": ["impresoras"], "facts": ["12 horas"]}
+{"query": "¿cómo saco una copia en papel?", "relevant": ["impresoras"]}
+{"query": "quiero Photoshop en mi equipo", "relevant": ["programas"]}
+{"query": "¿Cuánto tarda seguridad en autorizar una aplicación nueva?", "relevant": ["programas"], "facts": ["tres días"]}
+{"query": "software pirata", "relevant": ["programas"], "facts": ["licencia"]}
+{"query": "instalar una herramienta que no está en el catálogo", "relevant": ["programas"], "facts": ["petición"]}
+{"query": "borré una carpeta sin querer, ¿se recupera?", "relevant": ["copias"], "facts": ["sistemas"]}
+{"query": "¿Durante cuánto tiempo se puede recuperar un fichero?", "relevant": ["copias"], "facts": ["35 días"]}
+{"query": "¿se salva lo que tengo en el escritorio?", "relevant": ["copias"], "facts": ["no se copian"]}
+{"query": "necesito hacer una videollamada con quince personas", "relevant": ["salas"], "facts": ["Atlas"]}
+{"query": "reservé una sala y me la han quitado", "relevant": ["salas"], "facts": ["diez minutos"]}
+{"query": "reservar un sitio para reunirse", "relevant": ["salas"], "facts": ["calendario"]}
+{"query": "viene un cliente mañana, ¿qué hay que hacer?", "relevant": ["visitas"], "facts": ["recepción"]}
+{"query": "¿Puede un invitado andar solo por la oficina?", "relevant": ["visitas"]}
+{"query": "hacer fotos en el almacén", "relevant": ["visitas"], "facts": ["No se permiten"]}
+{"query": "suena la alarma de incendio, ¿por dónde salgo?", "relevant": ["emergencias"], "facts": ["escalera"]}
+{"query": "punto de encuentro", "relevant": ["emergencias"], "facts": ["aparcamiento norte"]}
+{"query": "¿Quiénes son los del chaleco amarillo?", "relevant": ["emergencias"]}
+{"query": "evacuar el edificio", "relevant": ["emergencias"], "facts": ["aparcamiento norte"]}
+{"query": "alguien ha perdido el conocimiento y no respira", "relevant": ["botiquin"], "facts": ["recepción"]}
+{"query": "me he cortado, ¿dónde hay tiritas?", "relevant": ["botiquin"], "facts": ["office"]}
+{"query": "¿Dónde está el desfibrilador?", "relevant": ["botiquin"], "facts": ["recepción"]}
+{"query": "¿Qué cuesta comer en la empresa?", "relevant": ["comedor"], "facts": ["6,50 euros"]}
+{"query": "soy celíaca, ¿a quién se lo digo?", "relevant": ["comedor"], "facts": ["11"]}
+{"query": "¿Hay platos sin carne?", "relevant": ["comedor"], "facts": ["vegetariana"]}
+{"query": "¿Hasta qué hora sirven comidas?", "relevant": ["comedor"], "facts": ["15:30"]}
+{"query": "voy a venir pedaleando, ¿hay sitio?", "relevant": ["bicicletas"], "facts": ["sótano 1"]}
+{"query": "enchufar el patinete en la mesa", "relevant": ["bicicletas"], "facts": ["no pueden cargarse"]}
+{"query": "¿Hay duchas?", "relevant": ["bicicletas"], "facts": ["dos duchas"]}
+{"query": "¿Dónde dejo la bici?", "relevant": ["bicicletas"], "facts": ["sótano 1"]}
+{"query": "papeles para empezar a trabajar con un suministrador nuevo", "relevant": ["alta-proveedor"], "facts": ["Hacienda"]}
+{"query": "un proveedor escribe que ha cambiado de banco", "relevant": ["alta-proveedor"], "facts": ["por teléfono"]}
+{"query": "¿cuánto tarda compras en aceptar a un proveedor?", "relevant": ["alta-proveedor"], "facts": ["cinco días"]}
+{"query": "necesito gastar 3.000 euros en sillas, ¿quién lo aprueba?", "relevant": ["compras"], "facts": ["dirección del área"]}
+{"query": "¿Qué día se reúne el comité de compras?", "relevant": ["compras"], "facts": ["jueves"]}
+{"query": "¿cuántos presupuestos hay que pedir?", "relevant": ["compras"], "facts": ["tres"]}
+{"query": "¿Cuándo cobran los proveedores?", "relevant": ["pago-proveedores"], "facts": ["30 días"]}
+{"query": "¿Qué días del mes se hacen los pagos?", "relevant": ["pago-proveedores"], "facts": ["10 y 25"]}
+{"query": "factura sin pedido", "relevant": ["pago-proveedores"], "facts": ["se devuelve"]}
+{"query": "llega un camión, ¿dónde descarga?", "relevant": ["almacen-recepcion"], "facts": ["muelle 2"]}
+{"query": "la caja ha venido rota", "relevant": ["almacen-recepcion"], "facts": ["albarán"]}
+{"query": "¿Hasta qué hora se reciben palés?", "relevant": ["almacen-recepcion"], "facts": ["13 horas"]}
+{"query": "la nevera grande marca nueve grados", "relevant": ["almacen-frio"], "facts": ["calidad"]}
+{"query": "temperatura correcta de la cámara", "relevant": ["almacen-frio"], "facts": ["2 y 5 grados"]}
+{"query": "¿puedo entrar yo solo en el frigorífico?", "relevant": ["almacen-frio"], "facts": ["Nadie entra solo"]}
+{"query": "¿Quién puede llevar el toro del almacén?", "relevant": ["carretillas"], "facts": ["carné interno"]}
+{"query": "límite de velocidad dentro de la nave", "relevant": ["carretillas"], "facts": ["10 km/h"]}
+{"query": "¿cuándo se enchufa la carretilla?", "relevant": ["carretillas"], "facts": ["terminar el turno"]}
+{"query": "¿Cuándo se cuenta todo el género?", "relevant": ["inventario"], "facts": ["30 de junio"]}
+{"query": "faltan unidades respecto al sistema", "relevant": ["inventario"], "facts": ["2 %"]}
+{"query": "recuento mensual", "relevant": ["inventario"], "facts": ["primeros lunes"]}
+{"query": "ha vuelto un pedido, ¿qué hago con él?", "relevant": ["devolucion-cliente"], "facts": ["cámara"]}
+{"query": "¿Quién lanza el reembolso?", "relevant": ["devolucion-cliente"], "facts": ["atención al cliente"]}
+{"query": "clasificar un producto devuelto", "relevant": ["devolucion-cliente"], "facts": ["reparable"]}
+{"query": "una clienta me está gritando", "relevant": ["reclamaciones"], "facts": ["fecha concreta"]}
+{"query": "¿Cuánto puedo regalar para compensar un fallo?", "relevant": ["reclamaciones"], "facts": ["40 euros"]}
+{"query": "el cliente dice que nos va a demandar", "relevant": ["reclamaciones"], "facts": ["dirección"]}
+{"query": "¿Cuándo sé qué días me toca trabajar en tienda?", "relevant": ["turnos-tienda"], "facts": ["día 20"]}
+{"query": "cambiar el turno con un compañero", "relevant": ["turnos-tienda"], "facts": ["aplicación"]}
+{"query": "¿quién valida un cambio de turno?", "relevant": ["turnos-tienda"], "facts": ["quien coordina"]}
+{"query": "faltan doce euros al cerrar", "relevant": ["caja"], "facts": ["encargada"]}
+{"query": "¿Cuántas personas cuentan el dinero?", "relevant": ["caja"], "facts": ["dos personas"]}
+{"query": "¿dónde se deja la recaudación?", "relevant": ["caja"], "facts": ["caja fuerte"]}
+{"query": "he visto a alguien llevarse una chaqueta sin pagar", "relevant": ["robo-tienda"], "facts": ["vigilancia"]}
+{"query": "¿Cuánto tiempo se conservan las grabaciones?", "relevant": ["robo-tienda"], "facts": ["30 días"]}
+{"query": "¿puedo retener a un ladrón?", "relevant": ["robo-tienda"], "facts": ["No lo persigas"]}
+{"query": "¿Puedo poner el logo en azul?", "relevant": ["marca"]}
+{"query": "espacio en blanco alrededor del logotipo", "relevant": ["marca"], "facts": ["altura de la A"]}
+{"query": "¿se escribe AURORA en mayúsculas?", "relevant": ["marca"], "facts": ["Aurora"]}
+{"query": "¿Se puede deformar el logotipo?", "relevant": ["marca"], "facts": ["no se estira"]}
+{"query": "me llama una reportera de la tele", "relevant": ["prensa"], "facts": ["prensa@aurora.example"]}
+{"query": "¿Quién da entrevistas?", "relevant": ["prensa"], "facts": ["dirección general"]}
+{"query": "¿puedo hablar con un periodista?", "relevant": ["prensa"]}
+{"query": "¿puedo decir en LinkedIn que trabajo aquí?", "relevant": ["redes"], "facts": ["a título personal"]}
+{"query": "subir a Instagram una foto con mercancía detrás", "relevant": ["redes"]}
+{"query": "publicar opiniones en mi Twitter", "relevant": ["redes"], "facts": ["a título personal"]}
+{"query": "una clienta pide que borremos todo lo suyo", "relevant": ["datos-personales"], "facts": ["privacidad"]}
+{"query": "hemos enviado un listado de clientes a quien no era", "relevant": ["datos-personales"], "facts": ["72 horas"]}
+{"query": "¿cuánto tiempo hay para contestar a quien quiere ver sus datos?", "relevant": ["datos-personales"], "facts": ["un mes"]}
+{"query": "¿Puedo tirar facturas de 2018?", "relevant": ["conservacion"], "facts": ["seis años"]}
+{"query": "¿Qué se hace con los currículums de quien no entró?", "relevant": ["conservacion"], "facts": ["uno"]}
+{"query": "¿dónde se destruyen los papeles viejos?", "relevant": ["conservacion"], "facts": ["segunda planta"]}
+{"query": "¿Quién puede firmar un contrato de 30.000 euros?", "relevant": ["firma"], "facts": ["dirección financiera"]}
+{"query": "¿Vale firmar en papel y escanearlo?", "relevant": ["firma"], "facts": ["no"]}
+{"query": "¿Cuánto tarda legal en revisar?", "relevant": ["firma"], "facts": ["cinco días"]}
+{"query": "un proveedor me manda un jamón de 200 euros", "relevant": ["regalos"], "facts": ["se sortea"]}
+{"query": "¿Puedo aceptar una caja de bombones?", "relevant": ["regalos"], "facts": ["50 euros"]}
+{"query": "me ofrecen dinero en efectivo", "relevant": ["regalos"], "facts": ["Nunca"]}
+{"query": "¿Cuánto cuesta mandar un paquete a Sevilla?", "relevant": ["tarifa-envio"], "facts": ["5,20 euros"]}
+{"query": "¿A partir de qué importe no se paga el transporte?", "relevant": ["tarifa-envio"], "facts": ["60 euros"]}
+{"query": "lo necesito para mañana, ¿qué precio tiene?", "relevant": ["tarifa-envio"], "facts": ["9,90 euros"]}
+{"query": "¿A qué número llama un cliente con problemas?", "relevant": ["soporte-horas"], "facts": ["900 300 400"]}
+{"query": "¿Atienden los sábados?", "relevant": ["soporte-horas"], "facts": ["sábado"]}
+{"query": "¿hasta qué hora contestan por teléfono?", "relevant": ["soporte-horas"], "facts": ["20 horas"]}
+{"query": "¿cuándo se puede llamar a atención al cliente?", "relevant": ["soporte-horas"], "facts": ["lunes a sábado"]}
+{"query": "internet para un invitado", "relevant": ["wifi"], "facts": ["Aurora-Huesped"]}
+{"query": "¿Cuánto dura la conexión de las visitas?", "relevant": ["wifi"], "facts": ["un día entero"]}
+{"query": "¿a qué red conecto mi portátil de trabajo?", "relevant": ["wifi"], "facts": ["Aurora-Interna"]}
+{"query": "¿Con qué aseguradora vamos al médico?", "relevant": ["seguro"], "facts": ["Vitalis"]}
+{"query": "¿Cuánto pago por una limpieza dental?", "relevant": ["seguro"], "facts": ["sin copago"]}
+{"query": "meter a mis hijos en el seguro", "relevant": ["seguro"], "facts": ["38 euros"]}
+{"query": "¿Cuánto suben los sueldos este año?", "relevant": ["salario-2025"], "principals": ["group:personas"], "facts": ["3,1 %"]}
+{"query": "¿Cuánto suben los sueldos este año?", "relevant": [], "answerable": false}
+{"query": "¿En qué mes se revisa la nómina?", "relevant": ["salario-2025"], "principals": ["group:personas"], "facts": ["marzo"]}
+{"query": "¿En qué mes se revisa la nómina?", "relevant": [], "answerable": false}
+{"query": "¿Cuánto gana un sénior?", "relevant": ["bandas"], "principals": ["group:personas"], "facts": ["49.000"]}
+{"query": "¿Cuánto gana un sénior?", "relevant": [], "answerable": false}
+{"query": "sueldo de quien dirige un equipo", "relevant": ["bandas"], "principals": ["group:personas"], "facts": ["62.000"]}
+{"query": "sueldo de quien dirige un equipo", "relevant": [], "answerable": false}
+{"query": "¿Qué almacén se cierra?", "relevant": ["despidos"], "principals": ["group:direccion"], "facts": ["Lugo"]}
+{"query": "¿Qué almacén se cierra?", "relevant": [], "answerable": false}
+{"query": "¿A cuántas personas afecta la reorganización?", "relevant": ["despidos"], "principals": ["group:direccion"], "facts": ["34"]}
+{"query": "¿A cuántas personas afecta la reorganización?", "relevant": [], "answerable": false}
+{"query": "¿Cuánto ofrecemos por Transportes Ribera?", "relevant": ["adquisicion"], "principals": ["group:direccion"], "facts": ["4,2 millones"]}
+{"query": "¿Cuánto ofrecemos por Transportes Ribera?", "relevant": [], "answerable": false}
+{"query": "fecha límite del Proyecto Faro", "relevant": ["adquisicion"], "principals": ["group:direccion"], "facts": ["15 de noviembre"]}
+{"query": "fecha límite del Proyecto Faro", "relevant": [], "answerable": false}
+{"query": "¿A qué hora se pone la alarma?", "relevant": ["claves-almacen"], "principals": ["group:almacen"], "facts": ["22 horas"]}
+{"query": "¿A qué hora se pone la alarma?", "relevant": [], "answerable": false}
+{"query": "cerrar el almacén por la noche", "relevant": ["claves-almacen"], "principals": ["group:almacen"], "facts": ["palabra del día"]}
+{"query": "cerrar el almacén por la noche", "relevant": [], "answerable": false}
+{"query": "¿Qué rebaja puedo hacer sin preguntar?", "relevant": ["margen"], "principals": ["group:ventas"], "facts": ["8 %"]}
+{"query": "¿Qué rebaja puedo hacer sin preguntar?", "relevant": [], "answerable": false}
+{"query": "descuento del 12 % a un cliente", "relevant": ["margen"], "principals": ["group:ventas"], "facts": ["jefatura de ventas"]}
+{"query": "descuento del 12 % a un cliente", "relevant": [], "answerable": false}
+{"query": "¿Cuál es la contraseña del wifi de invitados?", "relevant": [], "answerable": false}
+{"query": "¿Quién ganó el mundial de 2010?", "relevant": [], "answerable": false}
+{"query": "¿Hay guardería en la oficina?", "relevant": [], "answerable": false}
+{"query": "¿Cuál es la dirección de la sede en Lisboa?", "relevant": [], "answerable": false}
+{"query": "receta de tortilla de patatas", "relevant": [], "answerable": false}
+{"query": "¿Puedo llevar a mi perro al trabajo?", "relevant": [], "answerable": false}
+{"query": "¿Cuánto cotiza la acción de la empresa?", "relevant": [], "answerable": false}
+{"query": "¿Tenemos plan de pensiones?", "relevant": [], "answerable": false}
+{"query": "teléfono del director general", "relevant": [], "answerable": false}
+{"query": "¿Cuándo es la cena de Navidad?", "relevant": [], "answerable": false}

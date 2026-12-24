@@ -138,7 +138,7 @@ class Connection(_Owned):
     __tablename__ = "connection"
     __table_args__ = (
         UniqueConstraint("organization_id", "name"),
-        CheckConstraint("kind IN ('embedding', 'chat')", name="kind"),
+        CheckConstraint("kind IN ('embedding', 'chat', 'rerank')", name="kind"),
         CheckConstraint("boundary IN ('local', 'external')", name="boundary"),
     )
 
@@ -183,6 +183,9 @@ class KnowledgeBase(_Owned):
     )
     chat_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("connection.id", ondelete="SET NULL")
+    )
+    rerank_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("connection.id", ondelete="RESTRICT")
     )
     chunking: Mapped[Json]
     # Copia de la versión publicada, para no buscarla en cada consulta.

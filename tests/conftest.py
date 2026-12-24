@@ -219,6 +219,7 @@ def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[str, str]
         "KRONRAG_DATA_DIR": str(folder / "data"),
         "KRONRAG_PUBLIC_URL": url,
         "KRONRAG_PORT": str(port),
+        "KRONRAG_MODELS_DIR": str(folder / "models"),
         "PYTHONIOENCODING": "utf-8",
     }
     with psycopg.connect(f"{SERVER}/postgres", autocommit=True) as admin:

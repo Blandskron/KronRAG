@@ -13,3 +13,7 @@ licencia.
 
 Incluye KronDesignSystem (MIT), las fuentes Inter y JetBrains Mono (OFL-1.1),
 Swagger UI (Apache-2.0) y ReDoc (MIT). Sus licencias acompañan a cada copia.
+
+La imagen de Docker trae además el modelo multilingual-e5-small, de
+intfloat (Liang Wang y otros), con licencia MIT:
+https://huggingface.co/intfloat/multilingual-e5-small

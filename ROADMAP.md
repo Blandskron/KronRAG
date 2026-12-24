@@ -3,13 +3,12 @@
 Qué falta y en qué orden. Lo terminado sale de aquí: está en el [registro de cambios](CHANGELOG.md).
 
 - **Un paquete es una versión menor**, y se publica entero. Dentro, las tareas van en el orden de la tabla.
-- Los paquetes 2 y 3 van en ese orden: son la prioridad de la auditoría del 23-12-2026. El 1, privacidad e identidad, está terminado. Del 4 al 8 se pueden reordenar por demanda, si se respetan las dependencias.
+- El 3 va primero: es la prioridad que queda de la auditoría del 23-12-2026. El 1, privacidad e identidad, y el 2, calidad medida, están terminados. Del 4 al 8 se pueden reordenar por demanda, si se respetan las dependencias.
 - El identificador de una tarea no cambia aunque cambie de paquete.
 - No hay fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
 
 | Paquete | Al terminar se puede… |
 |---|---|
-| [2. Calidad medida](#2-calidad-medida) · **P1** | Saber cómo recupera con modelos reales, y mejorarlo |
 | [3. Observabilidad y operación](#3-observabilidad-y-operación) · **P2** | Seguir una consulta de punta a punta y operarlo con réplicas |
 | [4. Equipos y gobierno](#4-equipos-y-gobierno) | Dar servicio a varios equipos con roles y cuotas |
 | [5. Fuentes](#5-fuentes) | Mantener una base al día con lo que cambia fuera |
@@ -35,18 +34,7 @@ Un fallo se arregla o se escribe como límite; no se omite.
 | G8 Interfaz | Teclado, contraste y axe en claro y oscuro, móvil y escritorio |
 | G9 Documentación | Enlaces válidos; guías ejecutadas contra la imagen; `CHANGELOG` al día |
 
-Las pruebas usan modelos **simulados**. Una prueba con un modelo real se hace aparte y se dice.
-
-## 2. Calidad medida
-
-| ID | Tarea | Depende | Está hecho cuando | Tamaño |
-|---|---|---|---|---|
-| T1-15 | Medir con un modelo real | — | Un modelo de embeddings, uno de respuestas y un juez, con un conjunto público en español. Tabla con Recall@10 y nDCG@10 por modo, repetible con una orden | M |
-| T2-12 | Conjunto de referencia | T1-15 | 200 preguntas o más, con documentos sustituidos, restringidos y hostiles, códigos y preguntas sin respuesta. La CI falla si el modo híbrido baja del umbral | M |
-| T2-05 | Reranking | T2-12 | Mejora nDCG@10 con un intervalo que no incluye el cero, y se publica su latencia. Si falla, responde la fusión y lo avisa | M |
-| T2-09 | Embeddings en el proceso | T2-12 | Un modelo multilingüe pequeño, con hash fijado, sin servicio aparte ni cuenta | M |
-
-- **T2-05.** Protocolo `/rerank` sobre los candidatos ya filtrados por permisos, con tiempo límite. La posición y la nota anteriores se conservan en `signals`.
+Las pruebas usan modelos **simulados** o vectores grabados de uno real. Lo medido con modelos reales está en [evaluación](docs/evaluacion.md#medido-con-modelos-reales) y se repite con `deploy/benchmark.py`.
 
 ## 3. Observabilidad y operación
 
@@ -104,13 +92,13 @@ Las pruebas usan modelos **simulados**. Una prueba con un modelo real se hace ap
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T5-01 | Qdrant | T2-12 | Mismo conjunto de contrato que pgvector; consistencia comprobada tras un corte | L |
+| T5-01 | Qdrant | — | Mismo conjunto de contrato que pgvector; consistencia comprobada tras un corte | L |
 | T5-07 | Carga y límites publicados | T5-01 | Un millón de fragmentos: método, equipo, p50, p95 y recall frente a exacta | L |
 | T5-08 | Caché de embeddings de consulta | T5-07 | Aislada por organización; ahorro medido | S |
 
 ## 9. Versión 1.0
 
-Necesita los paquetes 2 a 8.
+Necesita los paquetes 3 a 8.
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
@@ -124,7 +112,7 @@ Necesita los paquetes 2 a 8.
 
 ## Después de la 1.0
 
-Se eligen por demanda. Las estrategias nuevas nacen apagadas y se comparan con T2-12.
+Se eligen por demanda. Las estrategias nuevas nacen apagadas y se comparan con el [conjunto de referencia](tests/reference).
 
 | ID | Tarea | Está hecho cuando | Tamaño |
 |---|---|---|---|

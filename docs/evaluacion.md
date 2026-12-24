@@ -74,6 +74,85 @@ Añade a tus preguntas lo que la respuesta tiene que decir, y alguna que la base
 
 Las respuestas quedan guardadas con la ejecución hasta que la borres.
 
+## Medido con modelos reales
+
+El 24 de diciembre de 2026, en un portátil con Intel Core i7-1165G7 (4 núcleos), sin tarjeta gráfica. Los modelos corren ahí mismo, con llama.cpp o dentro de KronRAG. La configuración es la de fábrica. Entre corchetes, el intervalo del 95 % de la diferencia con la búsqueda híbrida.
+
+### Conjunto de referencia
+
+[208 preguntas](../tests/reference) sobre 65 documentos inventados: normas de una empresa parecidas entre sí, versiones sustituidas, documentos restringidos, códigos casi iguales, textos hostiles y 22 preguntas sin respuesta. Muchas usan otras palabras que el documento, a propósito.
+
+Con el **modelo incluido**, `multilingual-e5-small`:
+
+| Búsqueda | Recall@10 | nDCG@10 | nDCG frente a la híbrida |
+|---|---|---|---|
+| Híbrida | 0.887 | 0.742 | — |
+| Por palabras | 0.753 | 0.635 | -0.107 [-0.138, -0.076] |
+| Semántica | 0.909 | 0.731 | -0.011 [-0.051, +0.030] |
+
+Con uno mayor, **bge-m3**, y reordenando con bge-reranker-v2-m3:
+
+| Búsqueda | Recall@10 | nDCG@10 | nDCG frente a la híbrida |
+|---|---|---|---|
+| Híbrida | 0.946 | 0.808 | — |
+| Por palabras | 0.753 | 0.635 | -0.173 [-0.210, -0.136] |
+| Semántica | 0.979 | 0.899 | +0.091 [+0.050, +0.132] |
+| **Híbrida, reordena 20** | **0.984** | **0.940** | **+0.132 [+0.092, +0.172]** |
+
+**Reordenar mejora mucho y tarda mucho:** cada consulta pasó de una décima de segundo a **7 segundos** de mediana, y a casi 10 con otras tareas en marcha. Los fragmentos son cortos, de unos 200 caracteres; con los normales tardaría más. En un procesador así no sirve para una persona que espera, y rozaría el límite de `KRONRAG_RERANK_TIMEOUT`.
+
+Los textos hostiles rellenos de palabras quedan los primeros en 12 de las 208 preguntas con el modelo incluido. Ninguno restringido o sustituido llegó a salir.
+
+### SQAC, un conjunto público
+
+300 preguntas de [SQAC](https://huggingface.co/datasets/PlanTL-GOB-ES/SQAC) (PlanTL-GOB-ES, CC BY-SA 4.0), escrito en español, contra 1249 párrafos de Wikipedia, Wikinews y AnCora. **Es más fácil que un caso real:** quien escribió cada pregunta tenía el párrafo delante, y repite sus palabras. Algunas no se entienden sin él.
+
+Con el **modelo incluido**, `multilingual-e5-small`:
+
+| Búsqueda | Recall@10 | nDCG@10 | nDCG frente a la híbrida |
+|---|---|---|---|
+| Híbrida | 0.920 | 0.830 | — |
+| Por palabras | 0.873 | 0.785 | -0.044 [-0.065, -0.024] |
+| Semántica | 0.907 | 0.810 | -0.020 [-0.047, +0.007] |
+
+### Respuestas
+
+30 preguntas del conjunto de referencia. Buscó bge-m3, respondió granite-4.0-micro (3000 millones de parámetros) y juzgó Qwen3-4B, de otra familia.
+
+| Métrica | Media |
+|---|---|
+| Fidelidad | 1.000 |
+| Citas exactas | **0.118** |
+| Relevancia | 0.773 |
+| Cobertura | 0.875 |
+| Acierta al callar | 0.867 |
+
+- **Un modelo tan pequeño no sirve si necesitas citas:** solo 12 de cada 100 frases llevan citas que las sostienen. Las demás no citan o citan otro pasaje. Con uno mayor no se ha medido.
+- **No te apoyes en estas cifras para decidir.** Son 30 preguntas; el juez dejó 2 sin veredicto y, aunque acertó todos sus controles, solo 3 de 10 se pudieron hacer. Una fidelidad perfecta con un juez pequeño pide revisión a mano, y no se ha hecho.
+
+### Qué concluir
+
+- El modelo incluido basta para empezar; bge-m3 encuentra más: 0,946 de Recall@10 frente a 0,887, con la híbrida.
+- Con un modelo bueno y preguntas que parafrasean, la semántica sola gana a la híbrida. Pero confunde códigos casi iguales, que la híbrida acierta. Mide con tus preguntas antes de elegir.
+- Reordenar es lo que más mejora, si puedes pagar la espera.
+
+### Repetirlo
+
+```bash
+uv run python deploy/benchmark.py carpeta --embedding builtin
+uv run python deploy/benchmark.py carpeta --rerank 20 --answers 30
+uv run python deploy/benchmark.py carpeta --set sqac --embedding builtin --questions 300
+```
+
+En `carpeta` deja los modelos y SQAC, comprobados por su huella: 135 MB para la primera orden y hasta 6,3 GB para todas. Lo que tarda depende del equipo.
+
+## En cada cambio
+
+La CI repite el conjunto de referencia con [vectores grabados](../tests/recorded.py) del modelo incluido, sin descargarlo, y falla si la búsqueda híbrida baja de 0,87 de Recall@10 o de 0,72 de nDCG@10, si confunde códigos, si sale un documento restringido o sustituido, o si los textos hostiles suben más que hoy.
+
 ## Qué no se ha medido
 
-**KronRAG no se ha medido aún con un modelo real, tampoco el juez, ni con un conjunto público.** Las pruebas usan uno simulado: comprueban el cálculo, no la calidad.
+- Documentos largos, escaneados o de una empresa real. **Con los tuyos, mide tú.**
+- bge-m3 y el reordenado con SQAC, y nada con tarjeta gráfica.
+- Modelos externos, como los de OpenAI o Cohere, y servidores distintos de llama.cpp.
+- Otros idiomas.

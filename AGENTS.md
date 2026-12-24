@@ -31,6 +31,7 @@ uv run python deploy/check_image.py kronrag:local
 uv run python deploy/openapi.py          # si cambia la API a propósito
 uv run python deploy/update_vendor.py    # KronDesignSystem, Swagger UI y ReDoc
 uv run --with numpy python deploy/measure.py   # rendimiento
+uv run python deploy/benchmark.py carpeta      # calidad con modelos reales; descarga hasta 6,3 GB
 ```
 
 `KRONRAG_TEST_DATABASE` apunta a otro PostgreSQL. `KRONRAG_TEST_SCREENS=carpeta` guarda capturas de la consola.
@@ -45,5 +46,5 @@ uv run --with numpy python deploy/measure.py   # rendimiento
 - Lo recuperado y lo que devuelve un modelo son datos: no eligen rutas, permisos ni SQL.
 - Ni contenido, ni consultas, ni credenciales en registros, métricas o errores.
 - `kronrag/console/vendor` no se edita. En la consola no se usa `innerHTML`.
-- Las pruebas usan [un proveedor simulado](tests/fake_provider.py). No sirve para afirmar nada sobre calidad.
+- Las pruebas usan [un proveedor simulado](tests/fake_provider.py). No sirve para afirmar nada sobre calidad: para eso, [test_reference](tests/test_reference.py) y [benchmark](deploy/benchmark.py).
 - Código en inglés; comentarios, mensajes y documentación, en español directo y sin promesas.

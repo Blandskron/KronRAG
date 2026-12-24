@@ -424,3 +424,12 @@ def test_database_errors_do_not_log_content(database):
     assert "76.543" not in line
     assert "SQLSTATE 22P02" in line
     assert "RuntimeError: falló" in line
+
+
+def test_stored_files_never_leave_their_folder():
+    from kronrag.ingestion import files
+
+    assert files.path_for("a/b/c").parts[-4:] == ("files", "a", "b", "c")
+    for wrong in ("../fuera", "a/../../fuera", "/etc/passwd"):
+        with pytest.raises(ValueError, match=r"fuera|passwd"):
+            files.path_for(wrong)

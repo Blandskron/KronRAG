@@ -26,7 +26,15 @@ class Usage:
 
 
 class EmbeddingModel(Protocol):
+    usage: Usage
+
     def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+class Reranker(Protocol):
+    def rerank(self, query: str, texts: list[str], *, timeout: float) -> list[float]:
+        """Una nota por texto, en el mismo orden. Solo se comparan entre sí."""
+        ...
 
 
 class ChatModel(Protocol):

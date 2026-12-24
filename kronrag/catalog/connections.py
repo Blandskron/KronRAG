@@ -13,7 +13,8 @@ from kronrag.core import crypto, net
 from kronrag.core.db import transaction
 from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError
 from kronrag.core.models import Connection, KnowledgeBase, KnowledgeIndex
-from kronrag.providers import Target
+from kronrag.providers import Target, local
+from kronrag.providers.embeddings import embeddings
 from kronrag.providers.openai_compatible import OpenAICompatible
 
 _MAX_DIMENSIONS = 16_000
@@ -59,10 +60,22 @@ def create(
 ) -> Connection:
     actor.require_all_bases()
     base_url = base_url.strip().rstrip("/")
-    try:
-        net.resolve(httpx.URL(base_url), "provider")
-    except httpx.InvalidURL as error:
-        raise Invalid("La dirección no es válida.") from error
+    if base_url == local.ADDRESS:
+        included = local.MODELS.get(model)
+        if included is None or kind != "embedding":
+            raise Invalid(f"Para embeddings, viene incluido: {', '.join(local.MODELS)}.")
+        # No sale de aquí, lo diga quien lo diga, y sin sus prefijos encuentra peor.
+        boundary, api_key = "local", None
+        prefixes = {
+            "query_prefix": included.query_prefix,
+            "document_prefix": included.document_prefix,
+        }
+        options = {**options, **prefixes, "request_dimensions": None}
+    else:
+        try:
+            net.resolve(httpx.URL(base_url), "provider")
+        except httpx.InvalidURL as error:
+            raise Invalid("La dirección no es válida.") from error
     taken = select(Connection.id).where(
         Connection.organization_id == actor.organization_id, Connection.name == name
     )
@@ -104,6 +117,7 @@ def remove(session: Session, actor: Actor, connection_id: uuid.UUID) -> None:
             or_(
                 KnowledgeBase.embedding_id == connection.id,
                 KnowledgeBase.chat_id == connection.id,
+                KnowledgeBase.rerank_id == connection.id,
                 KnowledgeIndex.embedding_id == connection.id,
             ),
         )
@@ -126,7 +140,14 @@ def test(actor: Actor, connection_id: uuid.UUID) -> dict[str, Any]:
         messages = [{"role": "user", "content": "Responde solo: ok"}]
         reply = "".join(model.stream(messages, max_tokens=256))
         return {"ok": True, "dimensions": None, "reply": reply[:200]}
-    dimensions = len(model.embed(["prueba"])[0])
+    if kind == "rerank":
+        texts = ["El perro duerme en el sofá.", "El plazo de devolución es de 30 días."]
+        first, second = model.rerank("¿Cuánto tiempo tengo para devolver algo?", texts, timeout=30)
+        # Si no distingue algo tan fácil, no es un modelo de reordenar o está mal servido.
+        if second <= first:
+            raise ProviderError("El modelo responde, pero no ordena bien un caso evidente.")
+        return {"ok": True, "dimensions": None, "reply": None}
+    dimensions = len(embeddings(destination).embed(["prueba"])[0])
     if dimensions > _MAX_DIMENSIONS:
         raise ProviderError(f"pgvector admite hasta {_MAX_DIMENSIONS} dimensiones.")
     with transaction() as session:

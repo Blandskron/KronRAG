@@ -92,7 +92,7 @@
 
 - **Porque** cada modelo cuenta distinto y su tokenizador puede no estar disponible. Un número exacto de otro modelo sería falsa precisión.
 - La estimación tira hacia arriba: un token por cada tres caracteres, y uno por carácter en escrituras sin espacios.
-- **Revisar si** un modelo local entra en el proceso (T2-09): traerá su tokenizador.
+- El modelo incluido (ADR-26) trae su tokenizador, pero no sirve para contar los tokens de otro: el presupuesto es del modelo que responde.
 
 ## ADR-10
 
@@ -221,3 +221,36 @@
 - El original se conserva tal cual: sin él no se podría cambiar de regla. Quien no pueda guardarlo, que lo limpie antes de cargarlo.
 - Cambiar la regla no toca lo ya cargado hasta pedirlo: volver a procesar cuesta embeddings. La base avisa mientras tanto.
 - Si lo ya publicado pasa a estar prohibido, deja de responder al procesarlo de nuevo.
+
+## ADR-25
+
+**Reordenar es opcional, posterior a la fusión y prescindible: si falla, responde la fusión y lo avisa.**
+
+- Un modelo lee la pregunta junto a cada uno de los primeros candidatos y decide su orden. Se habla el protocolo `/rerank` de llama.cpp, vLLM, Jina y Cohere.
+- **Recibe solo lo que la consulta ya podía ver.** Tras la llamada se vuelven a comprobar los permisos: podrían haber cambiado mientras tanto.
+- `score` sigue siendo la nota de la fusión, y la del modelo va en `signals.rerank`: así una nota no cambia de escala según la configuración.
+- Cuántos se reordenan va con la configuración publicada (ADR-19); el modelo, con la base. Lo no enviado queda detrás, en su orden.
+- Bases con modelos distintos no se reordenan juntas: sus notas no se comparan.
+- **Coste:** es lo más lento de una consulta. Nace apagado; cuánto mejora y cuánto tarda está en [evaluación](evaluacion.md#medido-con-modelos-reales).
+
+## ADR-26
+
+**La imagen trae un modelo de embeddings pequeño, `multilingual-e5-small`, que corre en el mismo proceso.**
+
+- Con él se busca por significado desde el primer minuto, sin cuenta, red ni otro contenedor.
+- Es una conexión más, con `builtin` en lugar de dirección. No es la opción por defecto: quien solo busca por palabras no paga su memoria.
+- **Fijado por su huella** al construir la imagen y al cargarlo. Nada se descarga en marcha. Licencia MIT.
+- Se ejecuta con ONNX Runtime en CPU, cuantizado a 8 bits. **Descartado:** PyTorch, que añade gigabytes, y descargarlo la primera vez, que rompe una instalación sin red.
+- **ONNX Runtime envía datos de uso a Microsoft** en sus versiones oficiales. Aquí está apagado, en la imagen y en el código, antes de cargarlo. Una prueba lo vigila.
+- **Límites:** lee hasta 512 tokens de cada fragmento, y otra CPU cambia los vectores en milésimas. bge-m3, mayor, [encuentra más](evaluacion.md#medido-con-modelos-reales).
+- **Coste:** 140 MB más de descarga y 290 MB más en disco, la mitad del modelo y la mitad de ONNX Runtime y NumPy.
+
+## ADR-27
+
+**La calidad se mide de dos maneras: en cada cambio, con vectores grabados; a mano, con modelos reales.**
+
+- **En la CI**, un conjunto propio de más de 200 preguntas y los vectores que dio el modelo incluido, guardados en el repositorio. Sin descargas, con el mismo resultado siempre. Si cambia un texto o la fragmentación, la prueba pide volver a grabarlos.
+- **A mano**, `deploy/benchmark.py` sirve los modelos con llama.cpp y mide el mismo conjunto y SQAC, público y escrito en español. Todo fijado por huella.
+- El que responde y el juez son de familias distintas (ADR-21).
+- **Descartado:** los conjuntos traducidos del inglés, que miden también la traducción, y copiar SQAC aquí: su licencia, CC BY-SA 4.0, no es la de este repositorio.
+- **Límite:** el conjunto propio lo escribió quien escribió el código. Vigila que nada empeore; para saber cómo irá con tus documentos, mide con los tuyos.

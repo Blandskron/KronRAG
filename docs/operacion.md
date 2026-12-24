@@ -32,6 +32,8 @@ Se hace en la consola, en **Modelos**. Vale cualquier servicio con la API de Ope
 | Ollama en otro contenedor | `http://ollama:11434/v1` | `bge-m3` |
 | Ollama en tu equipo | `http://host.docker.internal:11434/v1` | `bge-m3` |
 
+**Sin conectar nada:** en **Modelos**, pulsa **Usar el modelo incluido**. Es `multilingual-e5-small`, viene en la imagen y calcula los embeddings ahí mismo, sin red ni cuenta. Es pequeño y solo lee unos 1500 caracteres de cada fragmento: para más calidad, conecta otro. [Cuánto se nota](evaluacion.md#medido-con-modelos-reales).
+
 Un modelo en tu red necesita permiso en `KRONRAG_PRIVATE_PROVIDERS`. Compose ya autoriza los dos de Ollama, y puede levantarlo:
 
 ```bash
@@ -39,9 +41,11 @@ docker compose --profile ollama up -d --wait
 docker compose exec ollama ollama pull bge-m3
 ```
 
-**Nada de esto se ha probado aún con un modelo real**: solo con un servidor simulado que habla el mismo protocolo.
+**Probado con modelos reales** servidos por llama.cpp. OpenAI, Azure OpenAI, Ollama, vLLM y LM Studio hablan el mismo protocolo, pero con ellos no se ha probado.
 
 Algunos modelos piden un prefijo. En E5, `query: ` y `passage: `. Míralo en su ficha y ponlo en **Opciones de embeddings**.
+
+**Reordenar.** Un tercer tipo de modelo lee la pregunta con los primeros resultados y decide cuál va antes. Necesita un servicio con `/rerank`, como llama.cpp o vLLM: Ollama no lo tiene. Conéctalo con el uso **Reordenar**, elígelo en la base y di en **Búsqueda** cuántos reordena; con 0 está apagado. Recibe el texto de esos fragmentos y alarga cada consulta: **mide antes de encenderlo**. Si falla o tarda más de `KRONRAG_RERANK_TIMEOUT`, se responde sin reordenar y `warnings` lo dice.
 
 ## Configuración
 
@@ -61,6 +65,8 @@ Algunos modelos piden un prefijo. En E5, `query: ` y `passage: `. Míralo en su 
 | `KRONRAG_MAX_DOCUMENT_CHARS` | `20000000` | Texto de un documento |
 | `KRONRAG_EXTRACTION_TIMEOUT`, `KRONRAG_EXTRACTION_MEMORY_MB` | `120`, `1024` | Límites de la extracción |
 | `KRONRAG_PROVIDER_TIMEOUT` | `60` | Segundos que se espera a un modelo |
+| `KRONRAG_RERANK_TIMEOUT` | `10` | Segundos que una consulta espera a que se reordene |
+| `KRONRAG_MODELS_DIR` | `/opt/models` en la imagen | Dónde está el modelo incluido |
 | `KRONRAG_JOB_ATTEMPTS`, `KRONRAG_JOB_LEASE` | `5`, `60` | Intentos de un trabajo y segundos hasta darlo por perdido |
 | `KRONRAG_HNSW_THRESHOLD` | `10000` | Fragmentos desde los que la búsqueda pasa a ser aproximada |
 | `KRONRAG_SESSION_HOURS` | `12` | Duración de una sesión |

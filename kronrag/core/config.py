@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     # Archivos originales y, si no se monta aparte, la clave maestra.
     data_dir: Path = Path("data")
     master_key_file: Path | None = None
+    # El modelo de embeddings incluido. En la imagen ya está.
+    models_dir: Path = Path("models")
     public_url: str = "http://localhost:8060"
     host: str = "127.0.0.1"
     port: int = 8060
@@ -32,6 +34,8 @@ class Settings(BaseSettings):
     extraction_timeout: Annotated[int, Field(ge=1)] = 120
     extraction_memory_mb: Annotated[int, Field(ge=256)] = 1024
     provider_timeout: Annotated[int, Field(ge=1)] = 60
+    # Más corto: pasado ese tiempo, la consulta responde sin reordenar.
+    rerank_timeout: Annotated[int, Field(ge=1)] = 10
 
     job_attempts: Annotated[int, Field(ge=1, le=20)] = 5
     job_lease: Annotated[int, Field(ge=5)] = 60

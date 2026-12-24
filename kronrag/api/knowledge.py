@@ -209,7 +209,14 @@ def update_base(
     Cambiar `retrieval` publica otra versión, que vale desde la siguiente consulta.
     """
     values = body.model_dump(exclude_unset=True)
-    optional = {"embedding_id", "chat_id", "identity_id", "documents_days", "versions_days"}
+    optional = {
+        "embedding_id",
+        "chat_id",
+        "rerank_id",
+        "identity_id",
+        "documents_days",
+        "versions_days",
+    }
     for name, value in values.items():
         if value is None and name not in optional:
             raise Invalid(f"«{name}» no puede ser nulo.")
