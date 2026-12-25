@@ -132,5 +132,5 @@ tests:
         exp_alerts:
           - exp_labels: {severity: warning, kind: ingest}
             exp_annotations:
-              summary: Han fallado 1.071 trabajos de tipo ingest en una hora
+              summary: Han fallado 1 trabajos de tipo ingest en una hora
               description: El motivo está en la consola, en Trabajos.

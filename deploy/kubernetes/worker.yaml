@@ -14,6 +14,8 @@ spec:
     spec:
       # No habla con la API de Kubernetes: sin credencial suya hay una menos que robar.
       automountServiceAccountToken: false
+      # Con el servicio llamado «kronrag», Kubernetes pondría KRONRAG_PORT=tcp://… y no arrancaría.
+      enableServiceLinks: false
       terminationGracePeriodSeconds: 60
       securityContext:
         runAsNonRoot: true

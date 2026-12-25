@@ -40,20 +40,9 @@ Las pruebas usan modelos **simulados** o vectores grabados de uno real. Lo medid
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T5-05 | Alertas y panel | — | Reglas de Prometheus probadas | S |
-| T5-03 | Archivos en S3 | — | Migración desde el volumen | M |
-| T5-09 | Copia y recuperación | T5-03 | Ensayo completo con tiempos | M |
-| T5-06 | Kubernetes | T5-03 | Probado en CI con un clúster efímero; workers independientes | M |
+| T5-09 | Copia y recuperación | — | Ensayo completo con tiempos | M |
 
-**En curso.** T5-04, las trazas, está terminada. El resto está escrito y en el repositorio, pero **no cumple aún su criterio**:
-
-| ID | Qué hay | Qué falta |
-|---|---|---|
-| T5-05 | Reglas, sus pruebas y el panel, en `deploy/observability` | Verlas pasar con Prometheus y Grafana reales |
-| T5-03 | S3 y `kronrag move-files`, probados con un servidor simulado y los ejemplos de firma de AWS | Verlo pasar con versitygw, que es un servidor ajeno |
-| T5-09 | `deploy/recovery.py` | **No funciona:** falla con un 422 al crear la conexión del modelo. Después, medir y publicar los tiempos |
-| T5-06 | `deploy/kubernetes` y su prueba con k3s | Ejecutarla por primera vez. Necesita una imagen posterior a la 0.1.0 |
-
+- **T5-09.** `deploy/recovery.py` está escrito y **no funciona**: falla con un 422 al crear la conexión del modelo simulado. Después, medir y publicar los tiempos. Falta también el ensayo con los archivos en S3.
 
 ## 4. Equipos y gobierno
 

@@ -138,12 +138,16 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         shown = subprocess.run(["docker", "port", name, "7070"], capture_output=True, text=True)
         port = shown.stdout.split(":")[-1].strip()
         _configure(monkeypatch, f"http://127.0.0.1:{port}")
-        for _ in range(60):
+        # Para él, una carpeta es un contenedor.
+        inside = ["docker", "exec", name, "mkdir", "-p", "/data/originales"]
+        subprocess.run(inside, check=True, capture_output=True)
+        for attempt in range(60):
             try:
-                # Crear el contenedor es guardar «nada» en su raíz.
-                files.S3()._bucket.put("", b"")
+                assert files.store().listing() == {}
                 break
             except StorageError:
+                if attempt == 59:
+                    raise
                 time.sleep(0.5)
         yield
     finally:

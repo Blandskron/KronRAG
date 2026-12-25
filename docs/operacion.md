@@ -121,7 +121,7 @@ Haz una copia y lee el [registro de cambios](../CHANGELOG.md): alguna versión p
 
 - `/health/live`: el proceso responde. `/health/ready`: la base de datos y los workers también. Un modelo caído no cuenta: reiniciar no lo arregla.
 - `/metrics`, con `Authorization: Bearer <KRONRAG_METRICS_TOKEN>`, en formato Prometheus. Con papeles separados, léelo de cada contenedor.
-- **Alertas y panel**, listos para copiar, en [deploy/observability](../deploy/observability): seis reglas de Prometheus con sus pruebas y un panel de Grafana. Los umbrales son un punto de partida, y aún no se han probado con los programas reales (T5-05).
+- **Alertas y panel**, listos para copiar, en [deploy/observability](../deploy/observability): seis reglas de Prometheus con sus pruebas y un panel de Grafana. Los umbrales son un punto de partida.
 - Los registros son JSON, con `request_id` y, si hay trazas, `trace_id`. No llevan contenido, consultas ni credenciales.
 - Los trabajos fallidos están en **Trabajos**, con su motivo, y se reintentan desde el documento.
 
@@ -151,8 +151,6 @@ Separa los papeles: los contenedores que quieras con `KRONRAG_ROLE=api` y con `w
 
 ## Kubernetes
 
-> **Sin probar todavía** en un clúster: es la tarea T5-06 del [roadmap](../ROADMAP.md#3-observabilidad-y-operación).
-
 [deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.** Necesita una versión posterior a la 0.1.0.
 
 ```bash
@@ -171,6 +169,7 @@ kubectl -n kronrag apply -k deploy/kubernetes
 kubectl -n kronrag exec deployment/kronrag-api -- kronrag setup-code
 ```
 
+- Si escribes tus propios manifiestos, pon `enableServiceLinks: false`: con un servicio llamado `kronrag`, Kubernetes define `KRONRAG_PORT` y KronRAG no arranca.
 - El `Service` se llama `kronrag`. La entrada con HTTPS depende de tu clúster y no viene.
 - Los workers se escalan solos o a mano, sin tocar la API: `kubectl -n kronrag scale deployment/kronrag-worker --replicas=4`. `kronrag_jobs_waiting` dice cuánto espera.
 - Si ya tenías una instalación, usa **su** clave maestra: con otra, KronRAG no arranca.
