@@ -125,12 +125,12 @@ def test_delete_removes_everything(api, work):
     base = api.base()
     document = api.text(base, "Un secreto que olvidar.")["document"]["id"]
     work()
-    before = files.stored()
+    before = set(files.store().listing())
     api("DELETE", f"/documents/{document}", 204)
     assert api.search(base, "secreto") == []
     api("GET", f"/documents/{document}", 404)
     work()
-    assert len(files.stored()) == len(before) - 1
+    assert len(set(files.store().listing())) == len(before) - 1
     api.text(base, "Otro documento.")
     work()
     api("DELETE", f"/knowledge-bases/{base}", 204)

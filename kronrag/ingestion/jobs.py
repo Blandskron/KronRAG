@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
-from kronrag.core import metrics
+from kronrag.core import metrics, tracing
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
 from kronrag.core.models import Job, now
@@ -36,6 +36,9 @@ def enqueue(
     payload: dict[str, Any],
     knowledge_base_id: uuid.UUID | None = None,
 ) -> Job:
+    if origin := tracing.carrier():
+        # Quien siga la carga de un documento llega así a su procesamiento.
+        payload = {**payload, "traceparent": origin}
     job = Job(
         organization_id=organization_id,
         kind=kind,

@@ -2,9 +2,12 @@
 
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from opentelemetry.trace import Span
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -12,7 +15,7 @@ from kronrag.access import identity
 from kronrag.access.actor import Actor
 from kronrag.access.identity import Source
 from kronrag.catalog import connections
-from kronrag.core import metrics
+from kronrag.core import metrics, tracing
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
 from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError, Unauthorized
@@ -84,6 +87,7 @@ class Outcome:
     warnings: list[str]
     milliseconds: int
     configurations: list[Configuration]
+    top_k: int
     usage: dict[str, int] = field(default_factory=dict)
 
 
@@ -254,7 +258,44 @@ def _rerank(
     return dict(zip(chosen, scores, strict=True))
 
 
+@contextmanager
+def _stage(name: str) -> Iterator[Span]:
+    """Una etapa, medida igual en la métrica y en la traza."""
+    with metrics.SEARCH.labels(name).time(), tracing.span(name) as span:
+        yield span
+
+
 def search(actor: Actor, query: Query) -> Outcome:
+    attributes = {"gen_ai.operation.name": "retrieval"}
+    with tracing.span("retrieval", attributes) as span:
+        outcome = _search(actor, query)
+        if span.is_recording():
+            _describe(span, actor, outcome)
+        return outcome
+
+
+def _describe(span: Span, actor: Actor, outcome: Outcome) -> None:
+    """Qué se buscó y qué salió, sin decir qué se preguntó."""
+    used = outcome.configurations
+    span.set_attributes(
+        {
+            "gen_ai.retrieval.top_k": outcome.top_k,
+            "gen_ai.retrieval.documents": [
+                {"id": str(passage.chunk_id), "score": passage.score}
+                for passage in outcome.passages
+            ],
+            "kronrag.organization.id": str(actor.organization_id),
+            "kronrag.knowledge_base.ids": [str(item.knowledge_base_id) for item in used],
+            "kronrag.configuration.versions": [item.version for item in used],
+            "kronrag.configuration.modified": any(item.modified for item in used),
+            "kronrag.retrieval.mode": outcome.mode,
+            "kronrag.retrieval.results": len(outcome.passages),
+            "kronrag.retrieval.warnings": len(outcome.warnings),
+        }
+    )
+
+
+def _search(actor: Actor, query: Query) -> Outcome:
     started = time.perf_counter()
     question = query.text.strip()
     if not question:
@@ -270,7 +311,7 @@ def search(actor: Actor, query: Query) -> Outcome:
     warnings: list[str] = []
     usage: dict[str, int] = {}
     # Fuera de toda transacción: el proveedor puede tardar.
-    with metrics.SEARCH.labels("embedding").time():
+    with _stage("embedding"):
         vectors = _embed(bases, question, warnings, usage)
 
     rankings: list[tuple[float, list[Hit]]] = []
@@ -280,7 +321,7 @@ def search(actor: Actor, query: Query) -> Outcome:
             config = base.config
             found: list[tuple[str, float, list[Hit]]] = []
             if base.connection_id in vectors and config.mode != "lexical":
-                with metrics.SEARCH.labels("semantic").time():
+                with _stage("semantic"):
                     hits = STORE.search(
                         session,
                         base.index,
@@ -292,7 +333,7 @@ def search(actor: Actor, query: Query) -> Outcome:
                     hits = [hit for hit in hits if hit.score >= config.min_similarity]
                 found.append(("semantic", config.semantic_weight, hits))
             if config.mode != "semantic":
-                with metrics.SEARCH.labels("lexical").time():
+                with _stage("lexical"):
                     hits = lexical.search(
                         session,
                         base.index.id,
@@ -317,7 +358,7 @@ def search(actor: Actor, query: Query) -> Outcome:
     if reranking:
         order = [chunk_id for chunk_id, _ in fused]
         # Solo recibe lo que quien pregunta puede ver, y sin ninguna transacción abierta.
-        with metrics.SEARCH.labels("rerank").time():
+        with _stage("rerank"):
             scores = _rerank(bases, question, order, rows, warnings, usage)
         for rank, (chunk_id, score) in enumerate(fused, 1):
             signals[chunk_id]["fusion"] = {"rank": rank, "score": round(score, 6)}
@@ -347,7 +388,7 @@ def search(actor: Actor, query: Query) -> Outcome:
     metrics.RESULTS.observe(len(passages))
     elapsed = int(seconds * 1000)
     used = [base.used for base in bases]
-    return Outcome(passages, config.mode, warnings, elapsed, used, usage)
+    return Outcome(passages, config.mode, warnings, elapsed, used, config.top_k, usage)
 
 
 def note(

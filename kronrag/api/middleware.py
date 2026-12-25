@@ -4,10 +4,11 @@ import logging
 import time
 import uuid
 
+from opentelemetry.trace import SpanKind, Status, StatusCode
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from kronrag.core import metrics
+from kronrag.core import metrics, tracing
 from kronrag.core.config import settings
 from kronrag.core.logs import request_id
 
@@ -22,6 +23,7 @@ _CONSOLE_CSP = (
 _DOCS_CSP = _CONSOLE_CSP.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'") + (
     "; worker-src 'self' blob:"
 )
+_PROBES = ("/health/live", "/health/ready", "/metrics")
 # Margen para los campos que acompañan al archivo.
 _FORM_MARGIN = 1024 * 1024
 
@@ -79,20 +81,22 @@ class Envelope:
             await enveloped({"type": "http.response.start", "status": 413, "headers": headers})
             await send({"type": "http.response.body", "body": body})
 
-        try:
-            declared = Headers(scope=scope).get("content-length", "0")
-            if not declared.isdigit() or int(declared) > limit:
-                await refuse()
-            else:
-                await self._app(scope, limited, enveloped)
-        except _TooLarge:
-            if not responded:
-                await refuse()
-        finally:
+        async def respond() -> None:
+            try:
+                declared = Headers(scope=scope).get("content-length", "0")
+                if not declared.isdigit() or int(declared) > limit:
+                    await refuse()
+                else:
+                    await self._app(scope, limited, enveloped)
+            except _TooLarge:
+                if not responded:
+                    await refuse()
+
+        def finish() -> str:
+            route: str = getattr(scope.get("route"), "path", "otra")
             seconds = time.perf_counter() - started
-            route = getattr(scope.get("route"), "path", "otra")
             metrics.HTTP.labels(scope["method"], route, status).observe(seconds)
-            if route not in ("/health/live", "/health/ready", "/metrics"):
+            if route not in _PROBES:
                 log.info(
                     "Petición",
                     extra={
@@ -102,4 +106,34 @@ class Envelope:
                         "milliseconds": int(seconds * 1000),
                     },
                 )
+            return route
+
+        try:
+            if scope["path"] in _PROBES:
+                try:
+                    await respond()
+                finally:
+                    finish()
+                return
+            attributes = {
+                "http.request.method": scope["method"],
+                "url.scheme": scope["scheme"],
+                "kronrag.request_id": identifier,
+            }
+            origin = tracing.parent(Headers(scope=scope))
+            with tracing.span("HTTP", attributes, kind=SpanKind.SERVER, parent=origin) as span:
+                try:
+                    await respond()
+                finally:
+                    route = finish()
+                    # FastAPI la da sin el prefijo con que se incluyó. La métrica sigue así.
+                    if route.startswith("/") and scope["path"].startswith("/api/v1/"):
+                        route = f"/api/v1{route}"
+                    # Con la plantilla de la ruta: la dirección real puede llevar cualquier cosa.
+                    span.update_name(f"{scope['method']} {route}")
+                    span.set_attribute("http.route", route)
+                    span.set_attribute("http.response.status_code", status)
+                    if status >= 500:
+                        span.set_status(Status(StatusCode.ERROR))
+        finally:
             request_id.reset(token)

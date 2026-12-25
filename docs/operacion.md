@@ -70,7 +70,13 @@ Algunos modelos piden un prefijo. En E5, `query: ` y `passage: `. Míralo en su 
 | `KRONRAG_JOB_ATTEMPTS`, `KRONRAG_JOB_LEASE` | `5`, `60` | Intentos de un trabajo y segundos hasta darlo por perdido |
 | `KRONRAG_HNSW_THRESHOLD` | `10000` | Fragmentos desde los que la búsqueda pasa a ser aproximada |
 | `KRONRAG_SESSION_HOURS` | `12` | Duración de una sesión |
+| `KRONRAG_S3_BUCKET` | — | Contenedor de S3 para los originales. Sin él, van al volumen |
+| `KRONRAG_S3_ENDPOINT`, `KRONRAG_S3_REGION` | La de AWS, `us-east-1` | Dirección de otro servicio compatible, y la región |
+| `KRONRAG_S3_ACCESS_KEY_ID`, `KRONRAG_S3_SECRET_ACCESS_KEY` | — | Con permiso para guardar, leer, borrar y listar |
+| `KRONRAG_S3_PREFIX` | — | Carpeta dentro del contenedor |
 | `KRONRAG_METRICS_TOKEN` | — | Sin él, `/metrics` no existe |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | — | Adónde se envían las [trazas](#trazas). Sin ella, no hay |
+| `OTEL_EXPORTER_OTLP_HEADERS` | — | Cabeceras para el recolector: `nombre=valor`, separadas por comas |
 | `KRONRAG_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 **Tu propio PostgreSQL:** crear la extensión `vector` exige un superusuario. Si tu usuario no lo es, que un administrador ejecute antes `CREATE EXTENSION vector; CREATE EXTENSION unaccent;`.
@@ -114,13 +120,59 @@ Haz una copia y lee el [registro de cambios](../CHANGELOG.md): alguna versión p
 ## Vigilar
 
 - `/health/live`: el proceso responde. `/health/ready`: la base de datos y los workers también. Un modelo caído no cuenta: reiniciar no lo arregla.
-- `/metrics`, con `Authorization: Bearer <KRONRAG_METRICS_TOKEN>`, en formato Prometheus.
-- Los registros son JSON, con `request_id`. No llevan contenido, consultas ni credenciales.
+- `/metrics`, con `Authorization: Bearer <KRONRAG_METRICS_TOKEN>`, en formato Prometheus. Con papeles separados, léelo de cada contenedor.
+- **Alertas y panel**, listos para copiar, en [deploy/observability](../deploy/observability): seis reglas de Prometheus con sus pruebas y un panel de Grafana. Los umbrales son un punto de partida.
+- Los registros son JSON, con `request_id` y, si hay trazas, `trace_id`. No llevan contenido, consultas ni credenciales.
 - Los trabajos fallidos están en **Trabajos**, con su motivo, y se reintentan desde el documento.
+
+### Trazas
+
+Con `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318`, KronRAG envía trazas por OTLP sobre HTTP a cualquier recolector de OpenTelemetry. Se ve cuánto tarda cada etapa de una búsqueda, cada modelo y cada sentencia de PostgreSQL.
+
+- **Para seguir una consulta desde tu aplicación,** envía la cabecera `traceparent`. Las bibliotecas de OpenTelemetry la ponen solas.
+- La ingestión de un documento va en otra traza, enlazada a la petición que lo cargó.
+- **No llevan contenido:** ni la pregunta, ni textos, ni títulos. Sí llevan identificadores, nombres de modelos y puntuaciones.
+- Valen también `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` y, para guardar solo una parte, `OTEL_TRACES_SAMPLER`.
+
+## Archivos en S3
+
+Los originales pueden ir a Amazon S3 o a un servicio compatible en lugar del volumen. Hace falta para repartir KronRAG en varias máquinas.
+
+1. Crea el contenedor y una clave que pueda guardar, leer, borrar y listar en él. Los permisos que AWS da a la máquina no se usan: tiene que ser una clave.
+2. Para KronRAG y pon las variables `KRONRAG_S3_*`.
+3. Copia lo que ya hay: `docker compose run --rm kronrag move-files`. Si se corta, repítela: sigue donde estaba.
+4. Arranca y comprueba con `kronrag verify`.
+
+El volumen no se borra: volver atrás es quitar `KRONRAG_S3_BUCKET`, aunque lo cargado después se quedará en S3. **La clave maestra sigue en el volumen.**
 
 ## Escalar
 
-Separa los papeles: un contenedor con `KRONRAG_ROLE=api` y los que quieras con `worker`. **Comparten base de datos y volumen**, así que hoy tienen que estar en la misma máquina o usar un volumen de red. S3 y Kubernetes son las tareas T5-03 y T5-06 del [roadmap](../ROADMAP.md#3-observabilidad-y-operación).
+Separa los papeles: los contenedores que quieras con `KRONRAG_ROLE=api` y con `worker`. Comparten la base de datos, los archivos y **la misma clave maestra**. En una máquina basta el volumen; en varias, pon los archivos en S3 y la clave en `KRONRAG_MASTER_KEY_FILE`.
+
+## Kubernetes
+
+[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.** Necesita una versión posterior a la 0.1.0.
+
+```bash
+kubectl create namespace kronrag
+openssl rand -hex 32 > master-key      # guárdala también fuera del clúster
+kubectl -n kronrag create secret generic kronrag \
+  --from-file=master-key \
+  --from-literal=database-url='postgresql://usuario:clave@servidor/kronrag' \
+  --from-literal=s3-access-key-id='…' --from-literal=s3-secret-access-key='…'
+```
+
+Cambia la dirección y el contenedor en `kustomization.yaml`, y después:
+
+```bash
+kubectl -n kronrag apply -k deploy/kubernetes
+kubectl -n kronrag exec deployment/kronrag-api -- kronrag setup-code
+```
+
+- Si escribes tus propios manifiestos, pon `enableServiceLinks: false`: con un servicio llamado `kronrag`, Kubernetes define `KRONRAG_PORT` y KronRAG no arranca.
+- El `Service` se llama `kronrag`. La entrada con HTTPS depende de tu clúster y no viene.
+- Los workers se escalan solos o a mano, sin tocar la API: `kubectl -n kronrag scale deployment/kronrag-worker --replicas=4`. `kronrag_jobs_waiting` dice cuánto espera.
+- Si ya tenías una instalación, usa **su** clave maestra: con otra, KronRAG no arranca.
 
 ## Si algo falla
 

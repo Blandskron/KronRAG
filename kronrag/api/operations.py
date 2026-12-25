@@ -56,6 +56,7 @@ def _job(row: Job) -> schemas.JobOut:
     shown = schemas.JobOut.model_validate(row)
     # Rutas internas del almacén: no le dicen nada a quien llama.
     shown.payload.pop("files", None)
+    shown.payload.pop("traceparent", None)
     return shown
 
 

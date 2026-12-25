@@ -1,0 +1,12 @@
+# Lo mínimo para vigilar KronRAG con Prometheus. El token es el de KRONRAG_METRICS_TOKEN.
+global:
+  scrape_interval: 15s
+rule_files:
+  - alerts.yaml
+scrape_configs:
+  - job_name: kronrag
+    authorization:
+      credentials_file: /etc/prometheus/token
+    static_configs:
+      # Con papeles separados, también cada worker: sus trabajos solo los cuenta él.
+      - targets: ["kronrag:8060"]

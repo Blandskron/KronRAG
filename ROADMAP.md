@@ -40,13 +40,9 @@ Las pruebas usan modelos **simulados** o vectores grabados de uno real. Lo medid
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T5-04 | OpenTelemetry | — | Una consulta se sigue desde la aplicación hasta PostgreSQL. Una prueba comprueba que ni la pregunta ni el texto salen en la traza | M |
-| T5-05 | Alertas y panel | — | Reglas de Prometheus probadas | S |
-| T5-03 | Archivos en S3 | — | Migración desde el volumen | M |
-| T5-09 | Copia y recuperación | T5-03 | Ensayo completo con tiempos | M |
-| T5-06 | Kubernetes | T5-03 | Probado en CI con un clúster efímero; workers independientes | M |
+| T5-09 | Copia y recuperación | — | Ensayo completo con tiempos | M |
 
-- **T5-04.** Un tramo por búsqueda con `gen_ai.operation.name=retrieval`, hijos por etapa, la versión de la configuración, el número de fragmentos y sus identificadores; y otro por ingestión. La convención aún cambia: se fija su versión.
+- **T5-09.** `deploy/recovery.py` está escrito y **no funciona**: falla con un 422 al crear la conexión del modelo simulado. Después, medir y publicar los tiempos. Falta también el ensayo con los archivos en S3.
 
 ## 4. Equipos y gobierno
 

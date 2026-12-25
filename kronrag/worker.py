@@ -5,12 +5,13 @@ import threading
 import time
 from collections.abc import Callable
 
+from opentelemetry.trace import SpanKind
 from sqlalchemy.orm import Session
 
-from kronrag.core import metrics
+from kronrag.core import metrics, tracing
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
-from kronrag.core.errors import KronRAGError, ProviderError
+from kronrag.core.errors import KronRAGError, ProviderError, StorageError
 from kronrag.evaluation import runs
 from kronrag.extraction.model import ExtractionError
 from kronrag.ingestion import jobs, pipeline, retention
@@ -31,6 +32,12 @@ _FAILED: dict[str, Callable[[Session, Claimed, str, str], None]] = {
     "evaluate": runs.failed,
 }
 _CHANGES = 20
+# Lo que identifica en la traza aquello en lo que se trabaja.
+_NAMED = {
+    "document_version.id": "version_id",
+    "index.id": "index_id",
+    "evaluation_run.id": "run_id",
+}
 # Cada cuánto se mira si a alguien le toca la revisión diaria de plazos.
 _SCHEDULE_SECONDS = 600
 
@@ -41,6 +48,8 @@ def _describe(error: Exception) -> tuple[str, str, bool]:
         return error.code, error.detail, False
     if isinstance(error, ProviderError):
         return error.code, error.detail, error.retryable
+    if isinstance(error, StorageError):
+        return error.code, error.detail, True
     if isinstance(error, KronRAGError):
         # Falta algo que alguien quitó, como el modelo: repetir no lo devuelve.
         return error.code, error.detail, False
@@ -56,6 +65,29 @@ def _heartbeat(claimed: Claimed, done: threading.Event) -> None:
             log.warning("No se pudo renovar un trabajo", extra={"job": claimed.id})
 
 
+def _run(claimed: Claimed) -> None:
+    attributes = {
+        "kronrag.job.id": str(claimed.id),
+        "kronrag.job.attempt": claimed.attempts,
+        "kronrag.organization.id": str(claimed.organization_id),
+        **{
+            f"kronrag.{name}": claimed.payload[key]
+            for name, key in _NAMED.items()
+            if key in claimed.payload
+        },
+    }
+    # Un enlace y no un hijo: puede empezar horas después de que acabe la petición.
+    origin = tracing.links(claimed.payload.get("traceparent"))
+    with tracing.span(claimed.kind, attributes, kind=SpanKind.CONSUMER, links=origin):
+        for _ in range(_CHANGES):
+            try:
+                _RUN[claimed.kind](claimed)
+                return
+            except pipeline.Changed:
+                continue
+        raise RuntimeError("La configuración no dejó de cambiar.")
+
+
 def run_one() -> bool:
     """Ejecuta un trabajo, si hay. Devuelve si lo había."""
     claimed = jobs.claim()
@@ -67,14 +99,7 @@ def run_one() -> bool:
     started = time.perf_counter()
     result = "ok"
     try:
-        for _ in range(_CHANGES):
-            try:
-                _RUN[claimed.kind](claimed)
-                break
-            except pipeline.Changed:
-                continue
-        else:
-            raise RuntimeError("La configuración no dejó de cambiar.")
+        _run(claimed)
     except LeaseLost:
         result = "lost"
     except Exception as error:

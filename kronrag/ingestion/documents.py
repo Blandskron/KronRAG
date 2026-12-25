@@ -179,7 +179,7 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
     session.flush()
     # Antes de confirmar: si falla, no queda una versión sin archivo. Si después falla la
     # confirmación, sobra un archivo, que ``kronrag verify`` encuentra.
-    files.save(version.storage_key, incoming.data)
+    files.store().save(version.storage_key, incoming.data)
     return Accepted(document, version, _process(session, document, version))
 
 

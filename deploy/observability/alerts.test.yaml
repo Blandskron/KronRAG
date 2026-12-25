@@ -1,0 +1,136 @@
+# Cada alerta salta cuando debe y calla cuando no.
+#   promtool test rules alerts.test.yaml
+rule_files: [alerts.yaml]
+evaluation_interval: 1m
+tests:
+  - name: Todo va bien y nada salta
+    interval: 1m
+    input_series:
+      - {series: 'up{job="kronrag"}', values: '1x60'}
+      - {series: 'kronrag_http_seconds_count{status="200"}', values: '0+100x60'}
+      - {series: 'kronrag_http_seconds_count{status="500"}', values: '0+1x60'}
+      - {series: 'kronrag_retrieval_seconds_bucket{stage="total",le="0.5"}', values: '0+100x60'}
+      - {series: 'kronrag_retrieval_seconds_bucket{stage="total",le="+Inf"}', values: '0+100x60'}
+      - {series: 'kronrag_provider_calls_total{operation="chat",result="ok"}', values: '0+100x60'}
+      - {series: 'kronrag_provider_calls_total{operation="chat",result="error"}', values: '0+5x60'}
+      - {series: 'kronrag_jobs_waiting{status="queued"}', values: '40x60'}
+      - {series: 'kronrag_jobs_total{kind="ingest",result="ok"}', values: '0+3x60'}
+    alert_rule_test: &silent
+      - {eval_time: 60m, alertname: KronRAGCaido}
+      - {eval_time: 60m, alertname: KronRAGErrores}
+      - {eval_time: 60m, alertname: KronRAGBusquedaLenta}
+      - {eval_time: 60m, alertname: KronRAGModeloFalla}
+      - {eval_time: 60m, alertname: KronRAGColaParada}
+      - {eval_time: 60m, alertname: KronRAGTrabajosFallidos}
+
+  - name: En marcha y sin uso, tampoco
+    interval: 1m
+    input_series:
+      - {series: 'up{job="kronrag"}', values: '1x60'}
+      - {series: 'kronrag_jobs_waiting{status="queued"}', values: '0x60'}
+    alert_rule_test: *silent
+
+  - name: No responde
+    interval: 1m
+    input_series:
+      - {series: 'up{job="kronrag",instance="a"}', values: '1x10 0x20'}
+    alert_rule_test:
+      - {eval_time: 12m, alertname: KronRAGCaido}
+      - eval_time: 14m
+        alertname: KronRAGCaido
+        exp_alerts:
+          - exp_labels: {severity: critical, job: kronrag, instance: a}
+            exp_annotations: &down
+              summary: KronRAG no responde a Prometheus
+              description: ¿Está en marcha? ¿Coincide el token de métricas? Mira sus registros.
+
+  - name: Prometheus ni siquiera lo conoce
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: KronRAGCaido
+        exp_alerts:
+          - exp_labels: {severity: critical, job: kronrag}
+            exp_annotations: *down
+
+  - name: Una de cada diez peticiones falla
+    interval: 1m
+    input_series:
+      - {series: 'kronrag_http_seconds_count{status="200",route="/search"}', values: '0+90x30'}
+      - {series: 'kronrag_http_seconds_count{status="503",route="/search"}', values: '0+10x30'}
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: KronRAGErrores
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Fallan 10% de las peticiones
+              description: Busca «Error no previsto» en los registros. Un 502 es del modelo, no de KronRAG.
+
+  - name: Las búsquedas tardan entre 2,5 y 5 segundos
+    interval: 1m
+    input_series:
+      - {series: 'kronrag_retrieval_seconds_bucket{stage="total",le="2.5"}', values: '0x40'}
+      - {series: 'kronrag_retrieval_seconds_bucket{stage="total",le="5"}', values: '0+60x40'}
+      - {series: 'kronrag_retrieval_seconds_bucket{stage="total",le="+Inf"}', values: '0+60x40'}
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: KronRAGBusquedaLenta
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: El p95 de las búsquedas es de 4.875s
+              description: El panel dice qué etapa tarda. Embeddings y reordenar dependen del modelo.
+
+  - name: Un modelo falla y el otro no
+    interval: 1m
+    input_series:
+      - {series: 'kronrag_provider_calls_total{operation="embeddings",result="ok"}', values: '0+10x40'}
+      - {series: 'kronrag_provider_calls_total{operation="embeddings",result="error"}', values: '0+10x40'}
+      - {series: 'kronrag_provider_calls_total{operation="chat",result="ok"}', values: '0+10x40'}
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: KronRAGModeloFalla
+        exp_alerts:
+          - exp_labels: {severity: warning, operation: embeddings}
+            exp_annotations:
+              summary: Falla 50% de las llamadas a embeddings
+              description: Prueba la conexión en Modelos. Puede ser la cuota, la credencial o la red.
+
+  - name: Hay cola y no hay worker, y nunca lo hubo
+    interval: 1m
+    input_series:
+      - {series: 'kronrag_jobs_waiting{status="queued",instance="a"}', values: '0x5 7x40'}
+    alert_rule_test:
+      - {eval_time: 15m, alertname: KronRAGColaParada}
+      - eval_time: 35m
+        alertname: KronRAGColaParada
+        exp_alerts: &stuck
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Hay 7 trabajos esperando y no termina ninguno
+              description: ¿Hay algún contenedor con KRONRAG_ROLE worker o all?
+
+  - name: El worker trabajaba y se paró
+    interval: 1m
+    input_series:
+      - {series: 'kronrag_jobs_waiting{status="queued",instance="a"}', values: '7x60'}
+      - {series: 'kronrag_jobs_total{kind="ingest",result="ok"}', values: '0+2x20 40x40'}
+    alert_rule_test:
+      - {eval_time: 20m, alertname: KronRAGColaParada}
+      - {eval_time: 45m, alertname: KronRAGColaParada, exp_alerts: *stuck}
+
+  - name: Falla un documento
+    interval: 1m
+    input_series:
+      - {series: 'kronrag_jobs_total{kind="ingest",result="failed"}', values: '0x10 1x20'}
+      - {series: 'kronrag_jobs_total{kind="ingest",result="retry"}', values: '0+1x30'}
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: KronRAGTrabajosFallidos
+        exp_alerts:
+          - exp_labels: {severity: warning, kind: ingest}
+            exp_annotations:
+              summary: Han fallado 1 trabajos de tipo ingest en una hora
+              description: El motivo está en la consola, en Trabajos.

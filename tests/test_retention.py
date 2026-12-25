@@ -52,7 +52,7 @@ def test_expired_documents_leave_nothing(api, provider, work, consistent):
     age(40)
     recent = api.text(base, "Contrato nuevo.")["document"]["id"]
     work()
-    stored = files.stored()
+    stored = set(files.store().listing())
     # Antes de la revisión, ``kronrag verify`` lo señala.
     assert "Documentos vencidos sin borrar: 1." in check()
     assert review(work) == 1
@@ -60,7 +60,7 @@ def test_expired_documents_leave_nothing(api, provider, work, consistent):
     api("GET", f"/documents/{old}", 404)
     api("GET", f"/documents/{recent}")
     assert api.search(keep, "contrato")
-    assert len(stored - files.stored()) == 1
+    assert len(stored - set(files.store().listing())) == 1
     assert count("chunk") == count("chunk_vector") + 1 == 2
     [event] = events(api, "document.expire")
     assert (event["target"], event["actor"], event["detail"]) == (old, "system", {"days": 30})
@@ -97,7 +97,7 @@ def test_replaced_versions_expire_after_being_replaced(api, work, consistent):
     assert check() == []
     [version] = api("GET", f"/documents/{document}")["versions"]
     assert version["number"] == 2
-    assert len(files.stored()) >= 1
+    assert len(set(files.store().listing())) >= 1
     [event] = events(api, "version.expire")
     assert event["detail"] == {"document_id": document, "number": 1, "days": 10}
     assert api.search(base, "tarifa")[0]["text"] == "Tarifa: 20."

@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from contextlib import ExitStack
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, Path, Query, Response, UploadFile
@@ -9,6 +10,7 @@ from fastapi.responses import FileResponse
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, undefer
+from starlette.background import BackgroundTask
 
 from kronrag.access import identity
 from kronrag.api import schemas
@@ -549,8 +551,13 @@ def document_file(document_id: uuid.UUID, actor: Reader) -> FileResponse:
     with transaction() as session:
         document = documents.get(session, actor, document_id)
         version = documents.latest_version(session, document.id)
-        path, name = files.path_for(version.storage_key), version.filename
-    if not path.exists():
-        raise NotFound("El archivo original no está en el almacén.")
+        key, name = version.storage_key, version.filename
+    held = ExitStack()
+    path = held.enter_context(files.store().local(key))
     # Siempre como descarga y sin tipo: un HTML ajeno no se abre en este origen.
-    return FileResponse(path, filename=name, media_type="application/octet-stream")
+    return FileResponse(
+        path,
+        filename=name,
+        media_type="application/octet-stream",
+        background=BackgroundTask(held.close),
+    )

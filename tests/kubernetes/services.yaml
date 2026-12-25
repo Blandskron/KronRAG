@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: db}
+spec:
+  selector: {matchLabels: {app: db}}
+  template:
+    metadata: {labels: {app: db}}
+    spec:
+      containers:
+        - name: db
+          image: pgvector/pgvector:0.8.7-pg18
+          imagePullPolicy: Never
+          env: [{name: POSTGRES_PASSWORD, value: prueba}]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, postgres, -h, 127.0.0.1]}
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata: {name: db}
+spec:
+  selector: {app: db}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: s3}
+spec:
+  selector: {matchLabels: {app: s3}}
+  template:
+    metadata: {labels: {app: s3}}
+    spec:
+      containers:
+        - name: s3
+          image: versity/versitygw:v1.12.0
+          imagePullPolicy: Never
+          args: [posix, /data]
+          env:
+            - {name: ROOT_ACCESS_KEY, value: cuenta}
+            - {name: ROOT_SECRET_KEY, value: secreto-de-prueba}
+          volumeMounts: [{name: data, mountPath: /data}]
+      initContainers:
+        # Una carpeta es un contenedor de S3.
+        - name: bucket
+          image: pgvector/pgvector:0.8.7-pg18
+          imagePullPolicy: Never
+          command: [mkdir, -p, /data/kronrag]
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: s3}
+spec:
+  selector: {app: s3}
+  ports: [{port: 7070}]
