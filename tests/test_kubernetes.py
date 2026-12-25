@@ -151,20 +151,20 @@ def test_api_and_workers_run_and_scale_on_their_own(cluster):
                 path = f"/api/v1/knowledge-bases/{base}/documents/text"
                 http.post(path, json=body).raise_for_status()
 
-        def states() -> dict[str, int]:
-            return dict(http.get("/api/v1/overview").json()["documents"])
+        def states(what: str) -> dict[str, int]:
+            return dict(http.get("/api/v1/overview").json()[what])
 
         # Sin workers se sigue cargando y respondiendo: lo que llega espera.
         cluster("scale", "deployment/kronrag-worker", "--replicas=0")
         until(lambda: not cluster.pods("worker"))
         load(6)
         time.sleep(3)
-        assert states() == {"queued": 6}
+        assert states("jobs") == {"queued": 6}
         assert len(cluster.pods("api")) == 2
 
         # Con tres, en máquinas sin disco común: el original les llega de S3.
         cluster("scale", "deployment/kronrag-worker", "--replicas=3")
-        until(lambda: states() == {"ready": 6})
+        until(lambda: states("documents") == {"ready": 6})
         body = {"query": "expediente", "knowledge_base_ids": [base]}
         assert len(http.post("/api/v1/search", json=body).json()["results"]) == 6
 
