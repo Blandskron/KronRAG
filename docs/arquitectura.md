@@ -1,6 +1,6 @@
 # Arquitectura
 
-Una imagen, una base de datos y un volumen. Las razones están en [decisiones](decisiones.md).
+Una imagen, una base de datos y un volumen, o S3. Las razones están en [decisiones](decisiones.md).
 
 ## Piezas
 
@@ -15,7 +15,7 @@ flowchart LR
   end
   API --> PG[(PostgreSQL + pgvector)]
   Worker --> PG
-  API --> Archivos[(Volumen)]
+  API --> Archivos[(Volumen o S3)]
   Worker --> Archivos
   API -.->|"¿de quién es este token?"| KronIAM
   Recuperación -.->|embedding de la consulta| Modelos[Modelos compatibles con OpenAI]
@@ -32,7 +32,7 @@ Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras, y 
 
 | Módulo | Qué hace |
 |---|---|
-| [core](../kronrag/core) | Configuración, base de datos, cifrado, red de salida, registros y métricas |
+| [core](../kronrag/core) | Configuración, base de datos, cifrado, red de salida, S3, registros, métricas y trazas |
 | [access](../kronrag/access) | Quién es y qué puede hacer: sesiones, claves, alcances, tokens de persona y auditoría |
 | [catalog](../kronrag/catalog) | Conexiones con modelos |
 | [extraction](../kronrag/extraction) | De un archivo a texto con estructura, en un proceso aparte |

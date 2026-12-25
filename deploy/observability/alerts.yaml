@@ -1,0 +1,63 @@
+# Alertas de KronRAG para Prometheus. Cópialas y ajusta los umbrales a tu uso.
+# Probadas en alerts.test.yaml: promtool test rules alerts.test.yaml
+#
+# Suponen que el trabajo de Prometheus se llama «kronrag», como en prometheus.yaml.
+groups:
+  - name: kronrag
+    rules:
+      - alert: KronRAGCaido
+        expr: absent(up{job="kronrag"}) or up{job="kronrag"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: KronRAG no responde a Prometheus
+          description: ¿Está en marcha? ¿Coincide el token de métricas? Mira sus registros.
+
+      # Una base de datos caída se ve aquí: toda petición acaba en 5xx.
+      - alert: KronRAGErrores
+        expr: >-
+          sum(rate(kronrag_http_seconds_count{status=~"5.."}[5m]))
+          / sum(rate(kronrag_http_seconds_count[5m])) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: 'Fallan {{ $value | humanizePercentage }} de las peticiones'
+          description: Busca «Error no previsto» en los registros. Un 502 es del modelo, no de KronRAG.
+
+      - alert: KronRAGBusquedaLenta
+        expr: >-
+          histogram_quantile(0.95,
+          sum by (le) (rate(kronrag_retrieval_seconds_bucket{stage="total"}[10m]))) > 2
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: 'El p95 de las búsquedas es de {{ $value | humanizeDuration }}'
+          description: El panel dice qué etapa tarda. Embeddings y reordenar dependen del modelo.
+
+      - alert: KronRAGModeloFalla
+        expr: >-
+          sum by (operation) (rate(kronrag_provider_calls_total{result="error"}[10m]))
+          / sum by (operation) (rate(kronrag_provider_calls_total[10m])) > 0.2
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Falla {{ $value | humanizePercentage }} de las llamadas a {{ $labels.operation }}'
+          description: Prueba la conexión en Modelos. Puede ser la cuota, la credencial o la red.
+
+      # Hay cola y nada termina: no hay worker, o está atascado. Un documento enorme puede dispararla.
+      - alert: KronRAGColaParada
+        expr: >-
+          min_over_time(max(kronrag_jobs_waiting{status="queued"})[15m:1m]) > 0
+          and on() (sum(increase(kronrag_jobs_total[15m])) or vector(0)) == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: 'Hay {{ $value }} trabajos esperando y no termina ninguno'
+          description: ¿Hay algún contenedor con KRONRAG_ROLE worker o all?
+
+      - alert: KronRAGTrabajosFallidos
+        expr: sum by (kind) (increase(kronrag_jobs_total{result="failed"}[1h])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: 'Han fallado {{ $value | humanize }} trabajos de tipo {{ $labels.kind }} en una hora'
+          description: El motivo está en la consola, en Trabajos.

@@ -1,11 +1,11 @@
 """¿Coinciden archivos, documentos, fragmentos y vectores? Es ``kronrag verify``."""
 
-import time
+from datetime import timedelta
 
 from sqlalchemy import select, text
 
 from kronrag.core.db import transaction
-from kronrag.core.models import DocumentVersion
+from kronrag.core.models import DocumentVersion, now
 from kronrag.ingestion import files, retention
 
 _CHECKS = {
@@ -34,7 +34,7 @@ _CHECKS = {
             WHERE i.knowledge_base_id = b.id AND i.status = 'active')""",
 }
 # Un archivo reciente puede ser de una carga que aún no ha confirmado.
-_GRACE_SECONDS = 3600
+_GRACE = timedelta(hours=1)
 
 
 def check(*, clean: bool = False) -> list[str]:
@@ -52,13 +52,13 @@ def check(*, clean: bool = False) -> list[str]:
             )
         )
         known_or_leaving = known | set(pending)
-    stored = files.stored()
-    problems += [f"Falta el archivo {key}." for key in sorted(known - stored)]
-    for key in sorted(stored - known_or_leaving):
-        path = files.path_for(key)
-        if path.stat().st_mtime > time.time() - _GRACE_SECONDS:
+    store = files.store()
+    stored = store.listing()
+    problems += [f"Falta el archivo {key}." for key in sorted(known - stored.keys())]
+    for key in sorted(stored.keys() - known_or_leaving):
+        if stored[key].modified > now() - _GRACE:
             continue
         problems.append(f"Archivo sin documento: {key}.")
         if clean:
-            files.remove(key)
+            store.remove(key)
     return problems

@@ -27,6 +27,8 @@ docker build -t kronrag:local .
 KRONRAG_TEST_IMAGE=kronrag:local uv run pytest tests/test_image.py
 KRONRAG_TEST_KRONIAM=blandskron/kroniam:1.0.1 uv run pytest tests/test_kroniam.py
 uv run python deploy/check_image.py kronrag:local
+KRONRAG_TEST_KUBERNETES=kronrag:local uv run pytest tests/test_kubernetes.py   # antes: docker pull versity/versitygw:v1.12.0
+KRONRAG_TEST_OBSERVABILITY=1 KRONRAG_TEST_S3=1 uv run pytest tests/test_observability.py tests/test_s3.py
 
 uv run python deploy/openapi.py          # si cambia la API a propósito
 uv run python deploy/update_vendor.py    # KronDesignSystem, Swagger UI y ReDoc

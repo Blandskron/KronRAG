@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, undefer
 
 from kronrag.catalog import connections
 from kronrag.chunking import ChunkingConfig, Piece, chunk
-from kronrag.core import metrics
+from kronrag.core import metrics, tracing
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
 from kronrag.core.errors import KronRAGError, ProviderError
@@ -91,7 +91,9 @@ def _plans(session: Session, base_id: uuid.UUID) -> list[_Plan]:
 
 
 def _prepare(plan: _Plan, title: str, body: str, document: Extracted) -> _Prepared:
-    pieces = chunk(body, document.blocks, plan.chunking)
+    with tracing.span("chunk") as span:
+        pieces = chunk(body, document.blocks, plan.chunking)
+        span.set_attribute("kronrag.chunks", len(pieces))
     vectors: list[list[float]] = []
     if plan.target is not None:
         prefix = plan.target.document_prefix
@@ -204,7 +206,8 @@ def ingest(claimed: Claimed) -> None:
         plans = _plans(session, base_id)
         rules = session.get_one(KnowledgeBase, base_id).sensitive
 
-    extracted = extract_file(files.path_for(key), media)
+    with tracing.span("extract", {"kronrag.media_type": media}), files.store().local(key) as path:
+        extracted = extract_file(path, media)
     original = title
     if not titled and extracted.title:
         title = extracted.title.replace("\n", " ")
@@ -220,7 +223,7 @@ def ingest(claimed: Claimed) -> None:
     body, extracted.blocks = assemble(extracted.blocks)
     prepared = [_prepare(plan, title, body, extracted) for plan in plans]
 
-    with transaction() as session:
+    with tracing.span("publish"), transaction() as session:
         jobs.hold(session, claimed)
         _lock_plans(session, base_id, prepared, rules)
         current = session.scalar(
@@ -430,8 +433,9 @@ def maybe_optimize(index_id: uuid.UUID) -> bool:
 
 
 def purge(claimed: Claimed) -> None:
+    store = files.store()
     for key in claimed.payload["files"]:
-        files.remove(key)
+        store.remove(key)
     for index_id in claimed.payload["indexes"]:
         STORE.drop(uuid.UUID(index_id))
     with transaction() as session:

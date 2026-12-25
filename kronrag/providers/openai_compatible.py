@@ -14,7 +14,7 @@ import httpx
 
 from kronrag.core import metrics, net
 from kronrag.core.errors import ProviderError
-from kronrag.providers import Target, Usage
+from kronrag.providers import Target, Usage, call
 
 _RETRYABLE = frozenset({408, 409, 425, 429, 500, 502, 503, 504, 529})
 
@@ -56,7 +56,10 @@ class OpenAICompatible:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
-        with net.client("provider") as http:
+        with (
+            call("embeddings", self._target, self.usage),
+            net.client("provider") as http,
+        ):
             for start in range(0, len(texts), self._target.batch):
                 vectors += self._embed_batch(http, texts[start : start + self._target.batch])
         return vectors
@@ -109,12 +112,15 @@ class OpenAICompatible:
             "top_n": len(texts),
         }
         try:
-            try:
-                with net.client("provider", timeout=timeout) as http:
-                    response = http.post(self._url("rerank"), json=body, headers=self._headers())
-            except httpx.HTTPError as error:
-                raise _network(error) from error
-            scores = self._scores(response, len(texts))
+            with call("rerank", self._target, self.usage):
+                try:
+                    with net.client("provider", timeout=timeout) as http:
+                        response = http.post(
+                            self._url("rerank"), json=body, headers=self._headers()
+                        )
+                except httpx.HTTPError as error:
+                    raise _network(error) from error
+                scores = self._scores(response, len(texts))
         except ProviderError:
             metrics.PROVIDER.labels("rerank", "error").inc()
             raise
@@ -155,6 +161,7 @@ class OpenAICompatible:
         result = "error"
         try:
             with (
+                call("chat", self._target, self.usage, current=False),
                 net.client("provider") as http,
                 http.stream(
                     "POST", self._url("chat/completions"), json=body, headers=self._headers()

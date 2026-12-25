@@ -11,6 +11,8 @@ from types import TracebackType
 import psycopg
 from sqlalchemy.exc import DBAPIError
 
+from kronrag.core import tracing
+
 request_id: ContextVar[str] = ContextVar("request_id", default="")
 _STANDARD = frozenset(vars(logging.makeLogRecord({}))) | {"message", "asctime", "color_message"}
 
@@ -46,6 +48,8 @@ class JsonFormatter(logging.Formatter):
         }
         if current := request_id.get():
             line["request_id"] = current
+        if current := tracing.trace_id():
+            line["trace_id"] = current
         line.update({k: v for k, v in vars(record).items() if k not in _STANDARD})
         if record.exc_info:
             line["exception"] = self.formatException(record.exc_info)

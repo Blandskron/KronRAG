@@ -41,7 +41,7 @@
 - **Porque** documento, versión, fragmentos, vectores y trabajo cambian en **una transacción**. Es la única forma sencilla de garantizar que lo borrado deja de aparecer.
 - **Descartado:** SQLite para probar, como en KronIAM. Obligaría a mantener dos motores vectoriales y dos léxicos con resultados distintos.
 - **Coste:** la primera prueba son dos contenedores.
-- **Los archivos originales** van a un volumen; S3 es la tarea T5-03.
+- **Los archivos originales** van a un volumen o a S3 ([ADR-29](#adr-29)).
 
 ## ADR-04
 
@@ -254,3 +254,35 @@
 - El que responde y el juez son de familias distintas (ADR-21).
 - **Descartado:** los conjuntos traducidos del inglés, que miden también la traducción, y copiar SQAC aquí: su licencia, CC BY-SA 4.0, no es la de este repositorio.
 - **Límite:** el conjunto propio lo escribió quien escribió el código. Vigila que nada empeore; para saber cómo irá con tus documentos, mide con los tuyos.
+
+## ADR-28
+
+**Trazas con OpenTelemetry, apagadas si no se dice adónde enviarlas y sin contenido.**
+
+- Se encienden con `OTEL_EXPORTER_OTLP_ENDPOINT`. Se usan los nombres de variables de OpenTelemetry, que ya conoce quien opera uno.
+- Un tramo por petición, otro por búsqueda con sus etapas, uno por llamada a un modelo, uno por sentencia de PostgreSQL y uno por trabajo. Si quien llama envía `traceparent`, su traza y la de KronRAG son la misma.
+- **La ingestión es otra traza, enlazada a la de la carga:** puede empezar horas después.
+- **Llevan identificadores, recuentos y tiempos.** Ni la pregunta, ni el texto, ni títulos, ni la sentencia SQL, ni el mensaje de un error. Una [prueba](../tests/test_tracing.py) los busca en los bytes que recibe el recolector.
+- Los nombres son los de la convención de IA generativa **0.1.0**, que aún está en desarrollo. Cambiar de versión es un cambio que se anota.
+- Salen por `core/net.py`, como todo. **Descartado:** el exportador oficial, que trae su propio cliente HTTP, y la instrumentación automática, que escribiría direcciones y sentencias enteras.
+- **Límite:** un recolector caído pierde trazas. No frena ni rompe nada.
+
+## ADR-29
+
+**Los archivos originales van al volumen o a S3, con un cliente propio de cuatro operaciones.**
+
+- Con S3, varias máquinas comparten los archivos y se puede separar la API de los workers. Sin él, nada cambia.
+- Guardar, leer, borrar y listar, firmado con Signature V4. La firma se comprueba con los ejemplos que publica AWS. Falta verlo con un servidor ajeno (T5-03).
+- **Descartado:** el SDK de AWS. Trae su propia red y busca credenciales en direcciones que KronRAG bloquea siempre.
+- **Consecuencia:** solo valen claves fijas. Los permisos que AWS da a la máquina o al pod no se usan.
+- El archivo se sube antes de confirmar la versión, con la transacción abierta: así nunca queda una versión sin archivo. Un S3 lento alarga esa carga.
+- `kronrag move-files` copia el volumen y no lo borra: volver atrás es quitar la variable.
+
+## ADR-30
+
+**Para Kubernetes se distribuye Kustomize, con la API y los workers por separado, y sin PostgreSQL ni S3.**
+
+- Kustomize viene con `kubectl` y se lee como es. **Descartado:** Helm, que añade plantillas y otra herramienta para dos despliegues.
+- Los pods no tienen disco: archivos en S3 y la clave maestra en un `Secret`. Cumplen el perfil `restricted`.
+- La base de datos y el S3 los pone quien opera: sus copias y su disponibilidad son decisiones suyas.
+- La prueba levanta k3s dentro de un contenedor: arranque y migración a la vez, workers a cero y a tres, y la pérdida de una API. Aún no se ha ejecutado (T5-06).

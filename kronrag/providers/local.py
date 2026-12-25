@@ -16,7 +16,7 @@ import numpy as np
 from kronrag.core import metrics
 from kronrag.core.config import settings
 from kronrag.core.errors import ProviderError
-from kronrag.providers import Target, Usage
+from kronrag.providers import Target, Usage, call
 
 # En lugar de una dirección.
 ADDRESS = "builtin"
@@ -89,12 +89,16 @@ class LocalEmbeddings:
     def __init__(self, target: Target) -> None:
         if target.model not in MODELS:
             raise ProviderError("Ese modelo no viene incluido.", code="no_builtin_model")
-        self._name = target.model
+        self._target = target
         self.usage = Usage()
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        with call("embeddings", self._target, self.usage):
+            return self._embed(texts)
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
         with _loading:
-            session, tokenizer = _load(self._name)
+            session, tokenizer = _load(self._target.model)
         names = {given.name for given in session.get_inputs()}
         vectors, tokens = [], 0
         # De uno en uno: en un lote, la cuantización haría depender cada vector de los demás. En

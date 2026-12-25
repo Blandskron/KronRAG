@@ -1,0 +1,25 @@
+# KronRAG en Kubernetes: la API y los workers por separado, sin disco propio.
+#
+#   kubectl create namespace kronrag
+#   kubectl -n kronrag create secret generic kronrag …   (docs/operacion.md#kubernetes)
+#   kubectl -n kronrag apply -k deploy/kubernetes
+#
+# Necesita un PostgreSQL con pgvector y un almacén S3. No los trae.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [api.yaml, worker.yaml]
+images:
+  - name: blandskron/kronrag
+    newTag: 0.1.0
+configMapGenerator:
+  - name: kronrag
+    literals:
+      - KRONRAG_PUBLIC_URL=https://kronrag.example.com
+      - KRONRAG_S3_BUCKET=kronrag
+      - KRONRAG_S3_REGION=us-east-1
+      # Vacía: Amazon S3 en esa región.
+      - KRONRAG_S3_ENDPOINT=
+      - KRONRAG_PRIVATE_PROVIDERS=
+labels:
+  - pairs: {app.kubernetes.io/name: kronrag}
+    includeSelectors: true

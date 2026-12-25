@@ -26,6 +26,8 @@ dependencies = [
     "numpy>=2.5.5,<3",
     "onnxruntime>=1.32,<2",
     "openpyxl>=3.1.5,<3.2",
+    "opentelemetry-exporter-otlp-proto-common>=1.46.2,<2",
+    "opentelemetry-sdk>=1.46.2,<2",
     "prometheus-client>=0.27,<0.28",
     "psycopg[binary]>=3.3.11,<3.4",
     "pydantic-settings>=2.16.4,<3",
@@ -77,6 +79,7 @@ markers = [
     "browser: necesita Google Chrome",
     "image: necesita Docker y KRONRAG_TEST_IMAGE",
     "kroniam: necesita Docker y KRONRAG_TEST_KRONIAM",
+    "kubernetes: necesita Docker y KRONRAG_TEST_KUBERNETES",
 ]
 
 [tool.ruff]
