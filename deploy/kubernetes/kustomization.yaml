@@ -10,7 +10,7 @@ kind: Kustomization
 resources: [api.yaml, worker.yaml]
 images:
   - name: blandskron/kronrag
-    newTag: 0.1.0
+    newTag: 0.2.0
 configMapGenerator:
   - name: kronrag
     literals:

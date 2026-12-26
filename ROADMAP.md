@@ -41,14 +41,11 @@ Las pruebas usan modelos **simulados** o vectores grabados de uno real. Lo medid
 
 ## Publicar lo hecho
 
-La imagen de Docker Hub es la 0.1.0 y el código va muy por delante: quien la descarga no tiene modelo incluido, ni reordenado, ni datos sensibles, ni plazos, ni S3. Nada de lo demás importa hasta que esto salga.
+La 0.2.0 está preparada en el código y Docker Hub sigue en la 0.1.0, que no trae modelo incluido, ni reordenado, ni datos sensibles, ni plazos, ni S3. Nada de lo demás importa hasta que esto salga.
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T5-09 | Copia y recuperación | — | Ensayo completo con tiempos | M |
-| T6-08 | Publicar la 0.2.0 | T5-09 | En Docker Hub, para las dos arquitecturas; la [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con esa imagen; fuera los avisos del README y de la ficha de Docker Hub. Requiere autorización del propietario | S |
-
-- **T5-09.** `deploy/recovery.py` está escrito y **no funciona**: falla con un 422 al crear la conexión del modelo simulado. Después, medir y publicar los tiempos. Falta también el ensayo con los archivos en S3.
+| T6-08 | Publicar la 0.2.0 | — | En Docker Hub, para las dos arquitecturas; la [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con esa imagen. Se publica al llevarla a `main`: requiere autorización del propietario | S |
 
 ## Integrar en segundos
 
