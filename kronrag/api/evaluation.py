@@ -114,7 +114,10 @@ def delete_set(set_id: uuid.UUID, actor: Admin) -> None:
 def start_run(
     set_id: uuid.UUID, body: schemas.EvaluationRunIn, actor: Admin
 ) -> schemas.EvaluationRunOut:
-    """Hace una búsqueda por pregunta con el índice activo. No usa el modelo de respuestas."""
+    """Hace una búsqueda por pregunta con el índice activo.
+
+    Con `judge_id`, además responde con el modelo de la base y otro modelo juzga la respuesta.
+    """
     with transaction() as session:
         run = runs.start(
             session,
@@ -124,6 +127,7 @@ def start_run(
             label=body.label,
             k=body.k,
             overrides=body.retrieval.model_dump(exclude_none=True),
+            judge_id=body.judge_id,
         )
         return _named(session, run)
 
@@ -203,6 +207,7 @@ def compare(run_id: uuid.UUID, baseline: uuid.UUID, actor: Admin) -> schemas.Com
                 name: schemas.DifferenceOut.model_validate(value)
                 for name, value in found.metrics.items()
             },
+            warnings=found.warnings,
             enough=found.enough,
             improved=shown(found.improved),
             worsened=shown(found.worsened),

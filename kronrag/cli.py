@@ -61,26 +61,30 @@ def serve(_: argparse.Namespace) -> None:
     import uvicorn
 
     from kronrag.api.app import create_app
-    from kronrag.core import logs
+    from kronrag.core import logs, tracing
     from kronrag.core.config import settings
     from kronrag.worker import Worker
 
     config = settings()
     _migrate()
     logs.configure(config.log_level)
+    tracing.start()
     if config.role != "worker":
         _announce_setup()
     worker = Worker(config.workers) if config.role != "api" else None
     log.info("KronRAG arranca", extra={"version": __version__, "role": config.role})
-    uvicorn.run(
-        create_app(worker=worker),
-        host=config.host,
-        port=config.port,
-        log_config=None,
-        access_log=False,
-        server_header=False,
-        timeout_graceful_shutdown=20,
-    )
+    try:
+        uvicorn.run(
+            create_app(worker=worker),
+            host=config.host,
+            port=config.port,
+            log_config=None,
+            access_log=False,
+            server_header=False,
+            timeout_graceful_shutdown=20,
+        )
+    finally:
+        tracing.stop()
 
 
 def migrate(_: argparse.Namespace) -> None:
@@ -137,6 +141,13 @@ def verify(options: argparse.Namespace) -> None:
     print(
         "Archivos, documentos, fragmentos y vectores son coherentes." if not problems else "Hecho."
     )
+
+
+def move_files(_: argparse.Namespace) -> None:
+    from kronrag.ingestion import files
+
+    copied, already = files.move_to_s3()
+    print(f"Copiados {copied} archivos; {already} ya estaban. El volumen sigue como estaba.")
 
 
 def evaluate(options: argparse.Namespace) -> None:
@@ -202,6 +213,7 @@ def main() -> None:
     command.add_argument("--email", required=True)
     command = add("verify", verify, "Comprueba archivos, documentos, fragmentos y vectores")
     command.add_argument("--clean", action="store_true", help="borra los archivos sin documento")
+    add("move-files", move_files, "Copia a S3 los archivos originales del volumen")
     command = add("evaluate", evaluate, "Mide la recuperación con un conjunto de preguntas")
     command.add_argument("dataset", type=Path)
     command.add_argument("--knowledge-base", required=True)

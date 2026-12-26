@@ -1,0 +1,152 @@
+{"text": "Escríbeme a ana.perez@acme.example.com antes del viernes.", "values": [["email", "ana.perez@acme.example.com"]]}
+{"text": "Contacto: ventas@tienda.cl", "values": [["email", "ventas@tienda.cl"]]}
+{"text": "Copia a j.soto+facturas@correo.example.org, por favor.", "values": [["email", "j.soto+facturas@correo.example.org"]]}
+{"text": "(soporte_ti@empresa.co)", "values": [["email", "soporte_ti@empresa.co"]]}
+{"text": "Carla Muñoz <carla.munoz@municipio.example.cl>", "values": [["email", "carla.munoz@municipio.example.cl"]]}
+{"text": "mailto:info@biblioteca.es", "values": [["email", "info@biblioteca.es"]]}
+{"text": "Su correo es PEDRO.ROJAS@EMPRESA.CL.", "values": [["email", "PEDRO.ROJAS@EMPRESA.CL"]]}
+{"text": "| Luis | luis-angel@sub.dominio.example.com | Ventas |", "values": [["email", "luis-angel@sub.dominio.example.com"]]}
+{"text": "correo:r2d2@robots.io;teléfono: no indica", "values": [["email", "r2d2@robots.io"]]}
+{"text": "Reclamos en reclamos@banco.com.mx?", "values": [["email", "reclamos@banco.com.mx"]]}
+{"text": "El usuario maria%interna@acme.cl cerró el caso", "values": [["email", "maria%interna@acme.cl"]]}
+{"text": "Escribir a «begoña@peñalolén.cl»", "values": [["email", "begoña@peñalolén.cl"]]}
+{"text": "Firmado por x@y.cl", "values": [["email", "x@y.cl"]]}
+{"text": "De: no-responder@notificaciones.gob.cl Para: archivo", "values": [["email", "no-responder@notificaciones.gob.cl"]]}
+{"text": "Envíalo a ana_1987@hotmail.com y espera respuesta", "values": [["email", "ana_1987@hotmail.com"]]}
+{"text": "Usuario/clave: operador3@planta.example.net/pendiente", "values": [["email", "operador3@planta.example.net"]]}
+{"text": "CC dirección@colegio.edu.pe", "values": [["email", "dirección@colegio.edu.pe"]]}
+{"text": "Avisar a f.garcia.lopez@universidad.edu.ar con copia", "values": [["email", "f.garcia.lopez@universidad.edu.ar"]]}
+{"text": "Asistentes: tomas@acme.cl, elena@acme.cl", "values": [["email", "tomas@acme.cl"], ["email", "elena@acme.cl"]]}
+{"text": "Escríbeme a ana arroba acme punto cl", "values": [["email", "ana arroba acme punto cl"]]}
+{"text": "Correo: ana [at] acme.cl", "values": [["email", "ana [at] acme.cl"]]}
+{"text": "Correo: luis.soto @ acme.cl", "values": [["email", "luis.soto @ acme.cl"]]}
+{"text": "Correo: carolina.fuentes@\nacme.cl", "values": [["email", "carolina.fuentes@\nacme.cl"]]}
+{"text": "Correo: o'higgins@acme.cl", "values": [["email", "o'higgins@acme.cl"]]}
+{"text": "RUT 23.432.061-0", "values": [["rut", "23.432.061-0"]]}
+{"text": "El cliente, RUT 22.036.142-K, firmó el contrato.", "values": [["rut", "22.036.142-K"]]}
+{"text": "Rut: 7.295.172-7", "values": [["rut", "7.295.172-7"]]}
+{"text": "Cédula de identidad 23.667.234-4", "values": [["rut", "23.667.234-4"]]}
+{"text": "Entre don Juan (8.464.742-K) y la empresa", "values": [["rut", "8.464.742-K"]]}
+{"text": "| 8.403.724-9 | Aprobado |", "values": [["rut", "8.403.724-9"]]}
+{"text": "Representante legal: 8.946.792-6.", "values": [["rut", "8.946.792-6"]]}
+{"text": "RUT 10611891-4", "values": [["rut", "10611891-4"]]}
+{"text": "Trabajador 23556006-2 con licencia", "values": [["rut", "23556006-2"]]}
+{"text": "rut=14190722-0", "values": [["rut", "14190722-0"]]}
+{"text": "22220476-3: moroso", "values": [["rut", "22220476-3"]]}
+{"text": "Empresa Acme SpA, RUT 76.115.561-K", "values": [["rut", "76.115.561-K"]]}
+{"text": "Proveedor 78.969.063-4, factura pendiente", "values": [["rut", "78.969.063-4"]]}
+{"text": "RUN 22.042.250-K", "values": [["rut", "22.042.250-K"]]}
+{"text": "titular 22042250-k", "values": [["rut", "22042250-k"]]}
+{"text": "RUT 6.320.805 - 1", "values": [["rut", "6.320.805 - 1"]]}
+{"text": "RUT 7.552.004–2", "values": [["rut", "7.552.004–2"]]}
+{"text": "RUT 215139913", "values": [["rut", "215139913"]]}
+{"text": "R.U.T. N° 22.420.307 1", "values": [["rut", "22.420.307 1"]]}
+{"text": "rut 223000614 vigente", "values": [["rut", "223000614"]]}
+{"text": "Jubilado, 3.338.740-7", "values": [["rut", "3.338.740-7"]]}
+{"text": "Identificación 60641463", "values": [["rut", "60641463"]]}
+{"text": "RUT 14 742 426-4", "values": [["rut", "14 742 426-4"]]}
+{"text": "RUT 16,500,808-1", "values": [["rut", "16,500,808-1"]]}
+{"text": "RUT 7.495.359-\nK", "values": [["rut", "7.495.359-\nK"]]}
+{"text": "cédula 010965159-1", "values": [["rut", "010965159-1"]]}
+{"text": "Pagó con 4144 0586 4808 0700", "values": [["card", "4144 0586 4808 0700"]]}
+{"text": "Tarjeta 4736034072631262", "values": [["card", "4736034072631262"]]}
+{"text": "N.º de tarjeta: 5263 6872 6339 5894, vence 09/28", "values": [["card", "5263 6872 6339 5894"]]}
+{"text": "Visa 4149-0458-6476-6752 12/27 CVV 123", "values": [["card", "4149-0458-6476-6752"]]}
+{"text": "Mastercard 5565282415251909.", "values": [["card", "5565282415251909"]]}
+{"text": "cargo a la 2300 2600 5187 9404", "values": [["card", "2300 2600 5187 9404"]]}
+{"text": "Amex 3710 550379 77662", "values": [["card", "3710 550379 77662"]]}
+{"text": "American Express 342479670385890", "values": [["card", "342479670385890"]]}
+{"text": "Diners 3673 366965 2152", "values": [["card", "3673 366965 2152"]]}
+{"text": "Discover 6011 1019 4335 1882", "values": [["card", "6011 1019 4335 1882"]]}
+{"text": "UnionPay 6228 4690 1168 0568", "values": [["card", "6228 4690 1168 0568"]]}
+{"text": "| 4093159713815557 | Rechazada |", "values": [["card", "4093159713815557"]]}
+{"text": "Tarjeta 4855.4588.2879.7314", "values": [["card", "4855.4588.2879.7314"]]}
+{"text": "la tarjeta 5175 2109 3209 8885 no pasó", "values": [["card", "5175 2109 3209 8885"]]}
+{"text": "JCB 3530381243352488", "values": [["card", "3530381243352488"]]}
+{"text": "tarjeta terminada: 4245 2849\n9422 5321", "values": [["card", "4245 2849\n9422 5321"]]}
+{"text": "débito 4539130370846610593", "values": [["card", "4539130370846610593"]]}
+{"text": "Cobrar a 4511 2073 7358 0401 el día 5", "values": [["card", "4511 2073 7358 0401"]]}
+{"text": "Tarjeta 42 63 93 83 47 59 32 58", "values": [["card", "42 63 93 83 47 59 32 58"]]}
+{"text": "Maestro 5018682388077756", "values": [["card", "5018682388077756"]]}
+{"text": "Tarjeta 4364 - 5309 - 3165 - 1242", "values": [["card", "4364 - 5309 - 3165 - 1242"]]}
+{"text": "Tarjeta n4651331469056207", "values": [["card", "4651331469056207"]]}
+{"text": "IBAN ES58 7310 5273 5778 0583 1360", "values": [["iban", "ES58 7310 5273 5778 0583 1360"]]}
+{"text": "Transferir a ES5841158243337111252419 antes del día 10", "values": [["iban", "ES5841158243337111252419"]]}
+{"text": "Cuenta: ES38 3179 6043 8864 3014 9868.", "values": [["iban", "ES38 3179 6043 8864 3014 9868"]]}
+{"text": "cuenta es5845377633269071207670", "values": [["iban", "es5845377633269071207670"]]}
+{"text": "IBAN: ES63-9213-3310-5269-3281-2358", "values": [["iban", "ES63-9213-3310-5269-3281-2358"]]}
+{"text": "Cuenta alemana DE59 5684 6504 7741 2812 81", "values": [["iban", "DE59 5684 6504 7741 2812 81"]]}
+{"text": "Francia: FR86 0234 4386 87AB 9281 8421 802", "values": [["iban", "FR86 0234 4386 87AB 9281 8421 802"]]}
+{"text": "Beneficiario en Londres, GB66 WEST 6196 8170 3956 98, ref. 88", "values": [["iban", "GB66 WEST 6196 8170 3956 98"]]}
+{"text": "Portugal PT17604844233892692991148", "values": [["iban", "PT17604844233892692991148"]]}
+{"text": "| ES18 2660 7155 2802 6325 1441 | EUR |", "values": [["iban", "ES18 2660 7155 2802 6325 1441"]]}
+{"text": "Domiciliación ES28 8571 2067\n9855 0562 6752", "values": [["iban", "ES28 8571 2067\n9855 0562 6752"]]}
+{"text": "Italia IT66X4716034389459111350762", "values": [["iban", "IT66X4716034389459111350762"]]}
+{"text": "Países Bajos NL95 ABNA 0291 1082 66", "values": [["iban", "NL95 ABNA 0291 1082 66"]]}
+{"text": "devolver a ES25 0658 7504 3746 1102 5491 y avisar", "values": [["iban", "ES25 0658 7504 3746 1102 5491"]]}
+{"text": "IBAN ES41 0136 8936 0924 0512 5374", "values": [["iban", "ES41 0136 8936 0924 0512 5374"]]}
+{"text": "IBAN ES 8561480633983174604748", "values": [["iban", "ES 8561480633983174604748"]]}
+{"text": "IBAN ES97.8139.6006.3381.2712.7096", "values": [["iban", "ES97.8139.6006.3381.2712.7096"]]}
+{"text": "cuentaIBANES4352282759494141092835", "values": [["iban", "ES4352282759494141092835"]]}
+{"text": "IBAN ES76 / 3060 / 2673 / 1124 / 0322 / 3000", "values": [["iban", "ES76 / 3060 / 2673 / 1124 / 0322 / 3000"]]}
+{"text": "Llama al +56 9 8765 4321 o al 22 345 6789.", "values": []}
+{"text": "Pedido 4500123987 del 12-03-2026.", "values": []}
+{"text": "Factura F001-00045678 por $ 12.345.678.", "values": []}
+{"text": "Contrato CT-2024-00123, cláusula 7.2.", "values": []}
+{"text": "ISBN 978-84-376-0494-7", "values": []}
+{"text": "Código de barras 7802800123456", "values": []}
+{"text": "Código de barras 4006381333931", "values": []}
+{"text": "Versión 10.4.2-1 del instalador", "values": []}
+{"text": "Servidor 192.168.100.25, puerto 5432", "values": []}
+{"text": "Síguenos en @acme_cl y en #ofertas", "values": []}
+{"text": "12 unidades @ 3.500 cada una", "values": []}
+{"text": "Artículo 12.345 del reglamento, inciso 6", "values": []}
+{"text": "IMEI 356938035643809", "values": []}
+{"text": "Seguimiento 1Z999AA10123456784", "values": []}
+{"text": "Expediente 2024-118822-3", "values": []}
+{"text": "Entre 5.000.000 y 9.000.000 de pesos", "values": []}
+{"text": "Coordenadas -33.45694, -70.64827", "values": []}
+{"text": "Resolución exenta 1234567, de 2025", "values": []}
+{"text": "UUID 550e8400-e29b-41d4-a716-446655440000", "values": []}
+{"text": "Patente BB-CL-45, chasis 9BWZZZ377VT004251", "values": []}
+{"text": "CVE-2024-12345 corregido", "values": []}
+{"text": "Horario 09:00-18:00, lunes a viernes", "values": []}
+{"text": "SKU 88231-4 y SKU 88231-5", "values": []}
+{"text": "Cuenta corriente 000-12345-6", "values": []}
+{"text": "RUT del emisor: no informado", "values": []}
+{"text": "El IBAN empieza por ES y tiene 24 caracteres", "values": []}
+{"text": "La tarjeta tiene 16 dígitos y el correo, una arroba", "values": []}
+{"text": "ES 2026 el año del cambio", "values": []}
+{"text": "git@servidor:repo", "values": []}
+{"text": "usuario@localhost", "values": []}
+{"text": "Capacidad 4000 4500 5000 5500 litros", "values": []}
+{"text": "Ventas: 5200 4800 5100 4900 5300", "values": []}
+{"text": "Serie 4111 1111 1111 1112 de prueba", "values": []}
+{"text": "Folio 12.345.678-9 anulado", "values": []}
+{"text": "Lote 20261223-07", "values": []}
+{"text": "DE12 es una carretera", "values": []}
+{"text": "Meta: 1.250.000-1.500.000 unidades", "values": []}
+{"text": "Medidor 7654321, lectura 0045", "values": []}
+{"text": "Radicado 11001-31-03-001-2024-00123-00", "values": []}
+{"text": "Póliza 45-0098123-2 vigente", "values": []}
+{"text": "Guía de despacho 4333425-0", "values": []}
+{"text": "Guía de despacho 9663357-5", "values": []}
+{"text": "Guía de despacho 2058392-0", "values": []}
+{"text": "Guía de despacho 2643276-5", "values": []}
+{"text": "Guía de despacho 7359818-7", "values": []}
+{"text": "Guía de despacho 4214988-2", "values": []}
+{"text": "Guía de despacho 4118817-0", "values": []}
+{"text": "Guía de despacho 8696215-9", "values": []}
+{"text": "Guía de despacho 9287936-3", "values": []}
+{"text": "Guía de despacho 5418800-7", "values": []}
+{"text": "Guía de despacho 1550764-7", "values": []}
+{"text": "Referencia de pago 4325211888287097", "values": []}
+{"text": "Referencia de pago 5361653367838588", "values": []}
+{"text": "Referencia de pago 4157663110060450", "values": []}
+{"text": "Referencia de pago 4917844915929372", "values": []}
+{"text": "Referencia de pago 4910257507100829", "values": []}
+{"text": "Referencia de pago 4557749347771949", "values": []}
+{"text": "Referencia de pago 4436200099621868", "values": []}
+{"text": "Referencia de pago 5471516968179943", "values": []}
+{"text": "Referencia de pago 5543602419144492", "values": []}
+{"text": "Referencia de pago 4991983832679914", "values": []}

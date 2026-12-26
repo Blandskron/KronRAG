@@ -2,24 +2,13 @@
 
 ## Instalar
 
-Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) con Compose, 2 núcleos y 4 GB de memoria.
+Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) con Compose, 2 núcleos y 4 GB de memoria. Los pasos están en el [README](../README.md#a-mano).
 
-```bash
-git clone https://github.com/Blandskron/KronRAG.git
-cd KronRAG
-cp .env.example .env
-```
-
-Pon en `.env` una contraseña para la base de datos, en `KRONRAG_DB_PASSWORD`. Por ejemplo, la que da `openssl rand -hex 24`: solo letras y números, porque va dentro de una dirección.
-
-```bash
-docker compose up -d --wait
-docker compose logs kronrag
-```
-
-Abre el enlace que aparece y crea tu cuenta. ¿Caducó el código? `docker compose exec kronrag kronrag setup-code`.
-
-Compose descarga [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag) en la versión que fija `compose.yaml`; si no está publicada, la construye. Para usar tu código, añade `--build`.
+- La contraseña de `KRONRAG_DB_PASSWORD`, solo con letras y números, porque va dentro de una dirección: `openssl rand -hex 24`.
+- ¿Caducó el código para crear tu cuenta? `docker compose exec kronrag kronrag setup-code`.
+- Compose descarga la versión que fija `compose.yaml`; si no está publicada, la construye. Para usar tu código, añade `--build`.
+- **Varias instalaciones en un equipo:** cada una, con su `COMPOSE_PROJECT_NAME` y su `KRONRAG_PORT` en `.env`. El [kit para agentes](../deploy/local) lo hace solo.
+- **Tu aplicación, en otro Compose:** únela a la red `<proyecto>_apps` y llama a `http://kronrag:8060`. En esa red no está la base de datos.
 
 ## Conectar modelos
 
@@ -32,6 +21,8 @@ Se hace en la consola, en **Modelos**. Vale cualquier servicio con la API de Ope
 | Ollama en otro contenedor | `http://ollama:11434/v1` | `bge-m3` |
 | Ollama en tu equipo | `http://host.docker.internal:11434/v1` | `bge-m3` |
 
+**Sin conectar nada:** en **Modelos**, pulsa **Usar el modelo incluido**. Es `multilingual-e5-small`, viene en la imagen y calcula los embeddings ahí mismo, sin red ni cuenta. Es pequeño y solo lee unos 1500 caracteres de cada fragmento: para más calidad, conecta otro. [Cuánto se nota](evaluacion.md#medido-con-modelos-reales).
+
 Un modelo en tu red necesita permiso en `KRONRAG_PRIVATE_PROVIDERS`. Compose ya autoriza los dos de Ollama, y puede levantarlo:
 
 ```bash
@@ -39,9 +30,11 @@ docker compose --profile ollama up -d --wait
 docker compose exec ollama ollama pull bge-m3
 ```
 
-**Nada de esto se ha probado aún con un modelo real**: solo con un servidor simulado que habla el mismo protocolo.
+**Probado con modelos reales** servidos por llama.cpp. OpenAI, Azure OpenAI, Ollama, vLLM y LM Studio hablan el mismo protocolo, pero con ellos no se ha probado.
 
 Algunos modelos piden un prefijo. En E5, `query: ` y `passage: `. Míralo en su ficha y ponlo en **Opciones de embeddings**.
+
+**Reordenar.** Un tercer tipo de modelo lee la pregunta con los primeros resultados y decide cuál va antes. Necesita un servicio con `/rerank`, como llama.cpp o vLLM: Ollama no lo tiene. Conéctalo con el uso **Reordenar**, elígelo en la base y di en **Búsqueda** cuántos reordena; con 0 está apagado. Recibe el texto de esos fragmentos y alarga cada consulta: **mide antes de encenderlo**. Si falla o tarda más de `KRONRAG_RERANK_TIMEOUT`, se responde sin reordenar y `warnings` lo dice.
 
 ## Configuración
 
@@ -56,14 +49,23 @@ Algunos modelos piden un prefijo. En E5, `query: ` y `passage: `. Míralo en su 
 | `KRONRAG_HOST`, `KRONRAG_PORT` | `0.0.0.0` en la imagen, `8060` | Dónde escucha |
 | `KRONRAG_PRIVATE_PROVIDERS` | — | Modelos en tu red: `ollama:11434,10.0.0.5` |
 | `KRONRAG_PRIVATE_SOURCES` | — | Sitios de tu red de los que se puede cargar una página |
+| `KRONRAG_PRIVATE_IDENTITIES` | — | KronIAM en tu red: `kroniam:8000`. Solo ahí se admite `http://` |
 | `KRONRAG_MAX_UPLOAD_MB` | `50` | Tamaño de un archivo |
 | `KRONRAG_MAX_DOCUMENT_CHARS` | `20000000` | Texto de un documento |
 | `KRONRAG_EXTRACTION_TIMEOUT`, `KRONRAG_EXTRACTION_MEMORY_MB` | `120`, `1024` | Límites de la extracción |
 | `KRONRAG_PROVIDER_TIMEOUT` | `60` | Segundos que se espera a un modelo |
+| `KRONRAG_RERANK_TIMEOUT` | `10` | Segundos que una consulta espera a que se reordene |
+| `KRONRAG_MODELS_DIR` | `/opt/models` en la imagen | Dónde está el modelo incluido |
 | `KRONRAG_JOB_ATTEMPTS`, `KRONRAG_JOB_LEASE` | `5`, `60` | Intentos de un trabajo y segundos hasta darlo por perdido |
 | `KRONRAG_HNSW_THRESHOLD` | `10000` | Fragmentos desde los que la búsqueda pasa a ser aproximada |
 | `KRONRAG_SESSION_HOURS` | `12` | Duración de una sesión |
+| `KRONRAG_S3_BUCKET` | — | Contenedor de S3 para los originales. Sin él, van al volumen |
+| `KRONRAG_S3_ENDPOINT`, `KRONRAG_S3_REGION` | La de AWS, `us-east-1` | Dirección de otro servicio compatible, y la región |
+| `KRONRAG_S3_ACCESS_KEY_ID`, `KRONRAG_S3_SECRET_ACCESS_KEY` | — | Con permiso para guardar, leer, borrar y listar |
+| `KRONRAG_S3_PREFIX` | — | Carpeta dentro del contenedor |
 | `KRONRAG_METRICS_TOKEN` | — | Sin él, `/metrics` no existe |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | — | Adónde se envían las [trazas](#trazas). Sin ella, no hay |
+| `OTEL_EXPORTER_OTLP_HEADERS` | — | Cabeceras para el recolector: `nombre=valor`, separadas por comas |
 | `KRONRAG_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 **Tu propio PostgreSQL:** crear la extensión `vector` exige un superusuario. Si tu usuario no lo es, que un administrador ejecute antes `CREATE EXTENSION vector; CREATE EXTENSION unaccent;`.
@@ -93,20 +95,73 @@ docker compose exec kronrag kronrag verify
 
 Una [prueba](../tests/test_image.py) hace exactamente esto, con otra contraseña y otros volúmenes, y comprueba que la búsqueda da lo mismo.
 
+### Cuánto guardar las copias
+
+**Una copia conserva lo que borres después de hacerla**, y KronRAG no puede limpiarla. Su plazo es el tuyo: si prometes borrar un dato en 90 días y guardas copias 30, tarda 120 en desaparecer del todo. Escríbelo donde declares tus plazos.
+
+- **Recomendado: 30 días.** Bórralas con la regla de caducidad de donde las guardes.
+- Al restaurar, vuelve lo que había. Lo vencido se borra solo el primer día; lo que borraste a mano, **no**: repítelo.
+
 ## Actualizar
 
-Haz una copia. Después, `git pull` y `docker compose up -d --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
+Haz una copia y lee el [registro de cambios](../CHANGELOG.md): alguna versión pide reindexar. Después, `git pull` y `docker compose up -d --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
 
 ## Vigilar
 
 - `/health/live`: el proceso responde. `/health/ready`: la base de datos y los workers también. Un modelo caído no cuenta: reiniciar no lo arregla.
-- `/metrics`, con `Authorization: Bearer <KRONRAG_METRICS_TOKEN>`, en formato Prometheus.
-- Los registros son JSON, con `request_id`. No llevan contenido, consultas ni credenciales.
+- `/metrics`, con `Authorization: Bearer <KRONRAG_METRICS_TOKEN>`, en formato Prometheus. Con papeles separados, léelo de cada contenedor.
+- **Alertas y panel**, listos para copiar, en [deploy/observability](../deploy/observability): seis reglas de Prometheus con sus pruebas y un panel de Grafana. Los umbrales son un punto de partida.
+- Los registros son JSON, con `request_id` y, si hay trazas, `trace_id`. No llevan contenido, consultas ni credenciales.
 - Los trabajos fallidos están en **Trabajos**, con su motivo, y se reintentan desde el documento.
+
+### Trazas
+
+Con `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318`, KronRAG envía trazas por OTLP sobre HTTP a cualquier recolector de OpenTelemetry. Se ve cuánto tarda cada etapa de una búsqueda, cada modelo y cada sentencia de PostgreSQL.
+
+- **Para seguir una consulta desde tu aplicación,** envía la cabecera `traceparent`. Las bibliotecas de OpenTelemetry la ponen solas.
+- La ingestión de un documento va en otra traza, enlazada a la petición que lo cargó.
+- **No llevan contenido:** ni la pregunta, ni textos, ni títulos. Sí llevan identificadores, nombres de modelos y puntuaciones.
+- Valen también `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` y, para guardar solo una parte, `OTEL_TRACES_SAMPLER`.
+
+## Archivos en S3
+
+Los originales pueden ir a Amazon S3 o a un servicio compatible en lugar del volumen. Hace falta para repartir KronRAG en varias máquinas.
+
+1. Crea el contenedor y una clave que pueda guardar, leer, borrar y listar en él. Los permisos que AWS da a la máquina no se usan: tiene que ser una clave.
+2. Para KronRAG y pon las variables `KRONRAG_S3_*`.
+3. Copia lo que ya hay: `docker compose run --rm kronrag move-files`. Si se corta, repítela: sigue donde estaba.
+4. Arranca y comprueba con `kronrag verify`.
+
+El volumen no se borra: volver atrás es quitar `KRONRAG_S3_BUCKET`, aunque lo cargado después se quedará en S3. **La clave maestra sigue en el volumen.**
 
 ## Escalar
 
-Separa los papeles: un contenedor con `KRONRAG_ROLE=api` y los que quieras con `worker`. **Comparten base de datos y volumen**, así que hoy tienen que estar en la misma máquina o usar un volumen de red. S3 y Kubernetes llegan en la 0.5.
+Separa los papeles: los contenedores que quieras con `KRONRAG_ROLE=api` y con `worker`. Comparten la base de datos, los archivos y **la misma clave maestra**. En una máquina basta el volumen; en varias, pon los archivos en S3 y la clave en `KRONRAG_MASTER_KEY_FILE`.
+
+## Kubernetes
+
+[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.** Necesita una versión posterior a la 0.1.0.
+
+```bash
+kubectl create namespace kronrag
+openssl rand -hex 32 > master-key      # guárdala también fuera del clúster
+kubectl -n kronrag create secret generic kronrag \
+  --from-file=master-key \
+  --from-literal=database-url='postgresql://usuario:clave@servidor/kronrag' \
+  --from-literal=s3-access-key-id='…' --from-literal=s3-secret-access-key='…'
+```
+
+Cambia la dirección y el contenedor en `kustomization.yaml`, y después:
+
+```bash
+kubectl -n kronrag apply -k deploy/kubernetes
+kubectl -n kronrag exec deployment/kronrag-api -- kronrag setup-code
+```
+
+- Si escribes tus propios manifiestos, pon `enableServiceLinks: false`: con un servicio llamado `kronrag`, Kubernetes define `KRONRAG_PORT` y KronRAG no arranca.
+- El `Service` se llama `kronrag`. La entrada con HTTPS depende de tu clúster y no viene.
+- Los workers se escalan solos o a mano, sin tocar la API: `kubectl -n kronrag scale deployment/kronrag-worker --replicas=4`. `kronrag_jobs_waiting` dice cuánto espera.
+- Si ya tenías una instalación, usa **su** clave maestra: con otra, KronRAG no arranca.
 
 ## Si algo falla
 
@@ -114,8 +169,9 @@ Separa los papeles: un contenedor con `KRONRAG_ROLE=api` y los que quieras con `
 |---|---|
 | Olvidaste la contraseña | `docker compose exec kronrag kronrag set-password tu@correo.com` |
 | «Dirección no permitida» al conectar un modelo | Añade su nombre y puerto a `KRONRAG_PRIVATE_PROVIDERS` |
-| Un PDF queda sin texto | Está escaneado. El OCR llega en la 0.3 |
+| Un PDF queda sin texto | Está escaneado. El OCR es la tarea T3-07 |
 | «La clave maestra no es la de esta base de datos» | Recupera `master.key` de tu copia |
+| `kronrag verify` dice que hay algo vencido sin borrar | ¿Hay un `worker` en marcha? Mira en **Trabajos** si falló «Borrar lo vencido» |
 | Sospechas que algo no cuadra | `docker compose exec kronrag kronrag verify` |
 
 ## Rendimiento medido

@@ -1,10 +1,25 @@
 # KronRAG by BLANDSKRON
 
-**Tus documentos, consultados por API con citas que se pueden comprobar.** Plataforma RAG de código abierto y autohospedable, con consola de administración. Funciona sin ningún modelo, buscando por palabras; para buscar por significado o responder, conecta OpenAI, Azure OpenAI, Ollama, vLLM o cualquiera compatible.
+KronRAG es un producto de BLANDSKRON.
+
+**Tus documentos, consultados por API con citas que se pueden comprobar.** Plataforma RAG de código abierto y autohospedable, con consola de administración. Funciona sin ningún modelo, buscando por palabras; trae uno pequeño para buscar por significado, y para responder conecta OpenAI, Azure OpenAI, Ollama, vLLM o cualquiera compatible.
 
 [Código](https://github.com/Blandskron/KronRAG) · [Integrar](https://github.com/Blandskron/KronRAG/blob/main/docs/integrar.md) · [Operar](https://github.com/Blandskron/KronRAG/blob/main/docs/operacion.md) · [Registro de cambios](https://github.com/Blandskron/KronRAG/blob/main/CHANGELOG.md)
 
-> **Es una 0.x.** Está probada con modelos simulados, no con uno real, y nadie ajeno al proyecto ha revisado su seguridad. Lee los [límites](https://github.com/Blandskron/KronRAG/blob/main/docs/seguridad.md#límites-conocidos).
+> **La 0.1.0 aún no trae el modelo incluido:** sin conectar otro, busca por palabras. Llega con la 0.2.0.
+
+> **Es una 0.x.** Su calidad está [medida con modelos reales](https://github.com/Blandskron/KronRAG/blob/main/docs/evaluacion.md#medido-con-modelos-reales), en pruebas pequeñas, y nadie ajeno al proyecto ha revisado su seguridad. Lee los [límites](https://github.com/Blandskron/KronRAG/blob/main/docs/seguridad.md#límites-conocidos).
+
+## Añadirlo a tu proyecto con un agente
+
+Con Docker en marcha, abre tu proyecto en tu agente de código y pégale esto:
+
+```text
+Añade a este proyecto búsqueda en documentos con KronRAG. Lee entera esta guía y síguela:
+https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/agente.md
+Mi correo de administrador es: tu@correo.org
+Los documentos están en: (una carpeta, una tabla, unas páginas…)
+```
 
 ## Probarlo
 

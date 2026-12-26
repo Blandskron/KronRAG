@@ -1,0 +1,24 @@
+# KronRAG
+
+> Conocimiento y recuperación autohospedables para aplicaciones y agentes: se cargan documentos y se consultan por una API HTTP, con citas comprobables y permisos por documento. Una imagen de Docker y PostgreSQL. Código abierto, Apache-2.0. Es una 0.x.
+
+Si te han pedido añadir KronRAG a un proyecto, lee y sigue la primera guía. No necesitas clonar este repositorio.
+
+## Añadirlo a un proyecto
+
+- [Guía para agentes de código](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/agente.md): pasos, reglas, comprobaciones y fallos
+- [Archivos que se copian](https://github.com/Blandskron/KronRAG/tree/main/deploy/local): arranque y alta, junto a [compose.yaml](https://raw.githubusercontent.com/Blandskron/KronRAG/main/compose.yaml)
+- [Contrato para aplicaciones](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/integrar.md): rutas, filtros, permisos, citas y errores
+- [Ejemplos](https://github.com/Blandskron/KronRAG/tree/main/examples): cargar y buscar, herramienta de un agente y respuesta en streaming
+
+## Operarlo
+
+- [Instalar, configurar y copiar](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/operacion.md)
+- [Seguridad y límites](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/seguridad.md)
+- [Medir si acierta](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/evaluacion.md)
+
+## Optional
+
+- [Cambiar el propio KronRAG](https://raw.githubusercontent.com/Blandskron/KronRAG/main/AGENTS.md): reglas para colaborar
+- [Qué falta](https://raw.githubusercontent.com/Blandskron/KronRAG/main/ROADMAP.md)
+- [OpenAPI](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/openapi.json)

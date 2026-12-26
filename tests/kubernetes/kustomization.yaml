@@ -1,0 +1,22 @@
+# Lo que se distribuye, con un PostgreSQL y un S3 efímeros y la imagen que se está probando.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../deploy/kubernetes, services.yaml]
+images:
+  - name: blandskron/kronrag
+    newName: docker.io/library/kronrag
+    newTag: test
+configMapGenerator:
+  - name: kronrag
+    behavior: merge
+    literals:
+      - KRONRAG_PUBLIC_URL=http://localhost
+      - KRONRAG_S3_ENDPOINT=http://s3:7070
+      - KRONRAG_JOB_LEASE=10
+secretGenerator:
+  - name: kronrag
+    literals:
+      - database-url=postgresql://postgres:prueba@db/postgres
+      - master-key=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - s3-access-key-id=cuenta
+      - s3-secret-access-key=secreto-de-prueba

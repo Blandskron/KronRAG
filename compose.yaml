@@ -15,11 +15,22 @@ services:
       KRONRAG_DATABASE_URL: postgresql://kronrag:${KRONRAG_DB_PASSWORD:?Pon una contraseña en .env}@db/kronrag
       KRONRAG_PUBLIC_URL: ${KRONRAG_PUBLIC_URL:-http://localhost:8060}
       KRONRAG_PRIVATE_PROVIDERS: ${KRONRAG_PRIVATE_PROVIDERS:-ollama:11434,host.docker.internal}
+      KRONRAG_PRIVATE_IDENTITIES: ${KRONRAG_PRIVATE_IDENTITIES:-}
+      KRONRAG_METRICS_TOKEN: ${KRONRAG_METRICS_TOKEN:-}
+      KRONRAG_S3_BUCKET: ${KRONRAG_S3_BUCKET:-}
+      KRONRAG_S3_ENDPOINT: ${KRONRAG_S3_ENDPOINT:-}
+      KRONRAG_S3_REGION: ${KRONRAG_S3_REGION:-us-east-1}
+      KRONRAG_S3_ACCESS_KEY_ID: ${KRONRAG_S3_ACCESS_KEY_ID:-}
+      KRONRAG_S3_SECRET_ACCESS_KEY: ${KRONRAG_S3_SECRET_ACCESS_KEY:-}
+      KRONRAG_S3_PREFIX: ${KRONRAG_S3_PREFIX:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports:
       - "127.0.0.1:${KRONRAG_PORT:-8060}:8060"
     volumes:
       - data:/data
+    networks: [default, apps]
     depends_on:
       db: {condition: service_healthy}
     read_only: true
@@ -51,6 +62,10 @@ services:
     volumes:
       - ollama:/root/.ollama
     restart: unless-stopped
+
+networks:
+  # Para tus aplicaciones en Docker: aquí solo está KronRAG, y no su base de datos.
+  apps:
 
 volumes:
   data:

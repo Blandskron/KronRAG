@@ -3,10 +3,10 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
-from kronrag.access import audit
+from kronrag.access import audit, identity
 from kronrag.access.actor import Actor
 from kronrag.catalog import connections
 from kronrag.chunking import ChunkingConfig
@@ -20,6 +20,7 @@ from kronrag.core.models import (
     RetrievalVersion,
 )
 from kronrag.ingestion import jobs
+from kronrag.ingestion.sensitive import SensitiveRules
 from kronrag.retrieval.config import RetrievalConfig
 from kronrag.retrieval.lexical import LANGUAGES
 
@@ -45,6 +46,12 @@ def _check(session: Session, actor: Actor, values: dict[str, Any]) -> dict[str, 
             raise Conflict("Prueba antes la conexión de embeddings.", code="untested_connection")
     if chat_id := values.get("chat_id"):
         connections.get(session, actor, chat_id, "chat")
+    if rerank_id := values.get("rerank_id"):
+        connections.get(session, actor, rerank_id, "rerank")
+    if identity_id := values.get("identity_id"):
+        identity.get(session, actor, identity_id)
+    if "sensitive" in values:
+        values["sensitive"] = SensitiveRules.model_validate(values["sensitive"]).active()
     if "chunking" in values:
         values["chunking"] = ChunkingConfig.model_validate(values["chunking"]).model_dump()
     if "retrieval" in values:
@@ -190,6 +197,65 @@ def needs_reindex(session: Session, base: KnowledgeBase) -> bool:
         base.chunking,
         base.embedding_id,
     )
+
+
+def _outdated(base: KnowledgeBase) -> Select[uuid.UUID]:
+    """Documentos que se consultan y se leyeron con otras reglas de datos sensibles."""
+    return (
+        select(Document.id)
+        .join(DocumentVersion, DocumentVersion.id == Document.current_version_id)
+        .where(Document.knowledge_base_id == base.id, DocumentVersion.rules != base.sensitive)
+    )
+
+
+def needs_reprocess(session: Session, base: KnowledgeBase) -> bool:
+    return session.scalar(_outdated(base).limit(1)) is not None
+
+
+def reprocess(session: Session, actor: Actor, base_id: uuid.UUID) -> int:
+    """Vuelve a leer los originales de lo que se leyó con otras reglas, o se rechazó."""
+    base = get(session, actor, base_id)
+    session.refresh(base, with_for_update=True)
+    pending = select(Job.id).where(
+        Job.knowledge_base_id == base.id,
+        Job.kind == "ingest",
+        Job.status.in_(("queued", "running")),
+        Job.payload["reprocess"].as_boolean(),
+    )
+    if session.scalar(pending.limit(1)):
+        raise Conflict("Ya se están procesando de nuevo.", code="reprocessing")
+    latest = (
+        select(DocumentVersion.document_id, func.max(DocumentVersion.number).label("number"))
+        .join(Document, Document.id == DocumentVersion.document_id)
+        .where(Document.knowledge_base_id == base.id)
+        .group_by(DocumentVersion.document_id)
+        .subquery()
+    )
+    versions = session.scalars(
+        select(DocumentVersion.id)
+        .join(
+            latest,
+            (latest.c.document_id == DocumentVersion.document_id)
+            & (latest.c.number == DocumentVersion.number),
+        )
+        .where(
+            or_(
+                DocumentVersion.document_id.in_(_outdated(base)),
+                DocumentVersion.error_code == "sensitive_data",
+            )
+        )
+    ).all()
+    session.add_all(
+        Job(
+            organization_id=base.organization_id,
+            kind="ingest",
+            payload={"version_id": str(version_id), "reprocess": True},
+            knowledge_base_id=base.id,
+        )
+        for version_id in versions
+    )
+    audit.record(session, actor, "knowledge_base.reprocess", base.id, documents=len(versions))
+    return len(versions)
 
 
 def reindex(session: Session, actor: Actor, base_id: uuid.UUID) -> tuple[KnowledgeIndex, Job]:

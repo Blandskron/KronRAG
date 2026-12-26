@@ -51,7 +51,17 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
     path = f"/knowledge-bases/{base}/evaluation-sets"
     questions = victim("POST", path, 201, json={"name": "x", "cases": [case]})["id"]
     run = victim("POST", f"/evaluation-sets/{questions}/runs", 202, json={})["id"]
+    body = {
+        "name": "KronIAM",
+        "issuer": "http://127.0.0.1:9",
+        "client_id": "api",
+        "client_secret": "secreto",
+        "audience": "https://api.example.org",
+        "tenant": "t",
+    }
+    source = victim("POST", "/identities", 201, json=body)["id"]
     foreign = {
+        "identity_id": source,
         "set_id": questions,
         "run_id": run,
         "number": "1",
@@ -63,6 +73,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
     }
     bodies = {
         ("PUT", "key"): {"api_key": "x"},
+        ("PUT", "secret"): {"client_secret": "x"},
         ("PATCH", "knowledge-bases"): {"name": "robada"},
         ("PATCH", "documents"): {"title": "robado"},
         ("POST", "text"): {"text": "intruso"},
@@ -90,7 +101,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
         attacker(method, concrete.removeprefix("/api/v1"), 404, **options)
         checked += 1
     assert checked >= 18
-    for path in ("/knowledge-bases", "/connections", "/jobs"):
+    for path in ("/knowledge-bases", "/connections", "/identities", "/jobs"):
         assert attacker("GET", path)["items"] == []
     assert len(attacker("GET", "/api-keys")["items"]) == 1
     query = {"query": "víctima", "knowledge_base_ids": [base]}
@@ -98,6 +109,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
         attacker("POST", path, 404, json=query)
     # Tampoco al crear algo propio que apunte a lo ajeno.
     attacker("POST", "/knowledge-bases", 404, json={"name": "x", "embedding_id": connection})
+    attacker("POST", "/knowledge-bases", 404, json={"name": "x", "identity_id": source})
     body = {"name": "x", "scopes": ["search"], "knowledge_base_ids": [base]}
     attacker("POST", "/api-keys", 404, json=body)
     mine = attacker.base()
@@ -386,3 +398,38 @@ def test_metrics_need_a_token(client, monkeypatch):
     assert client.get("/metrics").status_code == 401
     shown = client.get("/metrics", headers={"Authorization": "Bearer abc"})
     assert "kronrag_http_seconds" in shown.text
+
+
+def test_database_errors_do_not_log_content(database):
+    """PostgreSQL y SQLAlchemy citan en el error los valores de la sentencia."""
+    import logging
+    import sys
+
+    from sqlalchemy import text
+
+    from kronrag.core.db import transaction
+    from kronrag.core.logs import JsonFormatter
+
+    # Fuera del «try»: el registro sí lleva las líneas de código por las que pasa.
+    content = {"v": "RUT 76.543.210-K"}
+    try:
+        with transaction() as session:
+            session.execute(text("SELECT CAST(:v AS uuid)"), content)
+    except Exception as error:
+        try:
+            raise RuntimeError("falló") from error
+        except RuntimeError:
+            record = logging.LogRecord("x", logging.ERROR, "", 0, "Falló", None, sys.exc_info())
+    line = JsonFormatter().format(record)
+    assert "76.543" not in line
+    assert "SQLSTATE 22P02" in line
+    assert "RuntimeError: falló" in line
+
+
+def test_stored_files_never_leave_their_folder():
+    from kronrag.ingestion import files
+
+    assert files.path_for("a/b/c").parts[-4:] == ("files", "a", "b", "c")
+    for wrong in ("../fuera", "a/../../fuera", "/etc/passwd"):
+        with pytest.raises(ValueError, match=r"fuera|passwd"):
+            files.path_for(wrong)

@@ -1,7 +1,8 @@
-"""Protocolo de OpenAI: ``/embeddings`` y ``/chat/completions``.
+"""Protocolo de OpenAI: ``/embeddings`` y ``/chat/completions``. Además, ``/rerank``.
 
 Lo hablan OpenAI, Azure OpenAI (``https://<recurso>.openai.azure.com/openai/v1``), Ollama,
-vLLM, LM Studio y, según su diseño, KronLLM.
+vLLM, LM Studio y, según su diseño, KronLLM. OpenAI no define ``/rerank``: es el de Jina, que
+también hablan llama.cpp, vLLM, Infinity y, en ``https://api.cohere.com/v2``, Cohere.
 """
 
 import json
@@ -13,7 +14,7 @@ import httpx
 
 from kronrag.core import metrics, net
 from kronrag.core.errors import ProviderError
-from kronrag.providers import Target, Usage
+from kronrag.providers import Target, Usage, call
 
 _RETRYABLE = frozenset({408, 409, 425, 429, 500, 502, 503, 504, 529})
 
@@ -55,7 +56,10 @@ class OpenAICompatible:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
-        with net.client("provider") as http:
+        with (
+            call("embeddings", self._target, self.usage),
+            net.client("provider") as http,
+        ):
             for start in range(0, len(texts), self._target.batch):
                 vectors += self._embed_batch(http, texts[start : start + self._target.batch])
         return vectors
@@ -98,6 +102,51 @@ class OpenAICompatible:
             metrics.TOKENS.labels("embeddings").inc(tokens)
         return vectors
 
+    # --- Reordenar ---
+
+    def rerank(self, query: str, texts: list[str], *, timeout: float) -> list[float]:
+        body = {
+            "model": self._target.model,
+            "query": query,
+            "documents": texts,
+            "top_n": len(texts),
+        }
+        try:
+            with call("rerank", self._target, self.usage):
+                try:
+                    with net.client("provider", timeout=timeout) as http:
+                        response = http.post(
+                            self._url("rerank"), json=body, headers=self._headers()
+                        )
+                except httpx.HTTPError as error:
+                    raise _network(error) from error
+                scores = self._scores(response, len(texts))
+        except ProviderError:
+            metrics.PROVIDER.labels("rerank", "error").inc()
+            raise
+        metrics.PROVIDER.labels("rerank", "ok").inc()
+        return scores
+
+    def _scores(self, response: httpx.Response, expected: int) -> list[float]:
+        if response.status_code != 200:
+            raise _failure(response)
+        try:
+            payload = response.json()
+            scores = {
+                int(row["index"]): float(row["relevance_score"]) for row in payload["results"]
+            }
+        except (ValueError, KeyError, TypeError) as error:
+            raise ProviderError("El proveedor devolvió un orden ilegible.") from error
+        # Se nombra por posición: una que no se envió no puede colar otro fragmento.
+        if set(scores) != set(range(expected)) or not all(map(math.isfinite, scores.values())):
+            raise ProviderError("El proveedor no puntuó todos los fragmentos.")
+        usage = payload.get("usage") or {}
+        tokens = usage.get("prompt_tokens") or usage.get("total_tokens")
+        if isinstance(tokens, int):
+            self.usage.input_tokens = (self.usage.input_tokens or 0) + tokens
+            metrics.TOKENS.labels("rerank").inc(tokens)
+        return [scores[position] for position in range(expected)]
+
     # --- Respuestas ---
 
     def stream(self, messages: list[dict[str, str]], *, max_tokens: int) -> Iterator[str]:
@@ -112,6 +161,7 @@ class OpenAICompatible:
         result = "error"
         try:
             with (
+                call("chat", self._target, self.usage, current=False),
                 net.client("provider") as http,
                 http.stream(
                     "POST", self._url("chat/completions"), json=body, headers=self._headers()

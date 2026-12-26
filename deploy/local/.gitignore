@@ -1,0 +1,4 @@
+# Llevan la contraseña de la base de datos y la clave de API.
+.env
+app.env
+app.env.nuevo

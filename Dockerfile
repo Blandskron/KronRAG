@@ -20,16 +20,27 @@ FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0
 RUN python -m pip uninstall --yes --quiet --root-user-action=ignore pip \
     && groupadd --gid 10001 kronrag \
     && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin kronrag \
-    && install --directory --owner=10001 --group=10001 --mode=0700 /data
+    && install --directory --owner=10001 --group=10001 --mode=0700 /data \
+    # Antes que los archivos: ADD daría sus permisos también a la carpeta, y nadie entraría.
+    && install --directory /opt/models/multilingual-e5-small
 COPY --from=build /opt/kronrag /opt/kronrag
+# El modelo de embeddings incluido, con su huella: kronrag/providers/local.py la vuelve a comprobar.
+ADD --chmod=0444 --checksum=sha256:dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88 \
+    https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/model_qint8_avx512_vnni.onnx \
+    /opt/models/multilingual-e5-small/model.onnx
+ADD --chmod=0444 --checksum=sha256:0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39 \
+    https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json \
+    /opt/models/multilingual-e5-small/tokenizer.json
 ENV PATH=/opt/kronrag/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     KRONRAG_HOST=0.0.0.0 \
-    KRONRAG_DATA_DIR=/data
+    KRONRAG_DATA_DIR=/data \
+    KRONRAG_MODELS_DIR=/opt/models \
+    ORT_DISABLE_TELEMETRY=1
 ARG VERSION=unknown
 ARG REVISION=unknown
-LABEL org.opencontainers.image.title="KronRAG" \
+LABEL org.opencontainers.image.title="KronRAG by BLANDSKRON" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.description="Conocimiento y recuperación para aplicaciones y agentes, autohospedable" \
       org.opencontainers.image.vendor="BLANDSKRON" \

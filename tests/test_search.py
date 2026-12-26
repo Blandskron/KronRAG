@@ -1,8 +1,13 @@
 """BM25, filtros e idioma."""
 
 import math
+import uuid
 
 import pytest
+
+from kronrag.core.text import codes
+from kronrag.retrieval.fusion import fuse
+from kronrag.stores import Hit
 
 
 @pytest.mark.parametrize(
@@ -111,3 +116,43 @@ def test_prefixes_reach_the_model(api, provider, work):
     assert provider.requests[-1]["input"][0].startswith("passage: ")
     api.search(base, "contenido")
     assert provider.requests[-1]["input"] == ["query: contenido"]
+
+
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        ("RUT 76.543.210-K", "76543210K"),
+        ("contrato CT-2024-00123", "CT202400123 2024 00123"),
+        ("F001/000457", "F001000457 000457 F001"),
+        # Un decimal no es un código, ni una palabra compuesta.
+        ("3.5 % en físico-química, y/o -5 grados", ""),
+    ],
+)
+def test_other_ways_to_write_a_code(written, expected):
+    assert codes(written) == expected
+
+
+def test_fusion_adds_positions_by_weight():
+    a, b, c = (uuid.UUID(int=n) for n in (1, 2, 3))
+    semantic, lexical = [Hit(a, 0.9), Hit(b, 0.8)], [Hit(b, 12.0), Hit(c, 3.0)]
+    fused = dict(fuse([(1, semantic), (1, lexical)], k=60))
+    assert fused == pytest.approx({a: 1 / 61, b: 1 / 62 + 1 / 61, c: 1 / 62})
+    # La puntuación de cada señal no se suma: no son comparables.
+    assert list(fused) == [b, a, c]
+    assert [chunk for chunk, _ in fuse([(0.1, semantic), (3, lexical)], k=60)] == [b, c, a]
+    # Con peso cero en los dos, el empate se resuelve siempre igual.
+    assert [chunk for chunk, _ in fuse([(0, semantic), (0, lexical)], k=60)] == [a, b, c]
+
+
+def test_sources_carry_their_score(api, work):
+    base = api.base()
+    api.text(base, "El plazo es de 30 días 🙂 naturales.")
+    work()
+    body = {"query": "plazo", "knowledge_base_ids": [base]}
+    [source] = api("POST", "/context", json=body)["sources"]
+    [found] = api("POST", "/search", json=body)["results"]
+    assert source["score"] == found["score"] > 0
+    # Las posiciones cuentan caracteres: el emoji es uno, no dos ni cuatro.
+    text = api("GET", f"/documents/{found['document_id']}/text")["text"]
+    assert text[found["char_start"] : found["char_end"]] == found["text"]
+    assert found["char_end"] == len(text)

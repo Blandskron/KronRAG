@@ -58,6 +58,14 @@ jobs:
       - run: uv run pytest -n 4
         env:
           KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+          # Con Prometheus, Grafana y un servidor S3 de verdad.
+          KRONRAG_TEST_OBSERVABILITY: "1"
+          KRONRAG_TEST_S3: "1"
+      # Con la imagen publicada de KronIAM, no con el simulado.
+      - run: uv run pytest tests/test_kroniam.py
+        env:
+          KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+          KRONRAG_TEST_KRONIAM: blandskron/kroniam:1.0.1@sha256:dec8800db36cebd6195a7bb1bde36337ed440b88e4cde74dafb7659cb2db0515
 
   # Construye y prueba la imagen. En main la guarda para publicar esa misma.
   image:
@@ -93,11 +101,25 @@ jobs:
           path: kronrag-${{ matrix.arch }}.tar
           retention-days: 7
 
+  # Lo que se distribuye para Kubernetes, en un clúster que dura lo que la prueba.
+  kubernetes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *uv
+      - run: docker build --tag kronrag:ci .
+      - run: docker pull --quiet pgvector/pgvector:0.8.7-pg18
+      - run: docker pull --quiet versity/versitygw:v1.12.0
+      - run: uv run pytest tests/test_kubernetes.py
+        env:
+          KRONRAG_TEST_KUBERNETES: kronrag:ci
+
   # Publica en Docker Hub si la versión de pyproject.toml aún no está. La decide el propietario
   # al llevarla a main. Sin el secreto DOCKERHUB_TOKEN, avisa y no publica.
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [quality, tests, image]
+    needs: [quality, tests, image, kubernetes]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: docker-hub

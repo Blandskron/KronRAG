@@ -2,19 +2,26 @@
 
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from opentelemetry.trace import Span
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from kronrag.access import identity
 from kronrag.access.actor import Actor
+from kronrag.access.identity import Source
 from kronrag.catalog import connections
-from kronrag.core import metrics
+from kronrag.core import metrics, tracing
+from kronrag.core.config import settings
 from kronrag.core.db import transaction
-from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError
+from kronrag.core.errors import Conflict, Invalid, NotFound, ProviderError, Unauthorized
 from kronrag.core.models import Connection, KnowledgeBase, KnowledgeIndex, QueryRecord
 from kronrag.providers import Target
+from kronrag.providers.embeddings import embeddings
 from kronrag.providers.openai_compatible import OpenAICompatible
 from kronrag.retrieval import filters, lexical
 from kronrag.retrieval.config import RetrievalConfig
@@ -35,6 +42,10 @@ class Query:
     document_ids: list[uuid.UUID] = field(default_factory=list)
     # Lo que la petición cambia respecto a la configuración de la base.
     overrides: dict[str, Any] = field(default_factory=dict)
+    # Quién comprobó los principales. Nulo: los afirma quien llama.
+    identity_id: uuid.UUID | None = None
+    # Quien administra mide «como si» fuera otra persona. No lo decide una petición.
+    simulated: bool = False
 
 
 @dataclass(slots=True)
@@ -76,6 +87,7 @@ class Outcome:
     warnings: list[str]
     milliseconds: int
     configurations: list[Configuration]
+    top_k: int
     usage: dict[str, int] = field(default_factory=dict)
 
 
@@ -88,6 +100,9 @@ class _Base:
     used: Configuration
     target: Target | None
     connection_id: uuid.UUID | None
+    # Con qué se reordena, si se pidió y la base tiene modelo.
+    reranker: Target | None
+    reranker_id: uuid.UUID | None
 
 
 def bases_for(session: Session, actor: Actor, ids: list[uuid.UUID]) -> list[KnowledgeBase]:
@@ -111,9 +126,23 @@ def bases_for(session: Session, actor: Actor, ids: list[uuid.UUID]) -> list[Know
     return [found[base_id] for base_id in wanted]
 
 
+def identity_for(session: Session, actor: Actor, ids: list[uuid.UUID]) -> Source | None:
+    """El KronIAM que debe decir quién pregunta en esas bases, si alguna lo exige."""
+    bases = bases_for(session, actor, ids)
+    required = {base.identity_id for base in bases if base.identity_id is not None}
+    if len(required) > 1:
+        raise Invalid("Esas bases exigen tokens de sitios distintos.", code="identity_mismatch")
+    return identity.source(session, actor, required.pop()) if required else None
+
+
 def _prepare(session: Session, actor: Actor, query: Query) -> list[_Base]:
     prepared = []
     for base in bases_for(session, actor, query.knowledge_base_ids):
+        # Aquí y no solo en la API: ningún camino nuevo puede olvidarlo.
+        if base.identity_id not in (None, query.identity_id) and not query.simulated:
+            raise Unauthorized(
+                f"La base «{base.name}» exige el token de la persona.", code="user_token_required"
+            )
         index = session.scalar(
             select(KnowledgeIndex).where(
                 KnowledgeIndex.knowledge_base_id == base.id, KnowledgeIndex.status == "active"
@@ -129,8 +158,23 @@ def _prepare(session: Session, actor: Actor, query: Query) -> list[_Base]:
         published = RetrievalConfig.model_validate(base.retrieval)
         config = RetrievalConfig.model_validate({**base.retrieval, **query.overrides})
         used = Configuration(base.id, base.retrieval_version, config != published)
+        reranker = None
+        if config.rerank and base.rerank_id is not None:
+            reranker = connections.target(session.get_one(Connection, base.rerank_id))
+        elif query.overrides.get("rerank"):
+            raise Conflict("La base no tiene modelo para reordenar.", code="no_rerank_model")
         prepared.append(
-            _Base(base.id, reference, index.language, config, used, target, index.embedding_id)
+            _Base(
+                id=base.id,
+                index=reference,
+                language=index.language,
+                config=config,
+                used=used,
+                target=target,
+                connection_id=index.embedding_id,
+                reranker=reranker,
+                reranker_id=base.rerank_id if reranker else None,
+            )
         )
     return prepared
 
@@ -147,7 +191,7 @@ def _embed(
             if base.config.mode == "semantic":
                 raise Conflict("La base no tiene modelo de embeddings.", code="no_embeddings")
             continue
-        model = OpenAICompatible(base.target)
+        model = embeddings(base.target)
         try:
             vector = model.embed([base.target.query_prefix + query])[0]
             if len(vector) != base.index.dimensions:
@@ -181,7 +225,77 @@ def _load(
     return {row.id: row for row in rows}
 
 
+def _rerank(
+    bases: list[_Base],
+    question: str,
+    order: list[uuid.UUID],
+    rows: dict[uuid.UUID, Any],
+    warnings: list[str],
+    usage: dict[str, int],
+) -> dict[uuid.UUID, float]:
+    """Nota de los primeros según el modelo. Vacío si no se pide o falla: se avisa y se sigue."""
+    first = bases[0]
+    if all(base.reranker is None for base in bases):
+        return {}
+    if first.reranker is None or len({base.reranker_id for base in bases}) > 1:
+        # Además, el texto de una base no debe ir al modelo que eligió otra.
+        warnings.append("Sin reordenar: las bases no usan el mismo modelo.")
+        return {}
+    chosen = [chunk_id for chunk_id in order if chunk_id in rows][: first.config.rerank]
+    if not chosen:
+        return {}
+    texts = [
+        "\n".join(part for part in (row.title, row.context, row.text) if part)
+        for row in (rows[chunk_id] for chunk_id in chosen)
+    ]
+    model = OpenAICompatible(first.reranker)
+    try:
+        scores = model.rerank(question, texts, timeout=settings().rerank_timeout)
+    except ProviderError as error:
+        warnings.append(f"Sin reordenar: {error.detail}")
+        return {}
+    usage["rerank_tokens"] = usage.get("rerank_tokens", 0) + (model.usage.input_tokens or 0)
+    return dict(zip(chosen, scores, strict=True))
+
+
+@contextmanager
+def _stage(name: str) -> Iterator[Span]:
+    """Una etapa, medida igual en la métrica y en la traza."""
+    with metrics.SEARCH.labels(name).time(), tracing.span(name) as span:
+        yield span
+
+
 def search(actor: Actor, query: Query) -> Outcome:
+    attributes = {"gen_ai.operation.name": "retrieval"}
+    with tracing.span("retrieval", attributes) as span:
+        outcome = _search(actor, query)
+        if span.is_recording():
+            _describe(span, actor, outcome)
+        return outcome
+
+
+def _describe(span: Span, actor: Actor, outcome: Outcome) -> None:
+    """Qué se buscó y qué salió, sin decir qué se preguntó."""
+    used = outcome.configurations
+    span.set_attributes(
+        {
+            "gen_ai.retrieval.top_k": outcome.top_k,
+            "gen_ai.retrieval.documents": [
+                {"id": str(passage.chunk_id), "score": passage.score}
+                for passage in outcome.passages
+            ],
+            "kronrag.organization.id": str(actor.organization_id),
+            "kronrag.knowledge_base.ids": [str(item.knowledge_base_id) for item in used],
+            "kronrag.configuration.versions": [item.version for item in used],
+            "kronrag.configuration.modified": any(item.modified for item in used),
+            "kronrag.retrieval.mode": outcome.mode,
+            "kronrag.retrieval.results": len(outcome.passages),
+            "kronrag.retrieval.warnings": len(outcome.warnings),
+        }
+    )
+
+
+def _search(actor: Actor, query: Query) -> Outcome:
     started = time.perf_counter()
     question = query.text.strip()
     if not question:
@@ -197,7 +311,7 @@ def search(actor: Actor, query: Query) -> Outcome:
     warnings: list[str] = []
     usage: dict[str, int] = {}
     # Fuera de toda transacción: el proveedor puede tardar.
-    with metrics.SEARCH.labels("embedding").time():
+    with _stage("embedding"):
         vectors = _embed(bases, question, warnings, usage)
 
     rankings: list[tuple[float, list[Hit]]] = []
@@ -207,7 +321,7 @@ def search(actor: Actor, query: Query) -> Outcome:
             config = base.config
             found: list[tuple[str, float, list[Hit]]] = []
             if base.connection_id in vectors and config.mode != "lexical":
-                with metrics.SEARCH.labels("semantic").time():
+                with _stage("semantic"):
                     hits = STORE.search(
                         session,
                         base.index,
@@ -219,7 +333,7 @@ def search(actor: Actor, query: Query) -> Outcome:
                     hits = [hit for hit in hits if hit.score >= config.min_similarity]
                 found.append(("semantic", config.semantic_weight, hits))
             if config.mode != "semantic":
-                with metrics.SEARCH.labels("lexical").time():
+                with _stage("lexical"):
                     hits = lexical.search(
                         session,
                         base.index.id,
@@ -237,8 +351,28 @@ def search(actor: Actor, query: Query) -> Outcome:
                         "score": round(hit.score, 6),
                     }
         config = bases[0].config
-        fused = fuse(rankings, k=config.rrf_k)[: config.top_k]
+        reranking = any(base.reranker for base in bases)
+        depth = max(config.top_k, config.rerank) if reranking else config.top_k
+        fused = fuse(rankings, k=config.rrf_k)[:depth]
         rows = _load(session, visibility, [chunk_id for chunk_id, _ in fused])
+    if reranking:
+        order = [chunk_id for chunk_id, _ in fused]
+        # Solo recibe lo que quien pregunta puede ver, y sin ninguna transacción abierta.
+        with _stage("rerank"):
+            scores = _rerank(bases, question, order, rows, warnings, usage)
+        for rank, (chunk_id, score) in enumerate(fused, 1):
+            signals[chunk_id]["fusion"] = {"rank": rank, "score": round(score, 6)}
+        # Estable: a igual nota manda la fusión, y lo no enviado queda detrás en su orden.
+        best = sorted(scores, key=lambda chunk_id: -scores[chunk_id])
+        for rank, chunk_id in enumerate(best, 1):
+            signals[chunk_id]["rerank"] = {"rank": rank, "score": round(scores[chunk_id], 6)}
+        by_id = dict(fused)
+        fused = [(chunk_id, by_id[chunk_id]) for chunk_id in best]
+        fused += [(chunk_id, by_id[chunk_id]) for chunk_id in order if chunk_id not in scores]
+        fused = fused[: config.top_k]
+        with transaction() as session:
+            # El modelo tarda: el permiso pudo cambiar mientras tanto.
+            rows = _load(session, visibility, [chunk_id for chunk_id, _ in fused])
     passages = [
         Passage(
             chunk_id=chunk_id,
@@ -249,9 +383,12 @@ def search(actor: Actor, query: Query) -> Outcome:
         for chunk_id, score in fused
         if chunk_id in rows
     ]
-    elapsed = int((time.perf_counter() - started) * 1000)
+    seconds = time.perf_counter() - started
+    metrics.SEARCH.labels("total").observe(seconds)
+    metrics.RESULTS.observe(len(passages))
+    elapsed = int(seconds * 1000)
     used = [base.used for base in bases]
-    return Outcome(passages, config.mode, warnings, elapsed, used, usage)
+    return Outcome(passages, config.mode, warnings, elapsed, used, config.top_k, usage)
 
 
 def note(

@@ -1,235 +1,196 @@
 # Roadmap de KronRAG
 
-**Estado:** E1 construida, como 0.1.0: se publica al llegar a `main` ([ADR-20](docs/decisiones.md#adr-20)). De E2, hechas T2-01, T2-02, T2-03 y T2-11. **Siguiente:** T1-15, medir con un modelo real, y T2-04. Sin fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
+**Adónde va:** quien necesita un RAG se lo pide a su agente de código y en segundos lo tiene funcionando en su proyecto, sea cual sea. Quien prefiere hacerlo a mano descarga la imagen y tiene una consola y una API.
 
-## Orden
+Aquí está lo que falta y en qué orden. Lo terminado sale de aquí: está en el [registro de cambios](CHANGELOG.md).
 
-| Etapa | Al terminar se puede… | Versión | Clase |
-|---|---|---|---|
-| [E1](#e1-primer-recorrido) | Levantar KronRAG, cargar documentos y consultarlos por API con citas | 0.1 | Esencial |
-| [E2](#e2-evaluación-y-recuperación) | Saber si un cambio mejora la recuperación, y mejorarla | 0.2 | Esencial |
-| [E3](#e3-fuentes-y-documentos) | Mantener fuentes sincronizadas y leer documentos difíciles | 0.3 | Esencial |
-| [E4](#e4-organizaciones-y-gobierno) | Dar servicio a varios equipos con permisos y políticas | 0.4 | Esencial |
-| [E5](#e5-operación-y-escala) | Operarlo en producción, con réplicas y otro motor vectorial | 0.5 | Esencial |
-| [E6](#e6-estabilización) | Depender de él: contrato congelado | **1.0** | Esencial |
-| [E7](#e7-conectores-empresariales) | Indexar Drive y Microsoft 365 respetando sus permisos | 1.1 | Avanzada |
-| [E8](#e8-más-motores-y-modelos) | Usar el motor o el modelo que ya se tiene | 1.2 | Avanzada |
-| [E9](#e9-grafos-y-recuperación-adaptativa) | Responder preguntas de varios pasos y sobre todo el corpus | 1.3 | Avanzada |
-| [E10](#e10-multimodal) | Buscar en imágenes y gráficos | 1.4 | Experimental |
+| Orden | Paquete | Al terminar se puede… |
+|---|---|---|
+| 1 | [Publicar lo hecho](#publicar-lo-hecho) | Descargar una imagen que haga lo que dice el README |
+| 2 | [Integrar en segundos](#integrar-en-segundos) | Pedírselo a un agente y no tocar nada más |
+| 3 | [Pilotos](#pilotos) | Saber que sirve en proyectos reales: KronFlow, KronLearn y KronDocs |
+| 4 | [Fuentes](#fuentes) | Mantener una base al día con lo que cambia fuera |
+| 5 | [Documentos difíciles](#documentos-difíciles) | Leer escaneados, diseños complejos e imágenes |
+| 6 | [Equipos y gobierno](#equipos-y-gobierno) | Dar servicio a varios equipos con roles y cuotas |
+| 7 | [Escala](#escala) | Pasar del millón de fragmentos con límites publicados |
+| 8 | [Versión 1.0](#versión-10) | Depender de él: contrato congelado |
+| — | [Después de la 1.0](#después-de-la-10) | Más estrategias, conectores, motores, grafos e imágenes |
 
-```mermaid
-flowchart LR
-  E1 --> E2 --> E3 --> E4 --> E5 --> E6
-  E6 --> E7
-  E6 --> E8
-  E6 --> E9
-  E6 --> E10
-```
+- **Un paquete es una versión menor**, y se publica entero. Dentro, las tareas van en el orden de la tabla.
+- Los tres primeros van en ese orden. Del 4 al 7 se reordenan por demanda, si se respetan las dependencias.
+- El identificador de una tarea no cambia aunque cambie de paquete.
+- No hay fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
 
-Hasta la 1.0 el orden es fijo: E2 va primero porque sin medir no se puede juzgar nada de lo que sigue. Después se elige por demanda.
+## Listo para cerrar un paquete
 
-## Quality gates
-
-Los cumple **toda** etapa antes de cerrarse. Un fallo se arregla o se escribe como límite; no se omite.
+Un fallo se arregla o se escribe como límite; no se omite.
 
 | Gate | Exige |
 |---|---|
 | G1 Código | Formato, análisis estático y tipos sin errores; dirección de dependencias comprobada |
-| G2 Pruebas | Unidad, integración y contrato en verde contra PostgreSQL real. Cada criterio de aceptación, con su prueba |
-| G3 Seguridad | Toda ruta clasificada; pruebas de cruce entre organizaciones y de fuga de secretos; amenazas de la etapa con prueba |
+| G2 Pruebas | Unidad, integración y contrato en verde contra PostgreSQL real. Cada criterio, con su prueba |
+| G3 Seguridad | Toda ruta clasificada; pruebas de cruce entre organizaciones y de fuga de secretos; amenazas nuevas con prueba |
 | G4 Contrato | OpenAPI sin cambios incompatibles no declarados |
 | G5 Imagen | `amd64` y `arm64` construidas y probadas; SBOM; ninguna vulnerabilidad crítica sin excepción fechada |
 | G6 Datos | Migra desde la versión anterior; copia y restauración probadas; `kronrag verify` limpio |
-| G7 Calidad RAG | Las métricas del conjunto de regresión no bajan del umbral. Una estrategia nueva publica su comparación |
+| G7 Calidad | Las métricas de regresión no bajan del umbral. Una estrategia nueva publica su comparación |
 | G8 Interfaz | Teclado, contraste y axe en claro y oscuro, móvil y escritorio |
 | G9 Documentación | Enlaces válidos; guías ejecutadas contra la imagen; `CHANGELOG` al día |
 
-Las pruebas usan proveedores de modelos **simulados**. Una prueba con un modelo real se hace aparte y se dice. Publicar exige autorización del propietario.
+Las pruebas usan modelos **simulados** o vectores grabados de uno real. Lo medido con modelos reales está en [evaluación](docs/evaluacion.md#medido-con-modelos-reales) y se repite con `deploy/benchmark.py`.
 
-## E1. Primer recorrido
+## Publicar lo hecho
 
-**Objetivo observable:** una persona ajena levanta KronRAG, crea una base, carga documentos, configura embeddings y consulta por API.
+La imagen de Docker Hub es la 0.1.0 y el código va muy por delante: quien la descarga no tiene modelo incluido, ni reordenado, ni datos sensibles, ni plazos, ni S3. Nada de lo demás importa hasta que esto salga.
 
-| ID | Tarea | Criterios de aceptación | Estado |
-|---|---|---|---|
-| T1-01 | Modelo de datos con organización | Toda fila de cliente lleva `organization_id`; la prueba de cruce recorre las rutas | Hecho |
-| T1-02 | Primer propietario, sesión y claves de API | Código de un uso; alcances, bases permitidas, caducidad y revocación | Hecho |
-| T1-03 | Salida de red protegida | IP fijada, sin redes privadas salvo autorizadas, metadatos de nube siempre bloqueados | Hecho |
-| T1-04 | Ingestión de archivos, texto y URL | PDF, DOCX, XLSX, PPTX, TXT, MD, HTML, CSV, JSON y XML; tamaño, tipo real y bombas de compresión | Hecho |
-| T1-05 | Trabajos duraderos | Un worker que muere a mitad no pierde ni duplica; reintentos y fallidos visibles | Hecho |
-| T1-06 | Chunking | `structure`, `recursive` y `fixed`; el texto es literal y con posición, página y sección | Hecho |
-| T1-07 | Embeddings | Protocolo de OpenAI, por lotes, con prefijos; dimensión comprobada | Hecho |
-| T1-08 | Índices y reindexación | Cambio atómico; lo cargado mientras tanto no se pierde | Hecho |
-| T1-09 | Búsqueda semántica, léxica e híbrida | BM25 y RRF; filtros de metadatos y permisos dentro de la consulta | Hecho |
-| T1-10 | Contexto y respuestas | Presupuesto de tokens; citas comprobadas; ausencia de evidencia; streaming | Hecho |
-| T1-11 | Versiones, duplicados y borrado | La versión anterior responde hasta que la nueva está lista; borrar elimina todo | Hecho |
-| T1-12 | Consola | De cero a la primera consulta sin salir de ella; claro y oscuro | Hecho |
-| T1-13 | Métricas de recuperación | `kronrag evaluate` con Recall, Precision, MRR y nDCG, y umbral para CI | Hecho |
-| T1-14 | Imagen y Compose | Sin privilegios, sistema de solo lectura; copia y restauración probadas | Hecho en `amd64` y `arm64` |
-| T1-15 | Prueba con un modelo real | Un modelo de embeddings y uno de respuestas, medidos con un conjunto público | **Pendiente** |
-| T1-16 | CI, `arm64`, SBOM y vulnerabilidades | La CI los comprueba en cada cambio | Hecho |
-| T1-17 | Accesibilidad con axe | Toda pantalla, en claro y oscuro, sin desbordar a 375 px | Hecho |
-| T1-18 | Rendimiento | Medición repetible, con equipo y método | Hecho con datos sintéticos |
-| T1-19 | Teclado y lector de pantalla | Recorrido completo por una persona | **Pendiente** |
-
-## E2. Evaluación y recuperación
-
-**Objetivo observable:** se comparan dos configuraciones con el mismo conjunto y se activa la mejor con un dato, no con una impresión.
-
-| ID | Tarea | Depende | Criterios de aceptación | Tamaño |
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T2-01 | Conjuntos de evaluación en la plataforma (**hecho**) | E1 | Versionados, importables y por base | M |
-| T2-02 | Ejecuciones y comparación (**hecho**) | T2-01 | Dos índices o configuraciones lado a lado, con latencia y costo | L |
-| T2-03 | Configuraciones de recuperación con versión (**hecho**) | T2-01 | Publicar y volver atrás; cada consulta dice cuál usó | M |
-| T2-04 | Métricas de respuesta | T2-02 | Fidelidad, relevancia, citas exactas y cobertura, con modelo juez y su sesgo declarado | L |
-| T2-05 | Reranking | T2-02 | Protocolo `/rerank`; comparación publicada; si falla, se responde sin él y se avisa | M |
-| T2-06 | Padre e hijo, y jerárquica | T2-02 | Busca en pequeño, entrega la sección | M |
-| T2-07 | Reescritura, multi-query y HyDE | T2-02 | Apagadas; costo por consulta visible | M |
-| T2-08 | Compresión de contexto | T2-04 | Solo elimina; nunca reescribe una cita | S |
-| T2-09 | Embeddings en el proceso | T2-02 | Un modelo multilingüe pequeño, con hash fijado, sin servicio aparte ni cuenta | M |
-| T2-10 | Chunking semántico, por tokens y para código | T2-02 | Cada uno, comparado con `structure` | M |
-| T2-11 | Regresión en CI (**hecho**) | T2-02 | Una orden falla si baja del umbral | S |
+| T5-09 | Copia y recuperación | — | Ensayo completo con tiempos | M |
+| T6-08 | Publicar la 0.2.0 | T5-09 | En Docker Hub, para las dos arquitecturas; la [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con esa imagen; fuera los avisos del README y de la ficha de Docker Hub. Requiere autorización del propietario | S |
 
-## E3. Fuentes y documentos
+- **T5-09.** `deploy/recovery.py` está escrito y **no funciona**: falla con un 422 al crear la conexión del modelo simulado. Después, medir y publicar los tiempos. Falta también el ensayo con los archivos en S3.
 
-**Objetivo observable:** una fuente cambia fuera y la base lo refleja sola: altas, cambios y bajas.
+## Integrar en segundos
 
-| ID | Tarea | Depende | Criterios de aceptación | Tamaño |
+Ya existe el camino: una [guía](docs/agente.md), un [kit](deploy/local) y [llms.txt](llms.txt). Falta que necesite menos pasos, que cubra lo que hoy exige la consola y saber cuánto acierta un agente de verdad.
+
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T3-01 | Fuente con sincronización | E1 | Programada, incremental, con historial; una baja en origen es una baja aquí | L |
-| T3-02 | Contrato de conector y guía | T3-01 | Uno de ejemplo, en otro paquete, sin tocar el núcleo | M |
-| T3-03 | Sitios web y sitemaps | T3-01 | Respeta `robots.txt`, dominio y profundidad | M |
-| T3-04 | S3 y Azure Blob | T3-01 | Por etiqueta de contenido, sin descargar lo que no cambió | M |
-| T3-05 | GitHub | T3-01 | Por rama y ruta, con enlace a la línea | M |
+| T6-09 | El kit sale de la imagen | T6-08 | `docker run … blandskron/kronrag init miapp` escribe la carpeta en Linux, macOS y Windows. Con la imagen basta: ni clonar ni descargar archivos sueltos, y la guía va dentro, en su versión | S |
+| T6-10 | Configuración declarativa | T6-09 | `kronrag apply` lee un archivo con conexiones, bases, búsqueda y claves; repetirlo no duplica, y dice qué cambiaría antes de cambiarlo. Los secretos van aparte. Sustituye a `preparar.py` | M |
+| T6-12 | Cargar una carpeta | — | `kronrag load` con `external_id` por ruta: sube lo nuevo y lo cambiado, borra lo que ya no está si se pide, espera y falla si algo falló | S |
+| T4-08 | Servidor MCP | — | Buscar y leer con los permisos de la clave; solo lectura. Un agente lo usa sin escribir código | M |
+| T6-02 | Ejemplos por lenguaje y framework | — | Django, FastAPI, Express, Next.js, Spring, .NET y Go; LangChain y LlamaIndex. Mínimos y ejecutados en CI | M |
+| T6-13 | Perfiles por uso | T6-10 | Atención al cliente, normas internas, documentación técnica y cursos: chunking, búsqueda e instrucciones de partida, cada uno comparado con el de fábrica en preguntas de su tipo. Si no mejora, no se incluye | M |
+| T6-14 | En inglés | — | Guía para agentes, README y mensajes de la API. `code` no cambia. Calidad medida también con documentos en inglés | M |
+| T6-11 | Medir la integración con agentes | T6-10 | Varios agentes, sin ayuda, contra proyectos de ejemplo distintos: cuántos terminan, en cuánto tiempo y si sus preguntas aciertan. Se publica también lo que falla | M |
+
+- **T4-08** ya no espera a los roles: la clave tiene hoy alcances y bases, y con eso basta para leer.
+- **Hasta T6-11, «en segundos» es una meta.** Lo medido, en un portátil y con las imágenes ya descargadas: el kit tarda entre 25 y 35 segundos en dejar la instancia, la base y la clave. Descargarlas y conectar la aplicación va aparte.
+
+## Pilotos
+
+Revisados el 26-12-2026, leyendo su código. Van de menos a más riesgo. **Cambiar esos repositorios requiere autorización del propietario.**
+
+| Proyecto | Qué tiene hoy | Qué ganaría |
+|---|---|---|
+| **KronFlow** | Un RAG propio: lee todos los fragmentos del cliente y cuenta palabras en común (`retrieve_context_sources`, en `operational`) | Mucho: no entiende sinónimos ni ordena bien, y crece con cada documento |
+| **KronLearn** | Ninguno. El acompañante responde sin leer el curso (`continue_chat`, en `coaching`) | Una función nueva: responder con el material del curso y citarlo |
+| **KronDocs** | Uno completo: pgvector, texto completo, RRF, citas y reordenado opcional, con **el mismo modelo** que trae KronRAG | Poco en calidad. Sí, dejar de mantener su propia ingestión y búsqueda |
+
+Lo que piden y sirve a cualquiera:
+
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
+|---|---|---|---|---|
+| T6-15 | Saber cuándo falta evidencia | — | `/search` y `/context` dicen si lo encontrado basta, con su error publicado sobre las 22 preguntas sin respuesta del [conjunto de referencia](tests/reference) y otras tantas nuevas. Hoy `score` solo ordena, y por significado siempre aparece algo | L |
+| T6-16 | Una base por cliente | — | Un alcance crea y borra bases sin ser `admin`; la base lleva un identificador tuyo, único; listar 1000 bases va paginado y sin una consulta por base | M |
+| T6-17 | Filtrar por tus identificadores | — | Las consultas admiten `external_ids`, y no solo los `document_ids` de KronRAG | S |
+| T4-07 | Webhooks | — | Firmados, con reintento y registro: avisan de que un documento está listo o falló, sin preguntar en bucle | M |
+
+Y los pilotos:
+
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
+|---|---|---|---|---|
+| T6-03 | KronFlow | T6-15, T6-16, T6-17 | Sus pruebas pasan; calidad comparada con su búsqueda actual | L |
+| T6-05 | KronLearn | T6-16 | El acompañante cita la lección; sin KronRAG, responde como hoy | M |
+| T6-04 | KronDocs | T6-03, T4-07 | Permisos por persona, de punta a punta, y una comparación con las mismas preguntas. **Si no gana, no se hace** | L |
+
+- **KronFlow.** Se sustituye por dentro de `retrieve_context_sources`, sin cambiar lo que devuelve. Una base por cliente. Deriva a una persona si la nota baja de 0,35, en una escala de 0 a 1: sin T6-15 no hay con qué decidirlo. Usa `/context`, porque la política de cada cliente decide si un modelo externo puede ver sus datos, y sigue mandando KronFlow. El modelo de embeddings, por lo mismo, tiene que ser local.
+- **KronLearn.** Se cargan las lecciones de los cursos publicados (`content_markdown`), nunca las claves de respuesta ni datos del estudiante: así no hay nada que exportar o suprimir por persona. El texto lo sigue generando su `LLMGateway`, que respeta el consentimiento. Su PostgreSQL es el 16, sin pgvector: KronRAG lleva el suyo.
+- **KronDocs.** Quién ve qué lo decide WorkspaceControl, no los roles de KronIAM: la aplicación pone los `principals` y la base **no** exige el token. Cada cambio de dueño o asignación actualiza `allowed_principals`, que vale al momento.
+- **Agnara y KronLLM.** Con T4-08, Agnara lo usa por MCP. KronLLM es una conexión más, compatible con OpenAI, y se prueba cuando tenga versión.
+
+## Fuentes
+
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
+|---|---|---|---|---|
+| T3-01 | Fuente con sincronización | — | Programada, incremental, con historial; una baja en origen es una baja aquí | L |
+| T3-02 | Contrato de conector y guía | T3-01 | Uno de ejemplo, en otro paquete, sin tocar el núcleo. Un agente escribe otro solo con la guía | M |
 | T3-06 | API REST y bases de datos | T3-01 | Consulta de solo lectura; plantilla de documento sin código | L |
-| T3-07 | OCR y diseño de página | E1 | Servicio aparte (Docling); la base dice qué extractor usó | L |
+| T3-03 | Sitios web y sitemaps | T3-01 | Respeta `robots.txt`, dominio y profundidad | M |
+| T3-05 | GitHub | T3-01 | Por rama y ruta, con enlace a la línea | M |
+| T3-04 | S3 y Azure Blob | T3-01 | Por etiqueta de contenido, sin descargar lo que no cambió | M |
+
+## Documentos difíciles
+
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
+|---|---|---|---|---|
+| T3-07 | OCR y diseño de página | — | Servicio aparte (Docling); la base dice qué extractor usó | L |
 | T3-08 | Imágenes y gráficos como texto | T3-07 | Descripción marcada como generada | M |
 | T3-09 | Idioma, entidades y clasificación | T3-01 | Metadatos filtrables, con procedencia | M |
-| T3-10 | Datos sensibles | T3-09 | Detectar, avisar o anonimizar **antes** de enviar a un modelo externo; errores medidos en español | L |
-| T3-11 | Análisis de contenido malicioso | E1 | ClamAV opcional; señales de inyección, con sus falsos positivos publicados | M |
+| T3-12 | Nombres y direcciones antes de indexar | — | Servicio opcional, con las mismas reglas que los demás [datos sensibles](docs/seguridad.md#datos-sensibles); precisión y cobertura publicadas en español | M |
+| T3-11 | Análisis de contenido malicioso | — | ClamAV opcional; señales de inyección, con sus falsos positivos publicados | M |
 
-## E4. Organizaciones y gobierno
+## Equipos y gobierno
 
-**Objetivo observable:** dos organizaciones comparten la instancia sin verse, y cada persona ve solo lo suyo.
-
-| ID | Tarea | Depende | Criterios de aceptación | Tamaño |
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T4-01 | Roles y permisos | E1 | Una decisión, deniega por defecto; por organización, proyecto, base y fuente | L |
-| T4-02 | Organizaciones, proyectos y colecciones | T4-01 | Se administran desde la consola | M |
+| T4-01 | Roles y permisos | — | Una decisión, deniega por defecto, por organización, proyecto, base y fuente. Listar y descargar documentos también respeta sus permisos | L |
 | T4-03 | OpenID Connect en la consola | T4-01 | KronIAM y otro proveedor; `sub` como clave | M |
-| T4-04 | Tokens de persona en la API | T4-03 | Los principales salen del token, no de la petición | M |
-| T4-05 | Retención y borrado | E1 | Por base; se comprueba que el dato desaparece, también de las copias declaradas | M |
-| T4-06 | Exportar e importar una base | E1 | De una instancia a otra, con o sin vectores | M |
-| T4-07 | Webhooks | E1 | Firmados, con reintento y registro | M |
-| T4-08 | Servidor MCP | T4-01 | Buscar y leer con los permisos de la clave; solo lectura | M |
+| T4-02 | Organizaciones, proyectos y colecciones | T4-01 | Se administran desde la consola | M |
 | T4-09 | Cuotas y ritmo | T4-01 | Por clave y organización; almacenamiento y consultas | M |
 | T4-10 | Consulta de auditoría | T4-01 | Filtros y exportación | S |
+| T4-06 | Exportar e importar una base | — | De una instancia a otra, con o sin vectores | M |
 
-## E5. Operación y escala
+## Escala
 
-**Objetivo observable:** con réplicas y un millón de fragmentos, se cumplen objetivos publicados de latencia y recall.
-
-| ID | Tarea | Depende | Criterios de aceptación | Tamaño |
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T5-01 | Qdrant | E2 | Mismo conjunto de contrato que pgvector; consistencia comprobada tras un corte | L |
-| T5-02 | OpenSearch | T5-01 | Léxica y vectorial | L |
-| T5-03 | Archivos en S3 | E1 | Migración desde el volumen | M |
-| T5-04 | OpenTelemetry | E1 | Traza de una consulta y de una ingestión, sin contenido | M |
-| T5-05 | Alertas y panel | E1 | Reglas de Prometheus probadas | S |
-| T5-06 | Kubernetes | T5-03 | Probado en CI con un clúster efímero; workers independientes | M |
-| T5-07 | Carga y límites publicados | T5-01 | Método, equipo, p50, p95 y recall frente a exacta | L |
+| T5-07 | Carga y límites publicados | — | Un millón de fragmentos y consultas simultáneas: método, equipo, p50, p95 y recall frente a exacta | L |
+| T5-10 | BM25 que aguante | T5-07 | p95 por debajo de 200 ms en el tamaño que se publique como límite, o el límite dicho ([ADR-06](docs/decisiones.md#adr-06)) | M |
 | T5-08 | Caché de embeddings de consulta | T5-07 | Aislada por organización; ahorro medido | S |
-| T5-09 | Copia y recuperación | T5-03 | Ensayo completo con tiempos | M |
 
-## E6. Estabilización
+## Versión 1.0
 
-| ID | Tarea | Depende | Criterios de aceptación | Tamaño |
+Necesita los paquetes 1 a 3 y lo que se haya publicado del 4 al 7.
+
+| ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T6-01 | Contrato 1.0 | E5 | Qué no cambia, por escrito y con prueba | S |
-| T6-02 | Ejemplos por lenguaje y framework | T6-01 | Python, JavaScript, Java, .NET, Go; LangChain y LlamaIndex; ejecutados en CI | M |
-| T6-03 | Piloto en KronFlow | T6-01 | Sus pruebas pasan; calidad comparada con su RAG actual. Requiere autorización en su repositorio | L |
-| T6-04 | Piloto en KronDocs | T6-03 | Permisos por persona, de punta a punta | L |
-| T6-05 | KronLLM, KronLearn y Agnara | T6-01 | Probados cuando exista su versión | M |
-| T6-06 | Revisión de seguridad | E5 | Cada amenaza con evidencia; lo pendiente, publicado | M |
+| T1-19 | Teclado y lector de pantalla | — | Recorrido completo por una persona | S |
+| T6-06 | Revisión de seguridad | — | Cada amenaza con evidencia; lo pendiente, publicado | M |
+| T6-01 | Contrato 1.0 | T6-03 | Qué no cambia, por escrito y con prueba | S |
 | T6-07 | Publicar la 1.0 | todas | Imagen firmada, SBOM y notas; autorización del propietario | S |
 
-## E7. Conectores empresariales
+## Después de la 1.0
 
-| ID | Tarea | Criterios de aceptación | Tamaño |
+Se eligen por demanda. Las estrategias nuevas nacen apagadas y se comparan con el [conjunto de referencia](tests/reference).
+
+| ID | Tarea | Está hecho cuando | Tamaño |
 |---|---|---|---|
+| **Más estrategias de recuperación** | | | |
+| T2-06 | Padre e hijo, y jerárquica | Busca en pequeño, entrega la sección | M |
+| T2-07 | Reescritura, multi-query y HyDE | Costo por consulta visible | M |
+| T2-08 | Compresión de contexto | Solo elimina; nunca reescribe una cita | S |
+| T2-10 | Chunking semántico, por tokens y para código | Cada uno, comparado con `structure` | M |
+| T9-05 | Recuperación adaptativa | Elige estrategia por consulta; la elección se explica y se mide | L |
+| **Conectores empresariales** | | | |
+| T7-03 | Mapa de identidades | De la identidad de origen al principal de KronRAG | M |
 | T7-01 | Google Drive | Permisos heredados; un cambio de permiso llega en un plazo declarado | L |
 | T7-02 | SharePoint y OneDrive | Igual, con grupos de Entra ID | L |
-| T7-03 | Mapa de identidades | De la identidad de origen al principal de KronRAG | M |
-
-## E8. Más motores y modelos
-
-| ID | Tarea | Criterios de aceptación | Tamaño |
-|---|---|---|---|
+| **Más motores y modelos** | | | |
+| T5-01 | Qdrant | Mismo conjunto de contrato que pgvector; consistencia comprobada tras un corte | L |
+| T8-04 | Migrar entre motores | Sin volver a pagar embeddings | M |
+| T5-02 | OpenSearch | Léxica y vectorial, con el conjunto de contrato | L |
 | T8-01 | Elasticsearch, Weaviate, Milvus, Chroma y Pinecone | Uno por cambio, con el conjunto de contrato | L |
 | T8-02 | Azure AI Search | Igual | M |
 | T8-03 | Cohere, Google y Hugging Face nativos | Tipos de entrada propios de cada uno | M |
-| T8-04 | Migrar entre motores | Sin volver a pagar embeddings | M |
-
-## E9. Grafos y recuperación adaptativa
-
-| ID | Tarea | Criterios de aceptación | Tamaño |
-|---|---|---|---|
+| **Grafos** | | | |
 | T9-01 | Entidades y relaciones con procedencia | Cada arista cita su fragmento; costo estimado antes de lanzar | L |
 | T9-02 | Recuperación con grafo | Mejora medida en preguntas de varios pasos; se publica dónde empeora | L |
 | T9-03 | Resúmenes de comunidades | Actualización incremental | L |
 | T9-04 | Ver el grafo en la consola | Con alternativa en tabla | M |
-| T9-05 | Recuperación adaptativa | Elige estrategia por consulta; la elección se explica y se mide | L |
-
-## E10. Multimodal
-
-Cada experimento termina en **adoptar, repetir o retirar**, con datos.
-
-| ID | Experimento | Pregunta | Tamaño |
-|---|---|---|---|
-| T10-01 | Embeddings de imagen y texto | ¿Encuentra gráficos que el texto extraído pierde? | L |
-| T10-02 | Página como imagen | ¿Compensa su almacenamiento? | L |
-
-## Trazabilidad
-
-Cada punto del encargo, dónde se resuelve. Lo que no aparece aquí no está planificado.
-
-| Encargo | Etapa |
-|---|---|
-| **1.** Investigación, arquitectura, roadmap | Hecho: [investigación](docs/investigacion.md), [arquitectura](docs/arquitectura.md) |
-| **2.** Archivos de oficina, texto, HTML, CSV, JSON, XML, URL; carga manual, API, asíncrona; tamaño, tipo, SSRF, duplicados | E1 |
-| **2.** Imágenes, escaneados, sitios, sitemaps, REST, bases de datos, GitHub, S3, Azure Blob, personalizadas, programada, contenido malicioso | E3 |
-| **2.** Google Drive, SharePoint, OneDrive | E7 |
-| **3.** Texto, tablas, estructura, limpieza, trazabilidad | E1 |
-| **3.** OCR, imágenes, idioma, metadatos, clasificación, entidades, información sensible | E3 |
-| **4.** Fijo, recursivo, por estructura, con solape, tablas · tokens, semántico, padre e hijo, código | E1 · E2 |
-| **5.** OpenAI, Azure OpenAI, Ollama, KronLLM y compatibles; pgvector; versiones y reindexación | E1 |
-| **5.** Modelo local en el proceso · Cohere, Google, Hugging Face | E2 · E8 |
-| **5.** Qdrant, OpenSearch · los demás motores | E5 · E8 |
-| **6.** Semántica, BM25, híbrida, filtros, RRF | E1 |
-| **6.** Reranking, reescritura, multi-query, HyDE, compresión, padre, jerárquica | E2 |
-| **6.** Multilingüe | E1 con un modelo multilingüe; medida en E2 |
-| **6.** GraphRAG, grafos, adaptativa · multimodal | E9 · E10 |
-| **7.** Contexto, citas, falta de evidencia, instrucciones, streaming, solo recuperación | E1 |
-| **8.** Bases, metadatos, versiones, incremental, duplicados, borrado, reindexación, historial, errores, copias | E1 |
-| **8.** Fuentes · colecciones, proyectos, retención, exportación | E3 · E4 |
-| **9.** Claves, aislamiento, permisos por base y documento, cifrado, auditoría | E1 |
-| **9.** KronIAM, RBAC, retención · ACL heredadas · contenido malicioso | E4 · E7 · E3 |
-| **10.** Recall, Precision, MRR, nDCG, latencia · el resto | E1 · E2 |
-| **11.** API versionadas, tareas · evaluaciones · webhooks, MCP | E1 · E2 · E4 |
-| **11.** KronFlow, KronDocs, KronLLM, Agnara, KronLearn, ejemplos | E6; ejemplos básicos en E1 |
-| **12.** Asistente, panel, bases, documentos, fragmentos, modelos, playground, citas, tareas | E1 |
-| **12.** Evaluaciones · fuentes · motores · grafo | E2 · E3 · E5 · E9 |
-| **13.** Prometheus, registros, salud, reintentos, lotes, idempotencia, fallidos | E1 |
-| **13.** OpenTelemetry, alertas, caché | E5 |
-| **14.** Docker, Compose, variables, CI, SBOM · Kubernetes | E1 · E5 |
-| **15.** Documentación, Swagger, ReDoc, ADR, amenazas, licencia | E1; página pública, al activar Pages (P-05) |
+| **Imágenes**, como experimentos | | | |
+| T10-01 | Embeddings de imagen y texto | Se sabe si encuentra gráficos que el texto extraído pierde | L |
+| T10-02 | Página como imagen | Se sabe si compensa su almacenamiento | L |
 
 ## Riesgos del plan
 
 | Riesgo | Señal | Respuesta |
 |---|---|---|
-| Alcance excesivo para un solo mantenedor | Una etapa crece más de la mitad | Se recorta la etapa; no se baja un gate |
+| Alcance excesivo para un solo mantenedor | Un paquete crece más de la mitad | Se recorta el paquete; no se baja un gate |
 | Los conectores crecen sin fin | Un tercer conector copia código de otro | Se corrige el contrato antes de seguir |
 | Calidad que no se generaliza | Mejora en el conjunto propio y empeora en otro | Se publican los dos; no cambia el valor por defecto |
 | BM25 en SQL no escala | p95 por encima de 200 ms en una base real; con datos sintéticos ya se supera a 20 000 fragmentos | Adaptador `pg_textsearch` ([ADR-06](docs/decisiones.md#adr-06)) |
 | KronDesignSystem es alfa | Cambio incompatible | Copia fijada con hash |
+| La guía se cumple, pero la integración es mala | Un agente termina y las preguntas de la persona no aciertan | T6-11 mide el resultado, no solo que arranque |
+| Los pilotos piden cosas solo suyas | Una tarea sirve a un proyecto y a ninguno más | Se resuelve en ese proyecto, no aquí |

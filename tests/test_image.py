@@ -1,9 +1,12 @@
-"""La imagen con ``compose.yaml``: arranque, límites, reinicio y copia de seguridad."""
+"""La imagen con ``compose.yaml``: arranque, límites, copia de seguridad y kit para agentes."""
 
 import json
 import os
 import re
+import shutil
+import socket
 import subprocess
+import sys
 import time
 import uuid
 from collections.abc import Callable, Iterator
@@ -16,6 +19,8 @@ from conftest import PASSWORD
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = os.environ.get("KRONRAG_TEST_IMAGE")
+# Parecido que da el modelo incluido en amd64 con AVX-512. En otra CPU cambia en milésimas.
+SCORE = 0.85
 pytestmark = [
     pytest.mark.image,
     pytest.mark.skipif(not IMAGE, reason="Falta KRONRAG_TEST_IMAGE"),
@@ -88,7 +93,14 @@ def test_install_restart_backup_and_restore(stack):
     first.up()
     with httpx.Client(base_url=address(first), timeout=30) as client:
         client.headers["Authorization"] = f"Bearer {key(first, client)}"
-        base = client.post("/api/v1/knowledge-bases", json={"name": "Ayuda"}).json()["id"]
+        # Con el modelo incluido: en las dos arquitecturas, sin red ni otro servicio.
+        model = {"name": "Incluido", "kind": "embedding", "base_url": "builtin"}
+        model |= {"model": "multilingual-e5-small", "boundary": "local"}
+        embedding = client.post("/api/v1/connections", json=model).json()["id"]
+        tested = client.post(f"/api/v1/connections/{embedding}/test")
+        assert tested.json().get("dimensions") == 384, tested.text
+        body = {"name": "Ayuda", "embedding_id": embedding}
+        base = client.post("/api/v1/knowledge-bases", json=body).json()["id"]
         # PDF y no texto: así pasa por el proceso aislado de la imagen.
         from samples import pdf
 
@@ -99,6 +111,10 @@ def test_install_restart_backup_and_restore(stack):
                 break
             time.sleep(0.5)
         assert "30 dias" in texts[0]
+        meaning = {"query": "¿cuánto tiempo tengo?", "retrieval": {"mode": "semantic"}}
+        meaning["knowledge_base_ids"] = [base]
+        found = client.post("/api/v1/search", json=meaning).json()["results"]
+        assert found[0]["signals"]["semantic"]["score"] == pytest.approx(SCORE, abs=0.03)
         authorization = client.headers["Authorization"]
 
     container = first("ps", "-q", "kronrag").strip()
@@ -110,6 +126,8 @@ def test_install_restart_backup_and_restore(stack):
     assert [binding["HostIp"] for binding in bindings] == ["127.0.0.1"]
     assert "krag_" not in first("logs", "kronrag")
     assert "una-clave" not in first("logs", "kronrag")
+    # Con su telemetría encendida, ONNX Runtime se queja aquí de no poder guardar su identificador.
+    assert "telemetry" not in first("logs", "kronrag").lower()
 
     # Se detiene por SIGTERM, no porque Docker lo mate.
     started = time.monotonic()
@@ -132,3 +150,54 @@ def test_install_restart_backup_and_restore(stack):
         client.headers["Authorization"] = authorization
         assert search(client, base) == texts
     second("exec", "-T", "kronrag", "kronrag", "verify")
+
+
+def test_agent_kit(tmp_path):
+    """Lo que manda docs/agente.md: copiar los archivos, arrancar y usar ``app.env``."""
+    kit = tmp_path / "mi proyecto" / "kronrag"
+    shutil.copytree(ROOT / "deploy" / "local", kit)
+    shutil.copy(ROOT / "compose.yaml", kit)
+    override = f"services: {{kronrag: {{image: '{IMAGE}'}}}}\n"
+    (kit / "compose.override.yaml").write_text(override, "utf-8")
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    name = f"kit-{uuid.uuid4().hex[:8]}"
+
+    def start(*arguments: str) -> tuple[dict[str, str], str]:
+        done = subprocess.run(
+            ["sh", kit / "kronrag.sh", *arguments],
+            env=os.environ | {"KRONRAG_PORT": str(port)},
+            capture_output=True,
+            encoding="utf-8",
+            timeout=150,
+        )
+        assert done.returncode == 0, done.stderr
+        lines = (kit / "app.env").read_text("utf-8").splitlines()
+        return dict(line.split("=", 1) for line in lines[1:]), done.stdout + done.stderr
+
+    try:
+        settings, shown = start(name, "ada@example.com")
+        assert settings["KRONRAG_API_KEY"] not in shown
+        assert "Sin modelo incluido" not in shown
+        done = subprocess.run(
+            [sys.executable, ROOT / "examples" / "recorrido.py"],
+            env=os.environ | settings | {"PYTHONIOENCODING": "utf-8"},
+            capture_output=True,
+            encoding="utf-8",
+            timeout=90,
+        )
+        assert "30 días" in done.stdout, done.stderr
+        # La clave es de la aplicación: no administra.
+        headers = {"Authorization": f"Bearer {settings['KRONRAG_API_KEY']}"}
+        bases = f"http://localhost:{port}/api/v1/knowledge-bases"
+        assert httpx.post(bases, json={"name": "otra"}, headers=headers).status_code == 403
+        # La red para las aplicaciones no enseña la base de datos.
+        network = json.loads(run("docker", "network", "inspect", f"{name}-kronrag_apps"))[0]
+        assert [c["Name"] for c in network["Containers"].values()] == [f"{name}-kronrag-kronrag-1"]
+        # Repetirlo no crea otra clave ni otra base.
+        assert start()[0] == settings
+    finally:
+        if (kit / ".env").exists():
+            down = ["docker", "compose", "down", "--volumes", "--timeout", "5"]
+            subprocess.run(down, cwd=kit, capture_output=True, timeout=60, check=True)

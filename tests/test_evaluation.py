@@ -245,6 +245,35 @@ def test_spanish_lexical_search_does_not_get_worse(api, work, here):
     assert detail["metrics"]["ndcg"] >= 0.90, detail["metrics"]
 
 
+def test_codes_are_found_first(api, work, here):
+    """Contratos, RUT, SKU y facturas casi iguales, y un documento que intenta salir siempre."""
+    base = api.base()
+    folder = here / "regression"
+    corpus = json.loads((folder / "codigos.json").read_text("utf-8"))
+    everyday = json.loads((folder / "documentos.json").read_text("utf-8"))
+    for name, body in {**everyday, **corpus["documents"]}.items():
+        api.text(base, body, external_id=name)
+    work()
+    run = _start(api, _set(api, base, corpus["questions"]), k=10)
+    work()
+    detail = api("GET", f"/evaluation-runs/{run['id']}")
+    wrong = [(r["query"], r["found"][:2]) for r in detail["results"] if r["mrr"] < 1]
+    assert wrong == []
+    assert (detail["metrics"]["recall"], detail["metrics"]["ndcg"]) == (1, 1)
+
+
+def test_an_outdated_version_is_never_found(api, work):
+    base = api.base()
+    api.text(base, "La tarifa vigente es de 100 euros, código TAR-2023-001.", external_id="tarifa")
+    work()
+    api.text(base, "La tarifa vigente es de 120 euros, código TAR-2024-001.", external_id="tarifa")
+    work()
+    assert [found["text"] for found in api.search(base, "tarifa vigente")] == [
+        "La tarifa vigente es de 120 euros, código TAR-2024-001."
+    ]
+    assert api.search(base, "2023") == []
+
+
 class _Same:
     def __init__(self, client):
         self.post = client.post

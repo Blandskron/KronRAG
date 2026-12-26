@@ -65,8 +65,22 @@ class ProviderError(KronRAGError):
         self.retryable = retryable
 
 
+class StorageError(KronRAGError):
+    """No se pudo guardar o leer un archivo original. Repetir puede servir."""
+
+    status = 503
+    code = "storage_error"
+
+
 class BlockedAddress(KronRAGError):
     """La dirección apunta a una red que no se ha autorizado."""
 
     status = 422
     code = "blocked_address"
+
+
+class IdentityUnavailable(KronRAGError):
+    """No se pudo preguntar quién es la persona. Sin saberlo, no se responde."""
+
+    status = 503
+    code = "identity_unavailable"

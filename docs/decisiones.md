@@ -7,9 +7,8 @@
 | ID | Decisión | Hace falta para |
 |---|---|---|
 | P-01 | Confirmar Apache-2.0 ([ADR-16](#adr-16)) | Aceptar contribuciones |
-| P-02 | Logotipo y color de KronRAG, y registrar la marca en KronDesignSystem | Consola. Mientras, la marca `blandskron` y un nombre en texto |
+| P-02 | Color de KronRAG, y registrar su marca en KronDesignSystem. Los logos ya están | Que la consola tenga identidad propia. Mientras, usa la marca `blandskron` |
 | P-03 | Proteger `main` y `develop`, y activar los avisos privados de seguridad en GitHub | Aceptar contribuciones |
-| P-04 | Autorizada la imagen en Docker Hub. Falta el secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio ([ADR-20](#adr-20)) | Publicar la 0.1 |
 | P-05 | Activar GitHub Pages | Página del proyecto |
 
 ## ADR-01
@@ -37,18 +36,18 @@
 
 ## ADR-03
 
-**PostgreSQL con pgvector, obligatorio. Sin Redis, sin almacén de objetos y sin SQLite.**
+**PostgreSQL con pgvector, obligatorio. Sin Redis ni SQLite, y con S3 solo si se quiere.**
 
 - **Porque** documento, versión, fragmentos, vectores y trabajo cambian en **una transacción**. Es la única forma sencilla de garantizar que lo borrado deja de aparecer.
 - **Descartado:** SQLite para probar, como en KronIAM. Obligaría a mantener dos motores vectoriales y dos léxicos con resultados distintos.
 - **Coste:** la primera prueba son dos contenedores.
-- **Los archivos originales** van a un volumen; S3, en la 0.5.
+- **Los archivos originales** van a un volumen o a S3 ([ADR-29](#adr-29)).
 
 ## ADR-04
 
 **Los motores vectoriales son adaptadores tras un puerto. En la 0.1 hay uno: pgvector.**
 
-- **Porque** un puerto con una sola implementación es una hipótesis. Se da por bueno cuando el segundo (Qdrant, 0.5) pase el mismo conjunto de contrato.
+- **Porque** un puerto con una sola implementación es una hipótesis. Se da por bueno cuando el segundo (Qdrant, T5-01) pase el mismo conjunto de contrato.
 - **Coste declarado:** un motor externo pierde la transacción única. Necesitará una cola de cambios y una comprobación de consistencia.
 - PostgreSQL sigue siendo la fuente de verdad con cualquier motor: un índice externo siempre se puede reconstruir.
 
@@ -67,6 +66,7 @@
 
 - **Porque** `ts_rank` no es BM25, y las extensiones que sí lo son exigen AGPL o precargar una biblioteca, algo que un PostgreSQL gestionado puede no permitir.
 - **Ventaja:** las estadísticas se calculan solo sobre lo que esa consulta puede ver. La frecuencia de un término no revela documentos ajenos.
+- **Códigos:** PostgreSQL parte «CT-2024-00123» en trozos que nadie escribe. Se indexa también el código sin separadores y sus cifras, al guardar y al consultar. En [14 búsquedas](../tests/regression/codigos.json) de RUT, contratos, SKU y facturas, recall@10 pasó de 0,86 a 1.
 - **Coste:** crece con los fragmentos que contienen los términos. Con palabras que están en casi todos, 5000 fragmentos ya rozan los 200 ms de p95: [mediciones](operacion.md#rendimiento-medido).
 - **Revisar si** supera 200 ms de p95 en una base real: `pg_textsearch` sería un adaptador opcional.
 
@@ -92,7 +92,7 @@
 
 - **Porque** cada modelo cuenta distinto y su tokenizador puede no estar disponible. Un número exacto de otro modelo sería falsa precisión.
 - La estimación tira hacia arriba: un token por cada tres caracteres, y uno por carácter en escrituras sin espacios.
-- **Revisar si** un modelo local entra en el proceso (0.2): traerá su tokenizador.
+- El modelo incluido (ADR-26) trae su tokenizador, pero no sirve para contar los tokens de otro: el presupuesto es del modelo que responde.
 
 ## ADR-10
 
@@ -132,7 +132,7 @@
 
 - `allowed_principals` en el documento; `principals` en la petición. Son texto opaco: los define la aplicación.
 - **Porque** filtrar después de recuperar deja huecos y revela que algo existe.
-- **Quién lo afirma:** la aplicación, con su clave. Una clave de búsqueda equivale a confiar en ella para decir quién pregunta. Tokens de persona verificados con KronIAM, en la 0.4.
+- **Quién lo afirma:** la aplicación, con su clave. Una clave de búsqueda equivale a confiar en ella para decir quién pregunta. Una base puede exigir que lo diga KronIAM ([ADR-22](#adr-22)).
 
 ## ADR-15
 
@@ -160,7 +160,7 @@
 **La evaluación va antes que las estrategias avanzadas.**
 
 - Reranking, HyDE, multi-query, compresión y grafos nacen apagados, y solo se recomiendan con una medición en un conjunto de datos propio.
-- La 0.1 ya trae las métricas de recuperación y una orden para medirlas.
+- Cómo se mide: [evaluación](evaluacion.md).
 
 ## ADR-19
 
@@ -179,3 +179,121 @@
 - Se suben las imágenes que pasaron la CI, sin construir otras, para `amd64` y `arm64`, y se firma su procedencia.
 - `compose.yaml` fija la versión, y una prueba comprueba que es la de `pyproject.toml`.
 - **Porque** construir de nuevo publicaría algo que nadie ha probado.
+
+## ADR-21
+
+**Las respuestas las juzga otro modelo, frase a frase, y cada ejecución comprueba al juez.**
+
+- El juez dice qué pasajes respaldan cada frase; el código divide las frases, compara con lo citado y calcula. No se le pide una nota global ni se le enseñan las citas: las daría por buenas.
+- **Sesgos conocidos** de un modelo que juzga: aprueba lo que escribiría él, prefiere respuestas largas y se deja influir por el orden y por el texto que juzga. Por eso se avisa si juez y modelo son el mismo, no se comparan notas de jueces distintos y, en hasta 10 preguntas, se le dan una frase copiada de sus pasajes y otra de documentos ajenos.
+- **Límite:** esos controles son fáciles. Un juez que los falla no sirve; uno que los pasa puede fallar con matices. No sustituyen revisar a mano una muestra.
+- Un veredicto ilegible se repite una vez y, si sigue mal, esa pregunta no puntúa. Un fallo de red repite el trabajo desde lo ya medido.
+- **Descartado:** RAGAS y similares. Traen sus dependencias, sus instrucciones en inglés y sus propias llamadas de red.
+
+## ADR-22
+
+**Una base puede exigir el token de la persona. Se le pregunta a KronIAM, no se descifra.**
+
+- El roadmap decía validar la firma. Los tokens de acceso de KronIAM son opacos: su contrato manda preguntar por ellos (RFC 7662). Tiene una ventaja: una suspensión se nota en 60 segundos, sin esperar a que caduque.
+- La clave dice qué aplicación llama; `X-KronRAG-User-Token`, quién pregunta. Hacen falta las dos cosas: el token no da alcances ni bases.
+- **Lo exige la base, no la petición**, y lo comprueba el servicio de búsqueda, no solo la API. Un token enviado a una base que no lo exige es un error: ignorarlo haría creer que protege algo.
+- Los principales llevan prefijo (`user:`, `role:`): sin él, un rol llamado como el identificador de alguien daría su acceso.
+- Se comprueba la organización: un rol solo vale en la suya, y otra podría conceder el que quisiera.
+- **Si KronIAM no responde, no se responde.** El secreto y el token solo van al servidor configurado, aunque su descubrimiento diga otro.
+- **Coste:** una llamada más cada 60 segundos por persona y proceso.
+
+## ADR-23
+
+**Lo que caduca lo borra un trabajo diario. Por defecto, nada caduca.**
+
+- Los plazos son de la base (documentos y versiones) y de la organización (registros). Un valor por defecto borraría sin avisar los datos de quien actualiza.
+- Un documento cuenta desde su última carga con contenido nuevo. Cambiar sus permisos no lo renueva: si no, editar alargaría el plazo sin querer.
+- Usa la misma cola y el mismo borrado que las demás tareas. Al ser una revisión diaria, un plazo mal puesto se puede corregir antes de que actúe.
+- Cada borrado queda en la actividad, con el identificador y el plazo, y `kronrag verify` avisa si algo vencido sigue ahí.
+
+## ADR-24
+
+**Los datos sensibles se buscan entre extraer y fragmentar, por su forma y su dígito de control.**
+
+- Ahí se cubre todo de una vez: texto guardado, fragmentos, vectores y modelos. Al consultar ya sería tarde.
+- Correo, RUT, tarjeta e IBAN. Con dígito de control se inventa poco, y no hace falta otro modelo ni dependencia.
+- **Descartado por ahora:** nombres y direcciones. Exigen un modelo de lenguaje; irá como servicio opcional (T3-12). Presidio trae spaCy y sus modelos.
+- El original se conserva tal cual: sin él no se podría cambiar de regla. Quien no pueda guardarlo, que lo limpie antes de cargarlo.
+- Cambiar la regla no toca lo ya cargado hasta pedirlo: volver a procesar cuesta embeddings. La base avisa mientras tanto.
+- Si lo ya publicado pasa a estar prohibido, deja de responder al procesarlo de nuevo.
+
+## ADR-25
+
+**Reordenar es opcional, posterior a la fusión y prescindible: si falla, responde la fusión y lo avisa.**
+
+- Un modelo lee la pregunta junto a cada uno de los primeros candidatos y decide su orden. Se habla el protocolo `/rerank` de llama.cpp, vLLM, Jina y Cohere.
+- **Recibe solo lo que la consulta ya podía ver.** Tras la llamada se vuelven a comprobar los permisos: podrían haber cambiado mientras tanto.
+- `score` sigue siendo la nota de la fusión, y la del modelo va en `signals.rerank`: así una nota no cambia de escala según la configuración.
+- Cuántos se reordenan va con la configuración publicada (ADR-19); el modelo, con la base. Lo no enviado queda detrás, en su orden.
+- Bases con modelos distintos no se reordenan juntas: sus notas no se comparan.
+- **Coste:** es lo más lento de una consulta. Nace apagado; cuánto mejora y cuánto tarda está en [evaluación](evaluacion.md#medido-con-modelos-reales).
+
+## ADR-26
+
+**La imagen trae un modelo de embeddings pequeño, `multilingual-e5-small`, que corre en el mismo proceso.**
+
+- Con él se busca por significado desde el primer minuto, sin cuenta, red ni otro contenedor.
+- Es una conexión más, con `builtin` en lugar de dirección. No es la opción por defecto: quien solo busca por palabras no paga su memoria.
+- **Fijado por su huella** al construir la imagen y al cargarlo. Nada se descarga en marcha. Licencia MIT.
+- Se ejecuta con ONNX Runtime en CPU, cuantizado a 8 bits. **Descartado:** PyTorch, que añade gigabytes, y descargarlo la primera vez, que rompe una instalación sin red.
+- **ONNX Runtime envía datos de uso a Microsoft** en sus versiones oficiales. Aquí está apagado, en la imagen y en el código, antes de cargarlo. Una prueba lo vigila.
+- **Límites:** lee hasta 512 tokens de cada fragmento, y otra CPU cambia los vectores en milésimas. bge-m3, mayor, [encuentra más](evaluacion.md#medido-con-modelos-reales).
+- **Coste:** 140 MB más de descarga y 290 MB más en disco, la mitad del modelo y la mitad de ONNX Runtime y NumPy.
+
+## ADR-27
+
+**La calidad se mide de dos maneras: en cada cambio, con vectores grabados; a mano, con modelos reales.**
+
+- **En la CI**, un conjunto propio de más de 200 preguntas y los vectores que dio el modelo incluido, guardados en el repositorio. Sin descargas, con el mismo resultado siempre. Si cambia un texto o la fragmentación, la prueba pide volver a grabarlos.
+- **A mano**, `deploy/benchmark.py` sirve los modelos con llama.cpp y mide el mismo conjunto y SQAC, público y escrito en español. Todo fijado por huella.
+- El que responde y el juez son de familias distintas (ADR-21).
+- **Descartado:** los conjuntos traducidos del inglés, que miden también la traducción, y copiar SQAC aquí: su licencia, CC BY-SA 4.0, no es la de este repositorio.
+- **Límite:** el conjunto propio lo escribió quien escribió el código. Vigila que nada empeore; para saber cómo irá con tus documentos, mide con los tuyos.
+
+## ADR-28
+
+**Trazas con OpenTelemetry, apagadas si no se dice adónde enviarlas y sin contenido.**
+
+- Se encienden con `OTEL_EXPORTER_OTLP_ENDPOINT`. Se usan los nombres de variables de OpenTelemetry, que ya conoce quien opera uno.
+- Un tramo por petición, otro por búsqueda con sus etapas, uno por llamada a un modelo, uno por sentencia de PostgreSQL y uno por trabajo. Si quien llama envía `traceparent`, su traza y la de KronRAG son la misma.
+- **La ingestión es otra traza, enlazada a la de la carga:** puede empezar horas después.
+- **Llevan identificadores, recuentos y tiempos.** Ni la pregunta, ni el texto, ni títulos, ni la sentencia SQL, ni el mensaje de un error. Una [prueba](../tests/test_tracing.py) los busca en los bytes que recibe el recolector.
+- Los nombres son los de la convención de IA generativa **0.1.0**, que aún está en desarrollo. Cambiar de versión es un cambio que se anota.
+- Salen por `core/net.py`, como todo. **Descartado:** el exportador oficial, que trae su propio cliente HTTP, y la instrumentación automática, que escribiría direcciones y sentencias enteras.
+- **Límite:** un recolector caído pierde trazas. No frena ni rompe nada.
+
+## ADR-29
+
+**Los archivos originales van al volumen o a S3, con un cliente propio de cuatro operaciones.**
+
+- Con S3, varias máquinas comparten los archivos y se puede separar la API de los workers. Sin él, nada cambia.
+- Guardar, leer, borrar y listar, firmado con Signature V4. La firma se comprueba con los ejemplos que publica AWS. El recorrido entero se prueba además con versitygw, un servidor que no es nuestro.
+- **Descartado:** el SDK de AWS. Trae su propia red y busca credenciales en direcciones que KronRAG bloquea siempre.
+- **Consecuencia:** solo valen claves fijas. Los permisos que AWS da a la máquina o al pod no se usan.
+- El archivo se sube antes de confirmar la versión, con la transacción abierta: así nunca queda una versión sin archivo. Un S3 lento alarga esa carga.
+- `kronrag move-files` copia el volumen y no lo borra: volver atrás es quitar la variable.
+
+## ADR-30
+
+**Para Kubernetes se distribuye Kustomize, con la API y los workers por separado, y sin PostgreSQL ni S3.**
+
+- Kustomize viene con `kubectl` y se lee como es. **Descartado:** Helm, que añade plantillas y otra herramienta para dos despliegues.
+- Los pods no tienen disco: archivos en S3 y la clave maestra en un `Secret`. Cumplen el perfil `restricted`.
+- La base de datos y el S3 los pone quien opera: sus copias y su disponibilidad son decisiones suyas.
+- La prueba levanta k3s dentro de un contenedor: arranque y migración a la vez, workers a cero y a tres, y la pérdida de una API. Se ejecuta en cada cambio.
+
+## ADR-31
+
+**Un agente instala KronRAG con cuatro archivos y sin permisos de administración.**
+
+- [deploy/local](../deploy/local) y `compose.yaml` se copian al proyecto. Es la forma de [KronIAM](https://github.com/Blandskron/KronIAM/tree/main/deploy/local): quien conoce una conoce la otra.
+- **El alta va por la API pública**, desde dentro del contenedor: el equipo solo necesita Docker, y sirve también con la 0.1.0.
+- **La contraseña de la cuenta es al azar y nadie la ve.** La persona pone la suya. El agente se queda con una clave de esa base, que no administra.
+- **Descartado:** guardar una clave de administración para repetir el alta. Repetirla solo comprueba que lo que hay funciona; una segunda aplicación se añade en la consola.
+- **La red `apps` solo tiene KronRAG:** en la de siempre, el servicio `db` de la aplicación y el nuestro responderían al mismo nombre.
+- **Revisar cuando** exista la configuración declarativa (T6-10): sustituye a `preparar.py`.

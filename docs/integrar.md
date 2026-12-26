@@ -1,6 +1,6 @@
 # Integrar una aplicación o un agente
 
-La referencia completa está en tu instancia: `/api/docs` (Swagger), `/api/redoc` y `/api/v1/openapi.json`. Hay [ejemplos que se ejecutan](../examples/README.md) en Python y JavaScript.
+La referencia completa está en tu instancia: `/api/docs` (Swagger), `/api/redoc` y `/api/v1/openapi.json`. Hay [ejemplos que se ejecutan](#ejemplos) en Python y JavaScript. ¿Prefieres que lo haga tu agente de código? Dale la [guía para agentes](agente.md).
 
 ## Qué ruta usar
 
@@ -41,6 +41,41 @@ Operadores: `in`, `ne`, `gt`, `gte`, `lt` y `lte`. Un valor suelto significa «i
 
 Sin un principal que coincida, el documento no aparece ni cuenta en ninguna estadística. **Los principales los pone tu servidor con la persona que ha iniciado sesión**, nunca el navegador ni el modelo: KronRAG confía en quien tiene la clave.
 
+### Exigir el token de la persona
+
+Si no quieres confiar en la aplicación, haz que lo diga [KronIAM](https://github.com/Blandskron/KronIAM). Necesitas uno en marcha, con tu aplicación registrada y su identificador de recurso (`resource`).
+
+1. En KronIAM, añade a **esa misma aplicación** un cliente de tipo **API**.
+2. En KronRAG, abre **Privacidad → Registrar un KronIAM** y escribe el emisor, ese cliente, su secreto, el identificador de recurso como audiencia y el de la organización. Si está en tu red, autorízalo antes en `KRONRAG_PRIVATE_IDENTITIES`.
+3. En **Configuración → Privacidad** de la base, elige que se exija el token.
+4. Tu aplicación pide el token con `resource` y lo envía junto a su clave:
+
+```bash
+curl http://localhost:8060/api/v1/search \
+  -H "Authorization: Bearer $KRONRAG_API_KEY" \
+  -H "X-KronRAG-User-Token: $TOKEN_DE_LA_PERSONA" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "vacaciones", "knowledge_base_ids": ["…"]}'
+```
+
+Los principales salen del token. Úsalos en `allowed_principals`:
+
+| Principal | De dónde sale |
+|---|---|
+| `user:<sub>` | La persona. El `sub` es un UUID que no cambia |
+| `role:<código>` | Cada rol suyo en esa aplicación y organización, también los que tiene por un grupo |
+| `service:<client_id>`, `agent:<client_id>` | Un servicio o un agente. KronIAM lo distingue desde la versión siguiente a la 1.0.1; probado solo con el simulado |
+
+| Respuesta | `code` | Qué hacer |
+|---|---|---|
+| `401` | `user_token_required`, `invalid_user_token` | Renovar el token una vez; si falla, iniciar sesión |
+| `422` | `principals_not_allowed` | No enviar `principals`: los dice el token |
+| `422` | `unexpected_user_token` | Esa base no exige token: quítalo, o exígelo |
+| `422` | `identity_mismatch` | No consultar a la vez bases con KronIAM distintos |
+| `503` | `identity_unavailable` y otros | KronIAM no responde o está mal configurado: **Probar** dice qué pasa |
+
+KronIAM no comunica todavía los grupos: concede un rol al grupo. `kronrag evaluate` no envía token; en estas bases, mide desde la consola.
+
 ## Leer una respuesta
 
 | `status` | Qué significa | Qué hacer |
@@ -51,13 +86,17 @@ Sin un principal que coincida, el documento no aparece ni cuenta en ninguna esta
 
 Una cita comprobada garantiza que **el pasaje existe y se entregó al modelo**, no que la frase se deduzca de él. Lee también `warnings`: ahí se dice, por ejemplo, que el modelo de embeddings no respondía y se buscó solo por palabras.
 
+`signals` explica cada resultado: su puesto y su nota por significado (`semantic`), por palabras (`lexical`) y, si se reordenó, antes (`fusion`) y después (`rerank`). **El orden de la lista es el bueno**: `score` es la nota de la fusión y no siempre baja.
+
 `configurations` dice con qué versión de la búsqueda se respondió en cada base, y si tu petición la cambió con `retrieval` (`modified`). Guárdala junto a la respuesta si quieres saber después por qué salió así.
+
+**Para guardar una cita**, usa `document_id`, `version_id`, `char_start` y `char_end`: `GET /api/v1/documents/{id}/text?version_id=…` devuelve ese texto aunque el documento haya cambiado después. `chunk_id` no sirve: cambia al reindexar. Las posiciones cuentan caracteres Unicode; en JavaScript, corta con `Array.from(texto).slice(inicio, fin)`.
 
 Con `"stream": true` llegan eventos `sources`, `delta`, `done` y, si algo falla a mitad, `error`.
 
 ## Agentes
 
-Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP está previsto en la 0.4.
+Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP es la tarea T4-08 del [roadmap](../ROADMAP.md#integrar-en-segundos).
 
 ## Errores
 
@@ -68,11 +107,18 @@ Siguen el RFC 9457. Decide con `code`, que no cambia, y no con `detail`. Incluye
 | `401`, `403`, `404`, `409`, `422` | No |
 | `429`, `502`, `503` | Sí, con espera creciente |
 
-## Con el ecosistema Kron
+## Ejemplos
 
-| Producto | Cómo | Estado |
+Sin dependencias. Las pruebas los ejecutan contra una instancia en cada cambio.
+
+| Archivo | Qué enseña | Alcances de la clave |
 |---|---|---|
-| Cualquiera | Con la API, como cualquier aplicación | Disponible |
-| KronLLM | Como conexión compatible con OpenAI | Sin probar: aún no tiene versión |
-| KronIAM | Entrar en la consola y tokens de persona | Previsto en la 0.4 |
-| KronFlow, KronDocs, KronLearn y Agnara | Pilotos | Previsto en E6 del [roadmap](../ROADMAP.md) |
+| [recorrido.py](../examples/recorrido.py) | Cargar un documento, esperar a que esté listo y buscar. Python 3.11 o posterior | Búsqueda, lectura y carga |
+| [respuesta.mjs](../examples/respuesta.mjs) | Una respuesta con citas, en streaming. Node 20 o posterior | Respuestas, y una base con modelo |
+| [agente.py](../examples/agente.py) | KronRAG como herramienta de un agente, con cualquier modelo que admita herramientas | Búsqueda |
+
+Todos leen `KRONRAG_URL`, `KRONRAG_API_KEY` y `KRONRAG_BASE`, el identificador de la base. La clave se crea en la consola, en **Claves de API**.
+
+## Con otros productos de BLANDSKRON
+
+Con KronIAM funcionan los [tokens de persona](#exigir-el-token-de-la-persona), probados con la 1.0.1. KronFlow, KronLearn y KronDocs pueden usar la API como cualquier aplicación; qué cambiaría en cada uno y qué falta aquí está en los [pilotos](../ROADMAP.md#pilotos).

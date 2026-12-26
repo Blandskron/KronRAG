@@ -16,10 +16,10 @@ from kronrag.access.actor import Actor
 from kronrag.core import net
 from kronrag.core.config import settings
 from kronrag.core.errors import BlockedAddress, Conflict, Invalid, NotFound, TooLarge
-from kronrag.core.models import Document, DocumentVersion, Job, now
+from kronrag.core.models import Document, DocumentVersion, Job, KnowledgeBase, now
 from kronrag.core.text import clean
 from kronrag.extraction.detect import media_type
-from kronrag.ingestion import bases, files, jobs
+from kronrag.ingestion import bases, files, jobs, sensitive
 
 _MAX_REDIRECTS = 5
 
@@ -133,6 +133,10 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
                 _apply(found, incoming, principals)
             return Accepted(found, version, None, duplicate=True)
 
+    # Ya aquí: si el archivo no se puede leer, nadie más los revisará.
+    filename = sensitive.mask_name(filename, base.sensitive)
+    if incoming.title:
+        incoming.title = sensitive.review(_title(incoming.title), base.sensitive)[0]
     title = _title(incoming.title or "") or _title(PurePath(filename).stem) or filename
     if document is None:
         document = Document(
@@ -175,7 +179,7 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
     session.flush()
     # Antes de confirmar: si falla, no queda una versión sin archivo. Si después falla la
     # confirmación, sobra un archivo, que ``kronrag verify`` encuentra.
-    files.save(version.storage_key, incoming.data)
+    files.store().save(version.storage_key, incoming.data)
     return Accepted(document, version, _process(session, document, version))
 
 
@@ -215,6 +219,9 @@ def update(
         document.attributes = values["attributes"]
     job = None
     title = _title(values.get("title") or "")
+    if title:
+        base = session.get_one(KnowledgeBase, document.knowledge_base_id)
+        title = _title(sensitive.review(title, base.sensitive)[0])
     if title and title != document.title:
         document.title = title
         version = latest_version(session, document.id)

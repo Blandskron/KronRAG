@@ -31,7 +31,15 @@ ALLOWED = {
         "chunking",
         "retrieval",
     },
-    "evaluation": {"core", "access", "ingestion", "retrieval"},
+    "evaluation": {
+        "core",
+        "access",
+        "catalog",
+        "providers",
+        "ingestion",
+        "retrieval",
+        "generation",
+    },
     "migrations": {"core"},
     "api": {
         "core",
@@ -158,7 +166,29 @@ def test_compose_uses_this_version():
 def test_markdown_links_exist():
     import re
 
-    for path in [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")]:
-        for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", path.read_text("utf-8")):
-            if "://" not in target and not target.startswith("mailto:"):
-                assert (path.parent / target).exists(), f"{path.name} → {target}"
+    def anchors(path):
+        titles = re.findall(r"^#+ (.+)$", path.read_text("utf-8"), re.MULTILINE)
+        return {re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in titles}
+
+    link = re.compile(r"""\]\(([^)\s]+)\)|(?:src|srcset|href)="([^"]+)\"""")
+    pages = [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), ROOT / "index.html"]
+    for path in pages:
+        for found in link.findall(path.read_text("utf-8")):
+            target, _, anchor = (found[0] or found[1]).partition("#")
+            if "://" in target or target.startswith("mailto:"):
+                continue
+            linked = path.parent / target if target else path
+            assert linked.exists(), f"{path.name} → {target}"
+            if anchor and linked.suffix == ".md":
+                assert anchor in anchors(linked), f"{path.name} → {target}#{anchor}"
+
+
+def test_brand_images_are_served(client):
+    page = client.get("/").text
+    for name in ("kronrag", "blandskron"):
+        for background in ("light", "dark"):
+            path = f"/console/brand/{name}-on-{background}.webp"
+            assert f'src="{path}"' in page
+            assert client.get(path).headers["content-type"] == "image/webp"
+    assert client.get("/console/brand/kronrag-icon.png").headers["content-type"] == "image/png"
+    assert "KronRAG es un producto de BLANDSKRON." in page

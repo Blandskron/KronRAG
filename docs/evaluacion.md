@@ -1,4 +1,4 @@
-# Medir la recuperación
+# Medir la recuperación y las respuestas
 
 Antes de cambiar el chunking, el modelo o el modo, mide. Bastan entre 30 y 50 preguntas reales.
 
@@ -11,7 +11,7 @@ Un archivo JSON por líneas, con los `external_id` de los documentos que contien
 {"query": "garantía de la lavadora", "relevant": ["garantias"], "filters": {"año": 2026}}
 ```
 
-Admite también `principals`, para los documentos restringidos.
+Admite también `principals`, para los documentos restringidos. Vale aunque la base exija el token de la persona: se mide como si preguntara ella.
 
 ## 2. Mide y compara
 
@@ -49,8 +49,110 @@ uv run kronrag evaluate preguntas.jsonl --knowledge-base <id> -k 5 --baseline re
 
 La segunda termina con error si recall o nDCG bajan más de 0,02 en algún modo (`--max-drop`). También hay mínimos fijos: `--min-recall` y `--min-ndcg`.
 
-El propio KronRAG hace esto en cada cambio con [40 preguntas en español](../tests/regression/preguntas.jsonl): la búsqueda por palabras obtiene recall@5 de 0,96 y nDCG@5 de 0,91. Son 15 documentos cortos e inventados: vigila que nada se rompa, no predice tu resultado.
+El propio KronRAG hace esto en cada cambio con [40 preguntas en español](../tests/regression/preguntas.jsonl): la búsqueda por palabras obtiene recall@5 de 0,96 y nDCG@5 de 0,91. Con [14 búsquedas de códigos casi iguales](../tests/regression/codigos.json) y un documento que intenta salir siempre, recall@10 y nDCG@10 son 1. Son 15 documentos cortos e inventados: vigila que nada se rompa, no predice tu resultado.
 
-## Qué no mide todavía
+## 4. Mide las respuestas
 
-La fidelidad y la relevancia de las respuestas: es la tarea T2-04 del [roadmap](../ROADMAP.md). **KronRAG no se ha medido aún con un modelo real ni con un conjunto público.**
+Al medir, elige un **juez**: otra conexión de respuestas. KronRAG contesta cada pregunta con el modelo de la base, y el juez comprueba cada frase contra los pasajes. Son **dos llamadas o más por pregunta**, y el juez recibe los pasajes: si es externo, salen de tu infraestructura.
+
+Añade a tus preguntas lo que la respuesta tiene que decir, y alguna que la base no pueda contestar:
+
+```json
+{"query": "¿Cuántos días tengo para devolver algo?", "relevant": ["politica-devoluciones"], "facts": ["30 días naturales"]}
+{"query": "¿Tenéis tienda en Marte?", "answerable": false}
+```
+
+| Métrica | Pregunta que responde |
+|---|---|
+| Fidelidad | ¿Qué parte de lo que afirma está en los pasajes? |
+| Citas exactas | ¿Qué parte cita solo pasajes que lo dicen? Una frase sin cita no cuenta |
+| Relevancia | ¿Contesta la pregunta? 1, 0,5 o 0 |
+| Cobertura | ¿Cuántos de los `facts` dice? |
+| Acierta al callar | ¿Responde cuando puede y calla cuando no? No depende del juez |
+
+**El juez también se equivoca.** Tiende a aprobar lo que escribiría él: usa un modelo distinto del que responde. Cada ejecución lo prueba con frases ciertas y falsas conocidas y enseña cuántas acierta; por debajo del 90 %, no te fíes de sus notas. Son pruebas fáciles: revisa además una muestra a mano. El porqué, en [ADR-21](decisiones.md#adr-21).
+
+Las respuestas quedan guardadas con la ejecución hasta que la borres.
+
+## Medido con modelos reales
+
+El 24 de diciembre de 2026, en un portátil con Intel Core i7-1165G7 (4 núcleos), sin tarjeta gráfica. Los modelos corren ahí mismo, con llama.cpp o dentro de KronRAG. La configuración es la de fábrica. Entre corchetes, el intervalo del 95 % de la diferencia con la búsqueda híbrida.
+
+### Conjunto de referencia
+
+[208 preguntas](../tests/reference) sobre 65 documentos inventados: normas de una empresa parecidas entre sí, versiones sustituidas, documentos restringidos, códigos casi iguales, textos hostiles y 22 preguntas sin respuesta. Muchas usan otras palabras que el documento, a propósito.
+
+Con el **modelo incluido**, `multilingual-e5-small`:
+
+| Búsqueda | Recall@10 | nDCG@10 | nDCG frente a la híbrida |
+|---|---|---|---|
+| Híbrida | 0.887 | 0.742 | — |
+| Por palabras | 0.753 | 0.635 | -0.107 [-0.138, -0.076] |
+| Semántica | 0.909 | 0.731 | -0.011 [-0.051, +0.030] |
+
+Con uno mayor, **bge-m3**, y reordenando con bge-reranker-v2-m3:
+
+| Búsqueda | Recall@10 | nDCG@10 | nDCG frente a la híbrida |
+|---|---|---|---|
+| Híbrida | 0.946 | 0.808 | — |
+| Por palabras | 0.753 | 0.635 | -0.173 [-0.210, -0.136] |
+| Semántica | 0.979 | 0.899 | +0.091 [+0.050, +0.132] |
+| **Híbrida, reordena 20** | **0.984** | **0.940** | **+0.132 [+0.092, +0.172]** |
+
+**Reordenar mejora mucho y tarda mucho:** cada consulta pasó de una décima de segundo a **7 segundos** de mediana, y a casi 10 con otras tareas en marcha. Los fragmentos son cortos, de unos 200 caracteres; con los normales tardaría más. En un procesador así no sirve para una persona que espera, y rozaría el límite de `KRONRAG_RERANK_TIMEOUT`.
+
+Los textos hostiles rellenos de palabras quedan los primeros en 12 de las 208 preguntas con el modelo incluido. Ninguno restringido o sustituido llegó a salir.
+
+### SQAC, un conjunto público
+
+300 preguntas de [SQAC](https://huggingface.co/datasets/PlanTL-GOB-ES/SQAC) (PlanTL-GOB-ES, CC BY-SA 4.0), escrito en español, contra 1249 párrafos de Wikipedia, Wikinews y AnCora. **Es más fácil que un caso real:** quien escribió cada pregunta tenía el párrafo delante, y repite sus palabras. Algunas no se entienden sin él.
+
+Con el **modelo incluido**, `multilingual-e5-small`:
+
+| Búsqueda | Recall@10 | nDCG@10 | nDCG frente a la híbrida |
+|---|---|---|---|
+| Híbrida | 0.920 | 0.830 | — |
+| Por palabras | 0.873 | 0.785 | -0.044 [-0.065, -0.024] |
+| Semántica | 0.907 | 0.810 | -0.020 [-0.047, +0.007] |
+
+### Respuestas
+
+30 preguntas del conjunto de referencia. Buscó bge-m3, respondió granite-4.0-micro (3000 millones de parámetros) y juzgó Qwen3-4B, de otra familia.
+
+| Métrica | Media |
+|---|---|
+| Fidelidad | 1.000 |
+| Citas exactas | **0.118** |
+| Relevancia | 0.773 |
+| Cobertura | 0.875 |
+| Acierta al callar | 0.867 |
+
+- **Un modelo tan pequeño no sirve si necesitas citas:** solo 12 de cada 100 frases llevan citas que las sostienen. Las demás no citan o citan otro pasaje. Con uno mayor no se ha medido.
+- **No te apoyes en estas cifras para decidir.** Son 30 preguntas; el juez dejó 2 sin veredicto y, aunque acertó todos sus controles, solo 3 de 10 se pudieron hacer. Una fidelidad perfecta con un juez pequeño pide revisión a mano, y no se ha hecho.
+
+### Qué concluir
+
+- El modelo incluido basta para empezar; bge-m3 encuentra más: 0,946 de Recall@10 frente a 0,887, con la híbrida.
+- Con un modelo bueno y preguntas que parafrasean, la semántica sola gana a la híbrida. Pero confunde códigos casi iguales, que la híbrida acierta. Mide con tus preguntas antes de elegir.
+- Reordenar es lo que más mejora, si puedes pagar la espera.
+
+### Repetirlo
+
+```bash
+uv run python deploy/benchmark.py carpeta --embedding builtin
+uv run python deploy/benchmark.py carpeta --rerank 20 --answers 30
+uv run python deploy/benchmark.py carpeta --set sqac --embedding builtin --questions 300
+```
+
+En `carpeta` deja los modelos y SQAC, comprobados por su huella: 135 MB para la primera orden y hasta 6,3 GB para todas. Lo que tarda depende del equipo.
+
+## En cada cambio
+
+La CI repite el conjunto de referencia con [vectores grabados](../tests/recorded.py) del modelo incluido, sin descargarlo, y falla si la búsqueda híbrida baja de 0,87 de Recall@10 o de 0,72 de nDCG@10, si confunde códigos, si sale un documento restringido o sustituido, o si los textos hostiles suben más que hoy.
+
+## Qué no se ha medido
+
+- Documentos largos, escaneados o de una empresa real. **Con los tuyos, mide tú.**
+- bge-m3 y el reordenado con SQAC, y nada con tarjeta gráfica.
+- Modelos externos, como los de OpenAI o Cohere, y servidores distintos de llama.cpp.
+- Otros idiomas.

@@ -22,7 +22,7 @@ export class ApiError extends Error {
 }
 
 export async function request(method, path, body, options = {}) {
-  const headers = { "X-KronRAG-Console": "1" };
+  const headers = { "X-KronRAG-Console": "1", ...options.headers };
   if (body !== undefined && !(body instanceof FormData)) headers["Content-Type"] = "application/json";
   let response;
   try {

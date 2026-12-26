@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import Depends, Request, Security
+from fastapi import Depends, Header, Request, Security
 from fastapi.security import APIKeyCookie, HTTPBearer
 from fastapi.security.http import HTTPAuthorizationCredentials
 
@@ -54,3 +54,10 @@ Reader = Annotated[Actor, Depends(requires("documents:read"))]
 Writer = Annotated[Actor, Depends(requires("documents:write"))]
 Searcher = Annotated[Actor, Depends(requires("search"))]
 Answerer = Annotated[Actor, Depends(requires("answers"))]
+UserToken = Annotated[
+    str | None,
+    Header(
+        alias="X-KronRAG-User-Token",
+        description="Token de acceso de la persona, de KronIAM. Solo si la base lo exige.",
+    ),
+]

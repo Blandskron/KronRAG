@@ -1,6 +1,6 @@
 # Arquitectura
 
-Una imagen, una base de datos y un volumen. Las razones están en [decisiones](decisiones.md).
+Una imagen, una base de datos y un volumen, o S3. Las razones están en [decisiones](decisiones.md).
 
 ## Piezas
 
@@ -15,14 +15,16 @@ flowchart LR
   end
   API --> PG[(PostgreSQL + pgvector)]
   Worker --> PG
-  API --> Archivos[(Volumen)]
+  API --> Archivos[(Volumen o S3)]
   Worker --> Archivos
+  API -.->|"¿de quién es este token?"| KronIAM
   Recuperación -.->|embedding de la consulta| Modelos[Modelos compatibles con OpenAI]
   Generación -.-> Modelos
+  Recuperación -.->|reordenar| Modelos
   Worker -.->|embeddings| Modelos
 ```
 
-Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras.
+Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras, y los embeddings puede calcularlos el modelo incluido, sin salir del proceso.
 
 `KRONRAG_ROLE` decide qué hace cada proceso: `all`, `api` o `worker`.
 
@@ -30,17 +32,17 @@ Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras.
 
 | Módulo | Qué hace |
 |---|---|
-| [core](../kronrag/core) | Configuración, base de datos, cifrado, red de salida, registros y métricas |
-| [access](../kronrag/access) | Quién es y qué puede hacer: sesiones, claves, alcances y auditoría |
+| [core](../kronrag/core) | Configuración, base de datos, cifrado, red de salida, S3, registros, métricas y trazas |
+| [access](../kronrag/access) | Quién es y qué puede hacer: sesiones, claves, alcances, tokens de persona y auditoría |
 | [catalog](../kronrag/catalog) | Conexiones con modelos |
 | [extraction](../kronrag/extraction) | De un archivo a texto con estructura, en un proceso aparte |
 | [chunking](../kronrag/chunking) | Del texto a fragmentos con posición |
-| [providers](../kronrag/providers) | Contrato y adaptador de modelos |
+| [providers](../kronrag/providers) | Contrato y adaptadores de modelos: compatibles con OpenAI e incluido |
 | [stores](../kronrag/stores) | Contrato y adaptador de motores vectoriales, y condición de visibilidad |
-| [ingestion](../kronrag/ingestion) | Bases, documentos, versiones, trabajos y reindexación |
+| [ingestion](../kronrag/ingestion) | Bases, documentos, versiones, datos sensibles, plazos, trabajos y reindexación |
 | [retrieval](../kronrag/retrieval) | Señales, fusión, filtros y contexto |
 | [generation](../kronrag/generation) | Respuesta y comprobación de citas |
-| [evaluation](../kronrag/evaluation) | Conjuntos, ejecuciones, comparación y métricas de recuperación |
+| [evaluation](../kronrag/evaluation) | Conjuntos, ejecuciones, comparación, métricas y juez de respuestas |
 | [api](../kronrag/api) | HTTP. Compone lo demás; nadie lo importa |
 | [console](../kronrag/console) | Consola: un cliente de la API |
 
@@ -60,7 +62,7 @@ sequenceDiagram
   K->>P: Documento, versión y trabajo (una transacción)
   K-->>A: 202 y el identificador del trabajo
   W->>P: Toma el trabajo, con arrendamiento
-  W->>W: Extrae en un proceso aparte y fragmenta
+  W->>W: Extrae en un proceso aparte, oculta datos sensibles y fragmenta
   W->>M: Embeddings, por lotes
   W->>P: Fragmentos, vectores y cambio de versión (una transacción)
 ```
@@ -69,11 +71,12 @@ Hasta el último paso responde la versión anterior. Si el worker muere, el arre
 
 ## Una consulta
 
-1. La clave da la organización, los alcances y las bases permitidas.
+1. La clave da la organización, los alcances y las bases permitidas. Si la base lo exige, KronIAM dice quién es la persona.
 2. Se calcula el embedding de la consulta, si la base tiene modelo. Si el modelo falla, responde la búsqueda por palabras y lo dice en `warnings`.
 3. Cada señal busca **solo** entre lo que la consulta puede ver: organización, base, principales y filtros van en la misma sentencia SQL.
 4. RRF une las señales.
-5. `/search` devuelve fragmentos; `/context`, un texto dentro de un presupuesto; `/answers`, una respuesta con sus citas comprobadas.
+5. Si la base lo pide, un modelo reordena los primeros. Si falla, vale el orden anterior y lo dice en `warnings`.
+6. `/search` devuelve fragmentos; `/context`, un texto dentro de un presupuesto; `/answers`, una respuesta con sus citas comprobadas.
 
 ## Datos
 
@@ -83,6 +86,8 @@ erDiagram
   ORGANIZATION ||--o{ API_KEY : tiene
   ORGANIZATION ||--o{ CONNECTION : tiene
   ORGANIZATION ||--o{ KNOWLEDGE_BASE : tiene
+  ORGANIZATION ||--o{ IDENTITY_SOURCE : tiene
+  IDENTITY_SOURCE |o--o{ KNOWLEDGE_BASE : "la exige"
   KNOWLEDGE_BASE ||--o{ KNOWLEDGE_INDEX : "uno activo"
   KNOWLEDGE_BASE ||--o{ DOCUMENT : contiene
   DOCUMENT ||--o{ DOCUMENT_VERSION : "una vigente"
