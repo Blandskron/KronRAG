@@ -58,6 +58,7 @@
 - **Porque** la búsqueda exacta no pierde resultados y no hay que mantenerla. HNSW cambia exactitud por velocidad, y solo interesa cuando hace falta.
 - **Cómo:** un índice HNSW **parcial por índice de conocimiento**, con la dimensión en la expresión, como documenta pgvector. Hasta 2000 dimensiones con `vector`; hasta 4000, con `halfvec`; por encima, exacta.
 - **El umbral** sale de una medición: la exacta crece unos 5 ms por cada 1000 fragmentos y, con la máquina ocupada, varias veces más. HNSW se queda cerca de los 12 ms. Es configurable. Los datos están en [operación](operacion.md#rendimiento-medido).
+- **Uno a la vez:** construir o retirar un índice pide un turno entre todos los procesos. PostgreSQL da por interbloqueados dos `CREATE INDEX CONCURRENTLY` en la misma tabla.
 - **Revisar si** con un modelo real el recall de HNSW baja de 0,95.
 
 ## ADR-06

@@ -73,10 +73,12 @@ def search(
             ), frequency AS (
                 SELECT lexeme, count(*)::float AS df FROM matches GROUP BY lexeme
             )
-            SELECT m.id, sum(
+            -- Se redondea porque el orden de las filas depende del plan, y sumar decimales en
+            -- otro orden cambia el último dígito, y con él quién gana un empate.
+            SELECT m.id, round(sum(
                 ln(1 + (n - df + 0.5) / (df + 0.5))
                 * tf * ({_K1} + 1) / (tf + {_K1} * (1 - {_B} + {_B} * m.length / mean))
-            ) AS score
+            )::numeric, 9) AS score
             FROM matches m JOIN frequency USING (lexeme) CROSS JOIN totals
             GROUP BY m.id ORDER BY score DESC, m.id LIMIT :limit
             """  # noqa: S608

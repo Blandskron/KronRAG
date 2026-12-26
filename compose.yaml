@@ -9,7 +9,7 @@ name: kronrag
 
 services:
   kronrag:
-    image: blandskron/kronrag:0.1.0
+    image: blandskron/kronrag:0.2.0
     build: .
     environment:
       KRONRAG_DATABASE_URL: postgresql://kronrag:${KRONRAG_DB_PASSWORD:?Pon una contraseña en .env}@db/kronrag
