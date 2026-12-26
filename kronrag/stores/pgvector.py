@@ -1,8 +1,11 @@
 """Adaptador de PostgreSQL con pgvector 0.8 o posterior."""
 
+import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 
-from sqlalchemy import text
+from sqlalchemy import Connection, text
 from sqlalchemy.orm import Session
 
 from kronrag.core.db import engine
@@ -24,6 +27,29 @@ def _type(dimensions: int) -> str:
 
 def _name(index_id: uuid.UUID) -> str:
     return f"hnsw_{index_id.hex}"
+
+
+@contextmanager
+def _alone(connection: Connection, name: str, *, wait: bool) -> Iterator[bool]:
+    """Un turno entre todos los procesos. Sin ``wait``, dice si lo ha conseguido.
+
+    Se pregunta una y otra vez, sin esperar dentro de PostgreSQL: una sentencia que espera
+    conserva su instantánea, y ``CREATE INDEX CONCURRENTLY`` la esperaría a ella.
+    """
+    key = {"name": name}
+    take = text("SELECT pg_try_advisory_lock(hashtextextended(:name, 0))")
+    while not (taken := bool(connection.scalar(take, key))) and wait:
+        time.sleep(0.5)
+    try:
+        yield taken
+    finally:
+        # Es de la conexión, que vuelve al grupo: si no se suelta aquí, no se suelta.
+        if taken and not connection.invalidated:
+            connection.execute(text("SELECT pg_advisory_unlock(hashtextextended(:name, 0))"), key)
+
+
+# PostgreSQL da por interbloqueados dos CREATE o DROP INDEX CONCURRENTLY en la misma tabla.
+_TABLE = "chunk_vector"
 
 
 class PgVectorStore:
@@ -81,7 +107,19 @@ class PgVectorStore:
         if index.dimensions > _HALFVEC_LIMIT:
             return False
         kind, name = _type(index.dimensions), _name(index.id)
-        with engine().connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        with (
+            engine().connect().execution_options(isolation_level="AUTOCOMMIT") as connection,
+            _alone(connection, name, wait=False) as mine,
+        ):
+            # Otro worker lo está construyendo, y lo anotará él: este sigue con lo suyo.
+            return mine and self._build(connection, index, kind, name)
+
+    def _build(self, connection: Connection, index: IndexRef, kind: str, name: str) -> bool:
+        with _alone(connection, _TABLE, wait=True):
+            # Mientras esperaba, la base pudo borrarse, y nadie retiraría ya este índice.
+            alive = text("SELECT EXISTS (SELECT 1 FROM knowledge_index WHERE id = :id)")
+            if not connection.scalar(alive, {"id": index.id}):
+                return False
             # Uno a medias, de un intento anterior, no sirve y estorba.
             valid = connection.scalar(
                 text(
@@ -103,7 +141,10 @@ class PgVectorStore:
         return True
 
     def drop(self, index_id: uuid.UUID) -> None:
-        with engine().connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        with (
+            engine().connect().execution_options(isolation_level="AUTOCOMMIT") as connection,
+            _alone(connection, _TABLE, wait=True),
+        ):
             connection.execute(text(f"DROP INDEX CONCURRENTLY IF EXISTS {_name(index_id)}"))
 
 

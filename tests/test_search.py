@@ -156,3 +156,37 @@ def test_sources_carry_their_score(api, work):
     text = api("GET", f"/documents/{found['document_id']}/text")["text"]
     assert text[found["char_start"] : found["char_end"]] == found["text"]
     assert found["char_end"] == len(text)
+
+
+def test_ties_do_not_depend_on_the_query_plan(api, work):
+    """Sumar decimales en otro orden cambia el último dígito, y con él quién va primero."""
+    from sqlalchemy import text
+
+    from kronrag.core.db import transaction
+    from kronrag.retrieval import lexical
+    from kronrag.stores import Visibility
+
+    base = api.base()
+    words = ["agua", "barco", "cobre", "dardo", "fuego", "globo", "humo"]
+    # Cada raíz, en un número distinto de textos; todos, igual de largos.
+    for n in range(40):
+        chosen = [word if n % (k + 2) == 0 else "nada" for k, word in enumerate(words)]
+        api.text(base, " ".join([f"ficha{n}", *chosen[n % 7 :], *chosen[: n % 7]]))
+    work()
+    index = uuid.UUID(api("GET", f"/knowledge-bases/{base}/indexes")["items"][0]["id"])
+    found = set()
+    for off in ("", "hashjoin", "hashagg", "mergejoin", "nestloop", "hashjoin hashagg"):
+        with transaction() as session:
+            for name in off.split():
+                session.execute(text(f"SET LOCAL enable_{name} = off"))
+            organization = session.scalar(text("SELECT organization_id FROM knowledge_base"))
+            hits = lexical.search(
+                session,
+                index,
+                "spanish",
+                " ".join(words),
+                limit=40,
+                visibility=Visibility(organization_id=organization),
+            )
+            found.add(tuple((hit.chunk_id, hit.score) for hit in hits))
+    assert len(found) == 1
