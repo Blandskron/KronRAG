@@ -1,6 +1,6 @@
 # Reglas para agentes y colaboradores
 
-> Esto es para **cambiar** KronRAG. Si te han pedido **usarlo desde otro proyecto**, sigue [docs/integrar.md](docs/integrar.md).
+> Esto es para **cambiar** KronRAG. Si te han pedido **usarlo desde otro proyecto**, sigue [docs/agente.md](docs/agente.md): no necesitas clonar este repositorio.
 
 Empieza por el [roadmap](ROADMAP.md), que dice qué falta, y la [arquitectura](docs/arquitectura.md).
 
@@ -49,4 +49,5 @@ uv run python deploy/benchmark.py carpeta      # calidad con modelos reales; des
 - Ni contenido, ni consultas, ni credenciales en registros, métricas o errores.
 - `kronrag/console/vendor` no se edita. En la consola no se usa `innerHTML`.
 - Las pruebas usan [un proveedor simulado](tests/fake_provider.py). No sirve para afirmar nada sobre calidad: para eso, [test_reference](tests/test_reference.py) y [benchmark](deploy/benchmark.py).
+- El [kit](deploy/local), la [guía](docs/agente.md) y [llms.txt](llms.txt) son producto: si cambia el alta, las claves o `compose.yaml`, cambian con ello.
 - Código en inglés; comentarios, mensajes y documentación, en español directo y sin promesas.

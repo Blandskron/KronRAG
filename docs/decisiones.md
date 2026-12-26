@@ -36,7 +36,7 @@
 
 ## ADR-03
 
-**PostgreSQL con pgvector, obligatorio. Sin Redis, sin almacén de objetos y sin SQLite.**
+**PostgreSQL con pgvector, obligatorio. Sin Redis ni SQLite, y con S3 solo si se quiere.**
 
 - **Porque** documento, versión, fragmentos, vectores y trabajo cambian en **una transacción**. Es la única forma sencilla de garantizar que lo borrado deja de aparecer.
 - **Descartado:** SQLite para probar, como en KronIAM. Obligaría a mantener dos motores vectoriales y dos léxicos con resultados distintos.
@@ -286,3 +286,14 @@
 - Los pods no tienen disco: archivos en S3 y la clave maestra en un `Secret`. Cumplen el perfil `restricted`.
 - La base de datos y el S3 los pone quien opera: sus copias y su disponibilidad son decisiones suyas.
 - La prueba levanta k3s dentro de un contenedor: arranque y migración a la vez, workers a cero y a tres, y la pérdida de una API. Se ejecuta en cada cambio.
+
+## ADR-31
+
+**Un agente instala KronRAG con cuatro archivos y sin permisos de administración.**
+
+- [deploy/local](../deploy/local) y `compose.yaml` se copian al proyecto. Es la forma de [KronIAM](https://github.com/Blandskron/KronIAM/tree/main/deploy/local): quien conoce una conoce la otra.
+- **El alta va por la API pública**, desde dentro del contenedor: el equipo solo necesita Docker, y sirve también con la 0.1.0.
+- **La contraseña de la cuenta es al azar y nadie la ve.** La persona pone la suya. El agente se queda con una clave de esa base, que no administra.
+- **Descartado:** guardar una clave de administración para repetir el alta. Repetirla solo comprueba que lo que hay funciona; una segunda aplicación se añade en la consola.
+- **La red `apps` solo tiene KronRAG:** en la de siempre, el servicio `db` de la aplicación y el nuestro responderían al mismo nombre.
+- **Revisar cuando** exista la configuración declarativa (T6-10): sustituye a `preparar.py`.

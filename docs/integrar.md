@@ -1,6 +1,6 @@
 # Integrar una aplicación o un agente
 
-La referencia completa está en tu instancia: `/api/docs` (Swagger), `/api/redoc` y `/api/v1/openapi.json`. Hay [ejemplos que se ejecutan](#ejemplos) en Python y JavaScript.
+La referencia completa está en tu instancia: `/api/docs` (Swagger), `/api/redoc` y `/api/v1/openapi.json`. Hay [ejemplos que se ejecutan](#ejemplos) en Python y JavaScript. ¿Prefieres que lo haga tu agente de código? Dale la [guía para agentes](agente.md).
 
 ## Qué ruta usar
 
@@ -96,7 +96,7 @@ Con `"stream": true` llegan eventos `sources`, `delta`, `done` y, si algo falla 
 
 ## Agentes
 
-Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP es la tarea T4-08 del [roadmap](../ROADMAP.md#7-integración).
+Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP es la tarea T4-08 del [roadmap](../ROADMAP.md#integrar-en-segundos).
 
 ## Errores
 
@@ -121,14 +121,4 @@ Todos leen `KRONRAG_URL`, `KRONRAG_API_KEY` y `KRONRAG_BASE`, el identificador d
 
 ## Con otros productos de BLANDSKRON
 
-Cualquiera puede usar la API hoy, como cualquier aplicación. Lo específico está pendiente:
-
-| Producto | Para qué | Estado |
-|---|---|---|
-| KronIAM | [Tokens de persona](#exigir-el-token-de-la-persona) y entrar en la consola | Lo primero, probado con la 1.0.1. Lo segundo, tarea T4-03 |
-| KronLLM | Una conexión más, compatible con OpenAI | Sin probar: aún no tiene versión |
-| KronFlow | Sustituir su RAG propio; necesita saber cuándo falta evidencia | Piloto, T6-03 |
-| KronDocs | Buscar en sus documentos con permisos por persona | Piloto, T6-04 |
-| KronLearn y Agnara | Por definir: no se ha revisado su código | T6-05 |
-
-El orden, en el [roadmap](../ROADMAP.md).
+Con KronIAM funcionan los [tokens de persona](#exigir-el-token-de-la-persona), probados con la 1.0.1. KronFlow, KronLearn y KronDocs pueden usar la API como cualquier aplicación; qué cambiaría en cada uno y qué falta aquí está en los [pilotos](../ROADMAP.md#pilotos).

@@ -20,7 +20,21 @@ Plataforma open source y autohospedable de conocimiento y recuperación para apl
 
 ## Empezar
 
-Con [Docker](https://docs.docker.com/get-started/get-docker/) en marcha:
+### Que lo haga tu agente
+
+Con [Docker](https://docs.docker.com/get-started/get-docker/) en marcha, abre **tu proyecto** en tu agente de código y pégale esto:
+
+```text
+Añade a este proyecto búsqueda en documentos con KronRAG. Lee entera esta guía y síguela:
+https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/agente.md
+Mi correo de administrador es: tu@correo.org
+Los documentos están en: (una carpeta, una tabla, unas páginas…)
+Déjalo funcionando en mi equipo y dime qué has cambiado.
+```
+
+Arranca KronRAG, crea la base y la clave, carga los documentos y conecta tu aplicación. No hace falta clonar nada. [Qué hace exactamente](docs/agente.md).
+
+### A mano
 
 ```bash
 git clone https://github.com/Blandskron/KronRAG.git
@@ -30,20 +44,14 @@ docker compose up -d --wait
 docker compose logs kronrag
 ```
 
-Usa la imagen [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag), para `amd64` y `arm64`. Con `--build` se construye desde el código.
-
 1. Abre el enlace que aparece y crea tu cuenta.
-2. Crea una base y carga un documento. **No hace falta ningún modelo**: sin él, busca por palabras.
-3. Pruébala en **Probar** y crea una clave en **Claves de API**.
+2. En **Modelos**, pulsa **Usar el modelo incluido** para buscar por significado. Sin ningún modelo, busca por palabras.
+3. Crea una base, carga un documento y pruébala en **Probar**.
+4. Crea una clave en **Claves de API** y [conecta tu aplicación](docs/integrar.md).
 
-```bash
-curl http://localhost:8060/api/v1/search \
-  -H "Authorization: Bearer $KRONRAG_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"query": "¿Cuál es el plazo de devolución?", "knowledge_base_ids": ["…"]}'
-```
+Usa la imagen [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag), para `amd64` y `arm64`.
 
-Para buscar por significado, pulsa **Usar el modelo incluido** en **Modelos**, o [conecta](docs/operacion.md#conectar-modelos) uno de OpenAI, Azure OpenAI, Ollama, vLLM o cualquiera compatible.
+> **La imagen publicada es la 0.1.0** y va por detrás de este código: no trae el modelo incluido, el reordenado, los datos sensibles, los plazos, los tokens de KronIAM, S3 ni las trazas. Hasta la 0.2.0, añade `--build` para tenerlos. [Qué cambia](CHANGELOG.md#sin-publicar).
 
 ## Qué hace
 
@@ -58,16 +66,17 @@ Para buscar por significado, pulsa **Usar el modelo incluido** en **Modelos**, o
 | **Tu propio modelo** | `/context` te da el texto listo y tú generas la respuesta |
 | **Medir** | Si recupera bien (Recall, Precision, MRR y nDCG) y si responde bien (fidelidad, citas y cobertura), con tus preguntas |
 
-Lo que **todavía no** hace, como OCR, reranking, conectores, roles, MCP u otros motores vectoriales, está en el [roadmap](ROADMAP.md), por paquetes.
+Lo que **todavía no** hace, como OCR, conectores, roles, MCP u otros motores vectoriales, está en el [roadmap](ROADMAP.md).
 
 ## Documentación
 
 | Quieres | Lee |
 |---|---|
-| Usarlo desde tu aplicación o agente | [Integrar](docs/integrar.md), con [ejemplos que se ejecutan](docs/integrar.md#ejemplos) |
+| Que un agente lo añada a tu proyecto | [Guía para agentes](docs/agente.md). Los agentes empiezan por [llms.txt](llms.txt) |
+| Usarlo desde tu aplicación | [Integrar](docs/integrar.md), con [ejemplos que se ejecutan](docs/integrar.md#ejemplos) |
 | Instalarlo, configurarlo y hacer copias | [Operar](docs/operacion.md) |
 | Saber si recupera y responde bien | [Medir](docs/evaluacion.md) |
-| Entenderlo por dentro | [Arquitectura](docs/arquitectura.md), [decisiones](docs/decisiones.md) e [investigación](docs/investigacion.md) |
+| Entenderlo por dentro | [Arquitectura](docs/arquitectura.md) y [decisiones](docs/decisiones.md) |
 | Saber qué protege y qué no | [Seguridad](docs/seguridad.md) |
 | Cambiarlo | [CONTRIBUTING](CONTRIBUTING.md) y [AGENTS](AGENTS.md) |
 

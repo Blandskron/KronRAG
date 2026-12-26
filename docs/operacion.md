@@ -2,24 +2,13 @@
 
 ## Instalar
 
-Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) con Compose, 2 núcleos y 4 GB de memoria.
+Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) con Compose, 2 núcleos y 4 GB de memoria. Los pasos están en el [README](../README.md#a-mano).
 
-```bash
-git clone https://github.com/Blandskron/KronRAG.git
-cd KronRAG
-cp .env.example .env
-```
-
-Pon en `.env` una contraseña para la base de datos, en `KRONRAG_DB_PASSWORD`. Por ejemplo, la que da `openssl rand -hex 24`: solo letras y números, porque va dentro de una dirección.
-
-```bash
-docker compose up -d --wait
-docker compose logs kronrag
-```
-
-Abre el enlace que aparece y crea tu cuenta. ¿Caducó el código? `docker compose exec kronrag kronrag setup-code`.
-
-Compose descarga [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag) en la versión que fija `compose.yaml`; si no está publicada, la construye. Para usar tu código, añade `--build`.
+- La contraseña de `KRONRAG_DB_PASSWORD`, solo con letras y números, porque va dentro de una dirección: `openssl rand -hex 24`.
+- ¿Caducó el código para crear tu cuenta? `docker compose exec kronrag kronrag setup-code`.
+- Compose descarga la versión que fija `compose.yaml`; si no está publicada, la construye. Para usar tu código, añade `--build`.
+- **Varias instalaciones en un equipo:** cada una, con su `COMPOSE_PROJECT_NAME` y su `KRONRAG_PORT` en `.env`. El [kit para agentes](../deploy/local) lo hace solo.
+- **Tu aplicación, en otro Compose:** únela a la red `<proyecto>_apps` y llama a `http://kronrag:8060`. En esa red no está la base de datos.
 
 ## Conectar modelos
 

@@ -1,9 +1,12 @@
-"""La imagen con ``compose.yaml``: arranque, límites, reinicio y copia de seguridad."""
+"""La imagen con ``compose.yaml``: arranque, límites, copia de seguridad y kit para agentes."""
 
 import json
 import os
 import re
+import shutil
+import socket
 import subprocess
+import sys
 import time
 import uuid
 from collections.abc import Callable, Iterator
@@ -147,3 +150,54 @@ def test_install_restart_backup_and_restore(stack):
         client.headers["Authorization"] = authorization
         assert search(client, base) == texts
     second("exec", "-T", "kronrag", "kronrag", "verify")
+
+
+def test_agent_kit(tmp_path):
+    """Lo que manda docs/agente.md: copiar los archivos, arrancar y usar ``app.env``."""
+    kit = tmp_path / "mi proyecto" / "kronrag"
+    shutil.copytree(ROOT / "deploy" / "local", kit)
+    shutil.copy(ROOT / "compose.yaml", kit)
+    override = f"services: {{kronrag: {{image: '{IMAGE}'}}}}\n"
+    (kit / "compose.override.yaml").write_text(override, "utf-8")
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    name = f"kit-{uuid.uuid4().hex[:8]}"
+
+    def start(*arguments: str) -> tuple[dict[str, str], str]:
+        done = subprocess.run(
+            ["sh", kit / "kronrag.sh", *arguments],
+            env=os.environ | {"KRONRAG_PORT": str(port)},
+            capture_output=True,
+            encoding="utf-8",
+            timeout=150,
+        )
+        assert done.returncode == 0, done.stderr
+        lines = (kit / "app.env").read_text("utf-8").splitlines()
+        return dict(line.split("=", 1) for line in lines[1:]), done.stdout + done.stderr
+
+    try:
+        settings, shown = start(name, "ada@example.com")
+        assert settings["KRONRAG_API_KEY"] not in shown
+        assert "Sin modelo incluido" not in shown
+        done = subprocess.run(
+            [sys.executable, ROOT / "examples" / "recorrido.py"],
+            env=os.environ | settings | {"PYTHONIOENCODING": "utf-8"},
+            capture_output=True,
+            encoding="utf-8",
+            timeout=90,
+        )
+        assert "30 días" in done.stdout, done.stderr
+        # La clave es de la aplicación: no administra.
+        headers = {"Authorization": f"Bearer {settings['KRONRAG_API_KEY']}"}
+        bases = f"http://localhost:{port}/api/v1/knowledge-bases"
+        assert httpx.post(bases, json={"name": "otra"}, headers=headers).status_code == 403
+        # La red para las aplicaciones no enseña la base de datos.
+        network = json.loads(run("docker", "network", "inspect", f"{name}-kronrag_apps"))[0]
+        assert [c["Name"] for c in network["Containers"].values()] == [f"{name}-kronrag-kronrag-1"]
+        # Repetirlo no crea otra clave ni otra base.
+        assert start()[0] == settings
+    finally:
+        if (kit / ".env").exists():
+            down = ["docker", "compose", "down", "--volumes", "--timeout", "5"]
+            subprocess.run(down, cwd=kit, capture_output=True, timeout=60, check=True)

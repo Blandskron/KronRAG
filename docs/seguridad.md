@@ -64,7 +64,7 @@ En **Configuración → Privacidad** de cada base se elige qué hacer con cada t
 
 Medido con [152 frases en español](../tests/sensitive/frases.jsonl), **escritas para esto**, con valores inventados. Incluyen a propósito formas difíciles: en tus documentos el resultado será otro. Precisión: de lo señalado, cuánto lo era. Cobertura: de lo que había, cuánto se encontró.
 
-- **No encuentra** nombres, direcciones ni teléfonos, ni un correo escrito con «arroba», un RUT sin guion que no diga «RUT», una tarjeta en pares de cifras o un valor partido entre dos párrafos o páginas. Los nombres son la tarea [T3-12](../ROADMAP.md#6-documentos-difíciles).
+- **No encuentra** nombres, direcciones ni teléfonos, ni un correo escrito con «arroba», un RUT sin guion que no diga «RUT», una tarjeta en pares de cifras o un valor partido entre dos párrafos o páginas. Los nombres son la tarea [T3-12](../ROADMAP.md#documentos-difíciles).
 - **Inventa** a veces: un número con forma de RUT que no lo es pasa el dígito de control una de cada once veces.
 - **El archivo original no cambia**, y se puede descargar con `documents:read`. Tampoco se revisan `attributes`, `external_id`, `source_uri` ni las preguntas.
 - **Rechazar** deja el documento en «Falló», con su original, hasta que lo borres o caduque.
