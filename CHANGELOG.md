@@ -2,7 +2,9 @@
 
 Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/). Hasta la 1.0, una versión menor puede traer cambios incompatibles, que se anotan aquí.
 
-## Sin publicar
+## 0.2.0
+
+**Al actualizar desde la 0.1.0:** haz una copia; las migraciones se aplican al arrancar y no se deshacen. Descarga también el `compose.yaml` nuevo. Reindexa las bases con códigos (RUT, contratos, SKU) para encontrarlos sin separadores. Nada más cambia hasta que lo configures: ni modelo incluido, ni reordenado, ni plazos.
 
 ### Añadido
 
@@ -22,12 +24,15 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 - **Trazas de OpenTelemetry**, desde tu aplicación hasta cada sentencia de PostgreSQL, sin la pregunta ni el texto. Apagadas si no se pone `OTEL_EXPORTER_OTLP_ENDPOINT`.
 - **Archivos originales en S3** en lugar del volumen, y `kronrag move-files` para copiarlos. Probado con [versitygw](tests/test_s3.py); con Amazon S3, no.
 - **Alertas de Prometheus y panel de Grafana** en [deploy/observability](deploy/observability).
+- **Ensayo de copia y recuperación** con [deploy/recovery.py](deploy/recovery.py), con los archivos en el volumen o en S3, y sus [tiempos](docs/operacion.md#copia-de-seguridad).
 - **Kubernetes**: [deploy/kubernetes](deploy/kubernetes), con la API y los workers por separado. Se [prueba](tests/test_kubernetes.py) en cada cambio con un clúster efímero de una máquina.
 - `compose.yaml` admite el token de métricas, S3 y las trazas desde `.env`.
 - **Medido con modelos reales**, en español: [resultados](docs/evaluacion.md#medido-con-modelos-reales), repetibles con `deploy/benchmark.py`. La CI vigila además un conjunto propio de más de 200 preguntas.
 
 ### Corregido
 
+- **Al pasar de 10.000 fragmentos con un modelo de embeddings, dos workers construían a la vez el índice aproximado** y PostgreSQL los daba por interbloqueados. No se perdían documentos, pero la carga se arrastraba, los registros se llenaban de errores y la búsqueda seguía siendo exacta, más lenta. Afecta a la 0.1.0. Al actualizar, el índice se construye con la siguiente carga o al reindexar.
+- Dos fragmentos con la misma puntuación por palabras podían salir en distinto orden de una consulta a otra. Ahora la misma consulta da siempre lo mismo.
 - El primer fallo de un trabajo o de un modelo no se veía crecer en Prometheus: sus contadores nacían ya en 1. Ahora empiezan en cero.
 - En Windows, cargar varios documentos a la vez podía rechazar alguno por una ruta que era correcta.
 

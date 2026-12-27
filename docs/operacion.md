@@ -95,6 +95,18 @@ docker compose exec kronrag kronrag verify
 
 Una [prueba](../tests/test_image.py) hace exactamente esto, con otra contraseña y otros volúmenes, y comprueba que la búsqueda da lo mismo.
 
+**Con los archivos en S3**, estas órdenes copian la base de datos y la clave maestra, **no los originales**. Protege el contenedor donde esté, con sus versiones activadas al menos tanto tiempo como guardes las copias: borrar un documento borra su archivo, y una copia anterior lo seguiría esperando. `kronrag verify` dice qué archivos faltan; lo demás sigue respondiendo, porque el texto está en la base de datos.
+
+**Cuánto tarda**, con 12 000 fragmentos de 768 dimensiones (13 MB de copia de la base de datos), en segundos:
+
+| | Archivos en el volumen | Archivos en S3 |
+|---|---|---|
+| Copiar, con KronRAG parado | 20 | 10 |
+| Recuperar en una instalación vacía | 48 | 33 |
+| De eso, la base de datos con sus índices | 25 | 21 |
+
+Una sola medición en un portátil con Windows y Docker Desktop, con otras tareas en marcha: sirve de orden de magnitud. Al restaurar se reconstruye el índice vectorial, que crece con los fragmentos. Mide lo tuyo antes de prometer un plazo: `uv run python deploy/recovery.py kronrag:local 300`, con `--s3` para S3. Después de recuperar, 40 de 40 consultas encontraron su fragmento en primer lugar.
+
 ### Cuánto guardar las copias
 
 **Una copia conserva lo que borres después de hacerla**, y KronRAG no puede limpiarla. Su plazo es el tuyo: si prometes borrar un dato en 90 días y guardas copias 30, tarda 120 en desaparecer del todo. Escríbelo donde declares tus plazos.
@@ -140,7 +152,7 @@ Separa los papeles: los contenedores que quieras con `KRONRAG_ROLE=api` y con `w
 
 ## Kubernetes
 
-[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.** Necesita una versión posterior a la 0.1.0.
+[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.** Necesita la 0.2.0 o posterior.
 
 ```bash
 kubectl create namespace kronrag

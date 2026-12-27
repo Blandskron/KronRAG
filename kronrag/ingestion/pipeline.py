@@ -381,7 +381,8 @@ def reindex(claimed: Claimed) -> None:
             jobs.enqueue(session, claimed.organization_id, "purge", payload)
             session.delete(old)
             session.flush()
-        index.status, index.approximate = "active", approximate
+        # Pudo construirlo otro worker, que lo anotó por su cuenta.
+        index.status, index.approximate = "active", index.approximate or approximate
         jobs.succeed(session, claimed)
 
 

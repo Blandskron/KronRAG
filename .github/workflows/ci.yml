@@ -79,6 +79,8 @@ jobs:
     timeout-minutes: 30
     env:
       KRONRAG_TEST_IMAGE: kronrag:ci
+      # La última publicada: se actualiza desde ella.
+      KRONRAG_TEST_PREVIOUS: blandskron/kronrag:0.1.0
     steps:
       - *checkout
       - *uv
