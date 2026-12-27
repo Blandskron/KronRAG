@@ -1,4 +1,4 @@
-"""Orden ``kronrag``: arrancar, migrar, recuperar el acceso, comprobar, cargar y evaluar."""
+"""Orden ``kronrag``: preparar un proyecto, arrancar, migrar, comprobar, cargar y evaluar."""
 
 import argparse
 import getpass
@@ -174,6 +174,18 @@ def evaluate(options: argparse.Namespace) -> None:
         raise SystemExit("\n".join(problems))
 
 
+def init(_: argparse.Namespace) -> None:
+    from kronrag import kit
+
+    if sys.stdout.isatty():
+        raise SystemExit("Pásalo a tar: docker run --rm blandskron/kronrag init | tar -xf -")
+    kit.write(sys.stdout.buffer)
+    print(
+        "Carpeta kronrag/ lista. Sigue kronrag/agente.md desde «Arranca».",
+        file=sys.stderr,
+    )
+
+
 def load(options: argparse.Namespace) -> None:
     from kronrag.load import run
 
@@ -219,6 +231,7 @@ def main() -> None:
         command.set_defaults(action=action)
         return command
 
+    add("init", init, "Da en tar la carpeta que se copia a un proyecto, con su guía")
     add("serve", serve, "Migra y arranca según KRONRAG_ROLE")
     add("migrate", migrate, "Pone la base de datos al día y crea la clave maestra si falta")
     add("setup-code", setup_code, "Da un código nuevo para crear el primer propietario")

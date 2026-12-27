@@ -5,4 +5,10 @@
 !README.md
 !LICENSE
 !NOTICE
+!compose.yaml
+!docs/agente.md
+!deploy/local/.gitignore
+!deploy/local/kronrag.ps1
+!deploy/local/kronrag.sh
+!deploy/local/preparar.py
 **/__pycache__

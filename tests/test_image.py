@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import shutil
 import socket
 import subprocess
 import sys
@@ -195,8 +194,10 @@ def test_upgrade_from_the_previous_version(stack):
 def test_agent_kit(tmp_path):
     """Lo que manda docs/agente.md: copiar los archivos, arrancar y usar ``app.env``."""
     kit = tmp_path / "mi proyecto" / "kronrag"
-    shutil.copytree(ROOT / "deploy" / "local", kit)
-    shutil.copy(ROOT / "compose.yaml", kit)
+    given = run("docker", "run", "--rm", IMAGE, "init")
+    kit.parent.mkdir()
+    # Con el tar del sistema, como la guía: en Windows no es el mismo programa.
+    subprocess.run(["tar", "-xf", "-"], input=given, cwd=kit.parent, check=True)
     override = f"services: {{kronrag: {{image: '{IMAGE}'}}}}\n"
     (kit / "compose.override.yaml").write_text(override, "utf-8")
     with socket.socket() as free:

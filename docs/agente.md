@@ -33,18 +33,19 @@ Averigua, sin preguntar lo que puedas leer: lenguaje y framework, cómo carga su
 
 ### 2. Copia la carpeta
 
-Crea `kronrag/` en la raíz del proyecto con estos archivos, tal cual:
+Desde la raíz del proyecto, crea `kronrag/` con lo que trae la imagen:
 
 ```bash
-mkdir -p kronrag && cd kronrag
-repo=https://raw.githubusercontent.com/Blandskron/KronRAG/main
-curl -fsSLO "$repo/compose.yaml"
-for f in kronrag.sh kronrag.ps1 preparar.py .gitignore; do
-  curl -fsSLO "$repo/deploy/local/$f"
-done
+docker run --rm --pull always blandskron/kronrag init | tar -xf -
 ```
 
-Lee los guiones antes de ejecutarlos.
+En PowerShell, con `cmd`, porque su tubería estropea los binarios:
+
+```powershell
+cmd /c "docker run --rm --pull always blandskron/kronrag init | tar -xf -"
+```
+
+Son `compose.yaml`, los guiones de arranque y esta guía, de la misma versión que la imagen. **Desde aquí, sigue `kronrag/agente.md`.** Lee los guiones antes de ejecutarlos. No edites `compose.yaml`: tus cambios van en `kronrag/compose.override.yaml`.
 
 ### 3. Arranca
 
@@ -171,11 +172,12 @@ docker compose -f kronrag/compose.yaml exec kronrag kronrag set-password tu@corr
 
 | Qué ves | Qué hacer |
 |---|---|
+| `incorrect username or password` al descargar | Docker tiene guardada una cuenta que ya no vale. La persona ejecuta `docker login`, o `docker logout`: la imagen es pública |
 | `port is already allocated` | Cambia el puerto en `KRONRAG_PORT` y en `KRONRAG_PUBLIC_URL`, en `kronrag/.env`, y repite el guion. No borres ese archivo: tiene la contraseña de la base de datos |
 | `ya tiene propietario y falta app.env` | Una clave no se vuelve a enseñar: la persona crea otra en la consola, en **Claves de API** |
 | `password authentication failed` en los registros | Se perdió `kronrag/.env` y el volumen conserva la contraseña anterior: recupéralo. `down -v` borra los datos: pregunta antes |
 | `403 missing_scope` | Eso lo hace quien administra, en la consola |
-| `invalid choice: 'load'` | Esa versión de la imagen no trae la carga de carpetas: usa la API |
+| `invalid choice: 'init'` | Es la 0.2.0 o una anterior. Usa una más nueva |
 | `409 no_chat_model` | La base no tiene modelo de respuestas: usa `/context`, o que la persona conecte uno |
 | Un documento en `failed` | Su `error` dice por qué. Un PDF escaneado no tiene texto: aún no hay OCR |
 | Encuentra poco | Con el modelo incluido busca por significado; sin él, solo por palabras. [Mide](https://github.com/Blandskron/KronRAG/blob/main/docs/evaluacion.md) antes de cambiar nada |
