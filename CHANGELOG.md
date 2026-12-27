@@ -2,6 +2,16 @@
 
 Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/). Hasta la 1.0, una versión menor puede traer cambios incompatibles, que se anotan aquí.
 
+## Sin publicar
+
+### Añadido
+
+- **`kronrag load`** deja una base con lo que hay en una carpeta, por la API: sube lo nuevo y lo cambiado, conserva permisos y atributos, y falla si algo falló. Con `--delete`, borra lo que ya no está. En el [kit](deploy/local), `kronrag.sh cargar docs`.
+
+### Corregido
+
+- Los trabajos que vencen a la misma hora se procesan por orden de llegada, y no en cualquiera.
+
 ## 0.2.0
 
 **Al actualizar desde la 0.1.0:** haz una copia; las migraciones se aplican al arrancar y no se deshacen. Descarga también el `compose.yaml` nuevo. Reindexa las bases con códigos (RUT, contratos, SKU) para encontrarlos sin separadores. Nada más cambia hasta que lo configures: ni modelo incluido, ni reordenado, ni plazos.

@@ -41,11 +41,11 @@ Las pruebas usan modelos **simulados** o vectores grabados de uno real. Lo medid
 
 ## Publicar lo hecho
 
-La 0.2.0 está preparada en el código y Docker Hub sigue en la 0.1.0, que no trae modelo incluido, ni reordenado, ni datos sensibles, ni plazos, ni S3. Nada de lo demás importa hasta que esto salga.
+La [0.2.0](https://hub.docker.com/r/blandskron/kronrag/tags) está en Docker Hub desde el 27-12-2026, para amd64 y arm64.
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T6-08 | Publicar la 0.2.0 | — | En Docker Hub, para las dos arquitecturas; la [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con esa imagen. Se publica al llevarla a `main`: requiere autorización del propietario | S |
+| T6-08 | Comprobar la 0.2.0 publicada | — | La [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con la imagen descargada de Docker Hub. Hasta ahora se ha probado con la misma versión, construida en local | S |
 
 ## Integrar en segundos
 
@@ -55,7 +55,6 @@ Ya existe el camino: una [guía](docs/agente.md), un [kit](deploy/local) y [llms
 |---|---|---|---|---|
 | T6-09 | El kit sale de la imagen | T6-08 | `docker run … blandskron/kronrag init miapp` escribe la carpeta en Linux, macOS y Windows. Con la imagen basta: ni clonar ni descargar archivos sueltos, y la guía va dentro, en su versión | S |
 | T6-10 | Configuración declarativa | T6-09 | `kronrag apply` lee un archivo con conexiones, bases, búsqueda y claves; repetirlo no duplica, y dice qué cambiaría antes de cambiarlo. Los secretos van aparte. Sustituye a `preparar.py` | M |
-| T6-12 | Cargar una carpeta | — | `kronrag load` con `external_id` por ruta: sube lo nuevo y lo cambiado, borra lo que ya no está si se pide, espera y falla si algo falló | S |
 | T4-08 | Servidor MCP | — | Buscar y leer con los permisos de la clave; solo lectura. Un agente lo usa sin escribir código | M |
 | T6-02 | Ejemplos por lenguaje y framework | — | Django, FastAPI, Express, Next.js, Spring, .NET y Go; LangChain y LlamaIndex. Mínimos y ejecutados en CI | M |
 | T6-13 | Perfiles por uso | T6-10 | Atención al cliente, normas internas, documentación técnica y cursos: chunking, búsqueda e instrucciones de partida, cada uno comparado con el de fábrica en preguntas de su tipo. Si no mejora, no se incluye | M |

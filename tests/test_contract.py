@@ -79,8 +79,9 @@ def test_dependencies_go_one_way():
 
 
 def test_only_one_way_out_to_the_network():
-    """Solo ``core.net`` abre conexiones. Lo que mide desde fuera no es parte del servicio."""
-    outside = {PACKAGE / "evaluation" / "runner.py", PACKAGE / "cli.py"}
+    """Solo ``core.net`` abre conexiones. Lo que mide o carga desde fuera no es del servicio."""
+    names = ("evaluation/runner.py", "load.py", "cli.py")
+    outside = {PACKAGE / name for name in names}
     for path in set(PACKAGE.rglob("*.py")) - outside - {PACKAGE / "core" / "net.py"}:
         source = path.read_text("utf-8")
         for word in ("httpx.Client(", "httpx.get", "httpx.post", "urlopen", "socket."):

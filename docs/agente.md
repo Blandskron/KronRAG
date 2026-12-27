@@ -71,17 +71,33 @@ Descarga la imagen, espera a que responda, crea la cuenta de administración, un
 
 ### 4. Carga los documentos
 
+**Si están en una carpeta**, desde la raíz del proyecto:
+
 ```bash
-. kronrag/app.env
-curl -fsS "$KRONRAG_URL/api/v1/knowledge-bases/$KRONRAG_BASE/documents" \
-  -H "Authorization: Bearer $KRONRAG_API_KEY" \
-  -F "file=@manual.pdf" -F "external_id=manual.pdf" -F 'attributes={"área": "soporte"}'
+sh kronrag/kronrag.sh cargar docs
 ```
 
-- Admite PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON y XML. Un texto que está en una tabla va a `…/documents/text`, en JSON.
-- Pon siempre `external_id`: la ruta del archivo o la clave de la fila. Así, volver a cargar actualiza en vez de duplicar.
+En PowerShell, `powershell -ExecutionPolicy Bypass -File kronrag/kronrag.ps1 cargar docs`.
+
+- Sube lo nuevo y lo cambiado, espera a que esté listo, dice qué falló y por qué, y sale con error si algo falló. Repetirlo es la forma de actualizar.
+- Admite PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON y XML. Avisa de los demás, y no mira archivos ocultos ni enlaces.
+- El `external_id` de cada documento es la carpeta y su ruta: `docs/guías/envíos.md`.
+- Con `--delete` borra de la base lo que ya no está en la carpeta. **Mira antes con `--dry-run`** y pregunta a la persona.
+- Todos pueden encontrar lo que carga. Si algo es restringido, cárgalo por la API con `allowed_principals`; después, `cargar` conserva sus permisos.
+
+**Si están en una base de datos o los sube la gente**, por la API, enganchado al código que ya hace las altas, cambios y bajas:
+
+```bash
+. kronrag/app.env
+curl -fsS "$KRONRAG_URL/api/v1/knowledge-bases/$KRONRAG_BASE/documents/text" \
+  -H "Authorization: Bearer $KRONRAG_API_KEY" -H "Content-Type: application/json" \
+  -d '{"external_id": "articulo-7", "title": "Envíos", "text": "Los envíos tardan tres días.", "attributes": {"área": "tienda"}}'
+```
+
+- Un archivo va a `…/documents`, como formulario: `-F "file=@manual.pdf" -F "external_id=manual.pdf"`.
+- Pon siempre `external_id`, la clave de la fila. Así, volver a cargar actualiza en vez de duplicar. Repite también `attributes` y `allowed_principals`: **lo que no mandes se quita**.
 - Responde `202` y se procesa después. Consulta `GET /api/v1/documents/{id}` hasta que `status` sea `ready` o `failed`, y di cuáles fallaron.
-- Deja en el proyecto un guion que repita la carga, y engancha las altas, cambios y bajas al código que ya las hace. Una baja es `DELETE /api/v1/documents/{id}`.
+- Una baja es `DELETE /api/v1/documents/{id}`.
 
 Ejemplo completo: [recorrido.py](https://raw.githubusercontent.com/Blandskron/KronRAG/main/examples/recorrido.py).
 
@@ -140,6 +156,7 @@ Di a la persona, en pocas líneas: qué has cambiado, qué documentos se cargaro
 
 ```text
 sh kronrag/kronrag.sh                               arrancar
+sh kronrag/kronrag.sh cargar docs                   actualizar los documentos de esa carpeta
 docker compose -f kronrag/compose.yaml stop         parar, sin perder nada
 docker compose -f kronrag/compose.yaml down -v      borrarlo todo para siempre
 ```
@@ -158,6 +175,7 @@ docker compose -f kronrag/compose.yaml exec kronrag kronrag set-password tu@corr
 | `ya tiene propietario y falta app.env` | Una clave no se vuelve a enseñar: la persona crea otra en la consola, en **Claves de API** |
 | `password authentication failed` en los registros | Se perdió `kronrag/.env` y el volumen conserva la contraseña anterior: recupéralo. `down -v` borra los datos: pregunta antes |
 | `403 missing_scope` | Eso lo hace quien administra, en la consola |
+| `invalid choice: 'load'` | Esa versión de la imagen no trae la carga de carpetas: usa la API |
 | `409 no_chat_model` | La base no tiene modelo de respuestas: usa `/context`, o que la persona conecte uno |
 | Un documento en `failed` | Su `error` dice por qué. Un PDF escaneado no tiene texto: aún no hay OCR |
 | Encuentra poco | Con el modelo incluido busca por significado; sin él, solo por palabras. [Mide](https://github.com/Blandskron/KronRAG/blob/main/docs/evaluacion.md) antes de cambiar nada |
