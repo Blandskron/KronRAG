@@ -22,8 +22,11 @@ RUN python -m pip uninstall --yes --quiet --root-user-action=ignore pip \
     && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin kronrag \
     && install --directory --owner=10001 --group=10001 --mode=0700 /data \
     # Antes que los archivos: ADD daría sus permisos también a la carpeta, y nadie entraría.
-    && install --directory /opt/models/multilingual-e5-small
+    && install --directory /opt/models/multilingual-e5-small /opt/kit
 COPY --from=build /opt/kronrag /opt/kronrag
+# Lo que da «kronrag init». Uno a uno: en esa carpeta puede haber un .env de quien construye.
+COPY --chmod=0444 compose.yaml docs/agente.md deploy/local/.gitignore deploy/local/kronrag.ps1 \
+    deploy/local/kronrag.sh deploy/local/preparar.py /opt/kit/
 # El modelo de embeddings incluido, con su huella: kronrag/providers/local.py la vuelve a comprobar.
 ADD --chmod=0444 --checksum=sha256:dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88 \
     https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/model_qint8_avx512_vnni.onnx \

@@ -6,6 +6,7 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **`kronrag init`**: la imagen da la carpeta que se copia a un proyecto, con los guiones y la guía de su misma versión. Ya no hay que descargar archivos sueltos.
 - **`kronrag load`** deja una base con lo que hay en una carpeta, por la API: sube lo nuevo y lo cambiado, conserva permisos y atributos, y falla si algo falló. Con `--delete`, borra lo que ya no está. En el [kit](deploy/local), `kronrag.sh cargar docs`.
 
 ### Corregido

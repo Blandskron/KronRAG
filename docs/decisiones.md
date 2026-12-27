@@ -290,9 +290,10 @@
 
 ## ADR-31
 
-**Un agente instala KronRAG con cuatro archivos y sin permisos de administración.**
+**Un agente instala KronRAG con lo que da la imagen y sin permisos de administración.**
 
-- [deploy/local](../deploy/local) y `compose.yaml` se copian al proyecto. Es la forma de [KronIAM](https://github.com/Blandskron/KronIAM/tree/main/deploy/local): quien conoce una conoce la otra.
+- `kronrag init` da [deploy/local](../deploy/local), `compose.yaml` y la [guía](agente.md): guiones, instrucciones e imagen son de la misma versión. **En tar y por la salida estándar:** montar la carpeta del proyecto pide `--user` en Linux, falla con Docker sin root y Git Bash cambia la ruta.
+- Se copian al proyecto. Es la forma de [KronIAM](https://github.com/Blandskron/KronIAM/tree/main/deploy/local): quien conoce una conoce la otra.
 - **El alta va por la API pública**, desde dentro del contenedor: el equipo solo necesita Docker, y sirve también con la 0.1.0.
 - **La contraseña de la cuenta es al azar y nadie la ve.** La persona pone la suya. El agente se queda con una clave de esa base, que no administra.
 - **Descartado:** guardar una clave de administración para repetir el alta. Repetirla solo comprueba que lo que hay funciona; una segunda aplicación se añade en la consola.
