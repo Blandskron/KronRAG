@@ -1,6 +1,9 @@
 """Fallos de proveedores, workers que mueren y cambios a la vez."""
 
 import threading
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 import pytest
 from sqlalchemy import text
@@ -204,3 +207,72 @@ def test_approximate_index_gives_the_same_results(api, provider, work, monkeypat
     work()
     with transaction() as session:
         assert session.scalar(text(names)) == 0
+
+
+def test_workers_do_not_block_each_other_building_indexes(api, provider, work, monkeypatch):
+    """PostgreSQL da por interbloqueados dos CREATE INDEX CONCURRENTLY en la misma tabla."""
+    from kronrag.core.config import settings
+    from kronrag.core.db import transaction
+    from kronrag.ingestion.pipeline import maybe_optimize
+    from kronrag.stores.pgvector import STORE
+
+    connection = api.connection(provider)
+    bases = [api.base(name, embedding_id=connection) for name in ("Una", "Otra")]
+    for base in bases:
+        for n in range(6):
+            api.text(base, f"Ficha {n}.")
+    work()
+    indexes = [
+        uuid.UUID(api("GET", f"/knowledge-bases/{base}/indexes")["items"][0]["id"])
+        for base in bases
+    ]
+    monkeypatch.setattr(settings(), "hnsw_threshold", 5)
+    tasks = [partial(maybe_optimize, index) for index in indexes for _ in range(3)]
+    tasks.append(partial(STORE.drop, uuid.uuid4()))
+    start = threading.Barrier(len(tasks))
+
+    def run(task):
+        start.wait()
+        task()
+
+    with ThreadPoolExecutor(len(tasks)) as pool:
+        for done in [pool.submit(run, task) for task in tasks]:
+            done.result(timeout=60)
+    for base in bases:
+        index = api("GET", f"/knowledge-bases/{base}/indexes")["items"][0]
+        assert index["approximate"] is True
+    with transaction() as session:
+        valid = (
+            "SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+            "WHERE c.relname LIKE 'hnsw_%' AND i.indisvalid"
+        )
+        assert session.scalar(text(valid)) == 2
+
+
+def test_a_deleted_index_is_not_built(api, provider):
+    from kronrag.core.db import transaction
+    from kronrag.stores import IndexRef
+    from kronrag.stores.pgvector import STORE
+
+    index = uuid.uuid4()
+    assert STORE.optimize(IndexRef(index, 64, True)) is False
+    with transaction() as session:
+        names = "SELECT count(*) FROM pg_indexes WHERE indexname = :name"
+        assert session.scalar(text(names), {"name": f"hnsw_{index.hex}"}) == 0
+
+
+def test_jobs_due_at_the_same_time_run_in_order(api):
+    from kronrag.core.db import transaction
+    from kronrag.ingestion import jobs
+
+    base = api.base()
+    for n in range(6):
+        api.text(base, f"Ficha {n}.")
+    with transaction() as session:
+        expected = list(session.scalars(text("SELECT id FROM job ORDER BY id")))
+        # Reescribirlos al revés cambia el orden en que PostgreSQL los encuentra.
+        for job in reversed(expected):
+            change = "UPDATE job SET run_after = '2020-01-01Z' WHERE id = :id"
+            session.execute(text(change), {"id": job})
+    claimed = [jobs.claim() for _ in expected]
+    assert [job.id for job in claimed if job] == expected

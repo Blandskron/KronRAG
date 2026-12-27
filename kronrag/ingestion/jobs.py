@@ -61,7 +61,8 @@ def claim() -> Claimed | None:
                     (Job.status == "running") & (Job.locked_until < now()),
                 )
             )
-            .order_by(Job.run_after)
+            # A la misma hora, por orden de llegada: los identificadores son UUIDv7.
+            .order_by(Job.run_after, Job.id)
             .limit(1)
             .with_for_update(skip_locked=True)
         )

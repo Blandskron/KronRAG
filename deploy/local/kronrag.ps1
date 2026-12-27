@@ -1,11 +1,26 @@
 ﻿# Arranca KronRAG para un proyecto, crea su base de conocimiento y escribe app.env.
 #   powershell -ExecutionPolicy Bypass -File kronrag.ps1 miapp tu@correo.org    la primera vez
 #   powershell -ExecutionPolicy Bypass -File kronrag.ps1                        después
+#   powershell -ExecutionPolicy Bypass -File kronrag.ps1 cargar <carpeta>       sube lo nuevo y lo
+#       cambiado; con --delete, borra lo que ya no está, y con --dry-run solo lo dice
 # Con el puerto 8060 ocupado, la primera vez: $env:KRONRAG_PORT = "8070"
 param([string]$Proyecto = "", [string]$Correo = "")
 $ErrorActionPreference = "Stop"
+$carpeta = $null
+if ($Proyecto -eq "cargar") {
+    if (-not $Correo -or -not (Test-Path $Correo -PathType Container)) {
+        Write-Output "Uso: kronrag.ps1 cargar <carpeta> [--delete] [--dry-run]"
+        exit 1
+    }
+    $carpeta = Get-Item $Correo
+    $Proyecto = $Correo = ""
+}
 Set-Location $PSScriptRoot
 
+if ($carpeta -and -not (Test-Path app.env)) {
+    Write-Output "Falta app.env: arranca antes con kronrag.ps1 <proyecto> <correo>."
+    exit 1
+}
 $nueva = -not (Test-Path .env)
 if ($nueva -or $Proyecto -or $Correo) {
     if ($Proyecto -cnotmatch '^[a-z0-9][a-z0-9-]*$' -or $Correo -notmatch '^[^@\s"&|<>^%]+@[^@\s"&|<>^%]+$') {
@@ -35,6 +50,12 @@ foreach ($nombre in "KRONRAG_API_KEY", "KRONRAG_BASE") {
 
 docker compose up --detach --wait --no-build
 if ($LASTEXITCODE -ne 0) { exit 1 }
+if ($carpeta) {
+    docker compose run --rm --no-deps -T -v "$($carpeta.FullName):/carga:ro" `
+        -e KRONRAG_API_KEY -e KRONRAG_BASE kronrag `
+        load /carga --url http://kronrag:8060 --prefix $carpeta.Name @args
+    exit $LASTEXITCODE
+}
 # Con cmd: la tubería de PowerShell cambiaría la codificación de los dos archivos.
 $orden = "docker compose exec -T -e KRONRAG_API_KEY -e KRONRAG_BASE kronrag python -"
 if ($Proyecto) { $orden += " $Proyecto $Correo" }

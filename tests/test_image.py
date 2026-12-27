@@ -19,8 +19,12 @@ from conftest import PASSWORD
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = os.environ.get("KRONRAG_TEST_IMAGE")
+# La última publicada, para comprobar que se actualiza desde ella.
+PREVIOUS = os.environ.get("KRONRAG_TEST_PREVIOUS")
 # Parecido que da el modelo incluido en amd64 con AVX-512. En otra CPU cambia en milésimas.
 SCORE = 0.85
+# Sin lo que conftest pone para las demás pruebas: Compose se lo pasaría al contenedor.
+CLEAN = {k: v for k, v in os.environ.items() if not k.startswith(("KRONRAG_", "OTEL_"))}
 pytestmark = [
     pytest.mark.image,
     pytest.mark.skipif(not IMAGE, reason="Falta KRONRAG_TEST_IMAGE"),
@@ -28,7 +32,8 @@ pytestmark = [
 
 
 def run(*command: str, data: bytes | None = None) -> bytes:
-    result = subprocess.run(command, input=data, capture_output=True, cwd=ROOT, timeout=150)
+    options = {"capture_output": True, "cwd": ROOT, "env": CLEAN, "timeout": 300}
+    result = subprocess.run(command, input=data, **options)
     assert result.returncode == 0, result.stderr.decode(errors="replace")
     return result.stdout
 
@@ -48,14 +53,14 @@ class Compose:
 
 
 @pytest.fixture
-def stack(tmp_path: Path) -> Iterator[Callable[[str], Compose]]:
+def stack(tmp_path: Path) -> Iterator[Callable[..., Compose]]:
     """Levanta instalaciones independientes con el Compose que se distribuye."""
     started: list[Compose] = []
 
-    def create(password: str) -> Compose:
-        name = f"kronrag-test-{uuid.uuid4().hex[:8]}"
+    def create(password: str, image: str | None = IMAGE, name: str = "") -> Compose:
+        name = name or f"kronrag-test-{uuid.uuid4().hex[:8]}"
         override = tmp_path / f"{name}.yaml"
-        override.write_text(f"services: {{kronrag: {{image: '{IMAGE}'}}}}\n", "utf-8")
+        override.write_text(f"services: {{kronrag: {{image: '{image}'}}}}\n", "utf-8")
         env = tmp_path / f"{name}.env"
         env.write_text(f"KRONRAG_DB_PASSWORD={password}\nKRONRAG_PORT=0\n", "utf-8")
         files = ("-f", "compose.yaml", "-f", str(override), "--env-file", str(env))
@@ -152,6 +157,41 @@ def test_install_restart_backup_and_restore(stack):
     second("exec", "-T", "kronrag", "kronrag", "verify")
 
 
+@pytest.mark.skipif(not PREVIOUS, reason="Falta KRONRAG_TEST_PREVIOUS")
+def test_upgrade_from_the_previous_version(stack):
+    """Lo cargado con la versión publicada sigue ahí, y responde igual, con esta."""
+    old = stack("una-clave", PREVIOUS)
+    old.up()
+    with httpx.Client(base_url=address(old), timeout=30) as client:
+        client.headers["Authorization"] = authorization = f"Bearer {key(old, client)}"
+        base = client.post("/api/v1/knowledge-bases", json={"name": "Ayuda"}).json()["id"]
+        document = {"text": "El plazo es de 30 días.", "external_id": "plazos"}
+        documents = f"/api/v1/knowledge-bases/{base}/documents/text"
+        client.post(documents, json=document).raise_for_status()
+        for _ in range(60):
+            if texts := search(client, base):
+                break
+            time.sleep(0.5)
+        assert "30 días" in texts[0]
+        settings = client.get(f"/api/v1/knowledge-bases/{base}").json()
+
+    new = stack("una-clave", name=old.options[1])
+    new.up()
+    with httpx.Client(base_url=address(new), timeout=30) as client:
+        client.headers["Authorization"] = authorization
+        assert search(client, base) == texts
+        # Lo que había no cambia solo; lo nuevo nace apagado.
+        now = client.get(f"/api/v1/knowledge-bases/{base}").json()
+        assert {k: v for k, v in now.items() if k in settings and k != "retrieval"} == {
+            k: v for k, v in settings.items() if k != "retrieval"
+        }
+        assert now["retrieval"].get("rerank", 0) == 0
+        assert (now["identity_id"], now["documents_days"], now["versions_days"]) == (None,) * 3
+        # Volver a cargar lo mismo lo reconoce.
+        assert client.post(documents, json=document).json()["duplicate"] is True
+    new("exec", "-T", "kronrag", "kronrag", "verify")
+
+
 def test_agent_kit(tmp_path):
     """Lo que manda docs/agente.md: copiar los archivos, arrancar y usar ``app.env``."""
     kit = tmp_path / "mi proyecto" / "kronrag"
@@ -164,17 +204,22 @@ def test_agent_kit(tmp_path):
         port = free.getsockname()[1]
     name = f"kit-{uuid.uuid4().hex[:8]}"
 
-    def start(*arguments: str) -> tuple[dict[str, str], str]:
+    def script(*arguments: str) -> str:
         done = subprocess.run(
             ["sh", kit / "kronrag.sh", *arguments],
-            env=os.environ | {"KRONRAG_PORT": str(port)},
+            env=CLEAN | {"KRONRAG_PORT": str(port)},
+            cwd=kit.parent,
             capture_output=True,
             encoding="utf-8",
             timeout=150,
         )
         assert done.returncode == 0, done.stderr
+        return done.stdout + done.stderr
+
+    def start(*arguments: str) -> tuple[dict[str, str], str]:
+        shown = script(*arguments)
         lines = (kit / "app.env").read_text("utf-8").splitlines()
-        return dict(line.split("=", 1) for line in lines[1:]), done.stdout + done.stderr
+        return dict(line.split("=", 1) for line in lines[1:]), shown
 
     try:
         settings, shown = start(name, "ada@example.com")
@@ -182,7 +227,7 @@ def test_agent_kit(tmp_path):
         assert "Sin modelo incluido" not in shown
         done = subprocess.run(
             [sys.executable, ROOT / "examples" / "recorrido.py"],
-            env=os.environ | settings | {"PYTHONIOENCODING": "utf-8"},
+            env=CLEAN | settings | {"PYTHONIOENCODING": "utf-8"},
             capture_output=True,
             encoding="utf-8",
             timeout=90,
@@ -195,9 +240,31 @@ def test_agent_kit(tmp_path):
         # La red para las aplicaciones no enseña la base de datos.
         network = json.loads(run("docker", "network", "inspect", f"{name}-kronrag_apps"))[0]
         assert [c["Name"] for c in network["Containers"].values()] == [f"{name}-kronrag-kronrag-1"]
+        # Una carpeta, con la clave de la aplicación. Solo la lee quien la carga.
+        folder = kit.parent / "mis guías"
+        folder.mkdir()
+        (folder / "envíos.md").write_text("Los envíos tardan tres días.", "utf-8")
+        (folder / "pagos.txt").write_text("Se paga con tarjeta.", "utf-8")
+        (folder / "pagos.txt").chmod(0o600)
+        assert "Hecho: nuevo 2." in script("cargar", "mis guías")
+        (folder / "pagos.txt").unlink()
+        assert "Hecho: borrado 1, igual 1." in script("cargar", "mis guías", "--delete")
         # Repetirlo no crea otra clave ni otra base.
         assert start()[0] == settings
     finally:
         if (kit / ".env").exists():
             down = ["docker", "compose", "down", "--volumes", "--timeout", "5"]
-            subprocess.run(down, cwd=kit, capture_output=True, timeout=60, check=True)
+            subprocess.run(down, cwd=kit, env=CLEAN, capture_output=True, timeout=60, check=True)
+
+
+def test_recovery_with_files_in_s3():
+    """El ensayo de deploy/recovery.py, en pequeño. Con el volumen, es la primera prueba."""
+    done = subprocess.run(
+        [sys.executable, ROOT / "deploy" / "recovery.py", IMAGE, "3", "--s3"],
+        env=CLEAN | {"PYTHONIOENCODING": "utf-8"},
+        capture_output=True,
+        encoding="utf-8",
+        timeout=240,
+    )
+    assert done.returncode == 0, done.stderr
+    assert "120 fragmentos" in done.stdout

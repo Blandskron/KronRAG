@@ -51,8 +51,6 @@ docker compose logs kronrag
 
 Usa la imagen [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag), para `amd64` y `arm64`.
 
-> **La imagen publicada es la 0.1.0** y va por detrás de este código: no trae el modelo incluido, el reordenado, los datos sensibles, los plazos, los tokens de KronIAM, S3 ni las trazas. Hasta la 0.2.0, añade `--build` para tenerlos. [Qué cambia](CHANGELOG.md#sin-publicar).
-
 ## Qué hace
 
 | | |

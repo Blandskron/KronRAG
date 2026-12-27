@@ -24,7 +24,8 @@ uv run pytest -n 4                       # test_console.py necesita Google Chrom
 uv run ruff format && uv run ruff check && uv run mypy
 
 docker build -t kronrag:local .
-KRONRAG_TEST_IMAGE=kronrag:local uv run pytest tests/test_image.py
+KRONRAG_TEST_IMAGE=kronrag:local KRONRAG_TEST_PREVIOUS=blandskron/kronrag:0.1.0 uv run pytest tests/test_image.py -n 2
+uv run python deploy/recovery.py kronrag:local  # ensayo de copia y recuperación; con --s3, en S3
 KRONRAG_TEST_KRONIAM=blandskron/kroniam:1.0.1 uv run pytest tests/test_kroniam.py
 uv run python deploy/check_image.py kronrag:local
 KRONRAG_TEST_KUBERNETES=kronrag:local uv run pytest tests/test_kubernetes.py   # antes: docker pull versity/versitygw:v1.12.0

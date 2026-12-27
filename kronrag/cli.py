@@ -1,9 +1,10 @@
-"""Orden ``kronrag``: arrancar, migrar, recuperar el acceso, comprobar y evaluar."""
+"""Orden ``kronrag``: arrancar, migrar, recuperar el acceso, comprobar, cargar y evaluar."""
 
 import argparse
 import getpass
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -173,6 +174,25 @@ def evaluate(options: argparse.Namespace) -> None:
         raise SystemExit("\n".join(problems))
 
 
+def load(options: argparse.Namespace) -> None:
+    from kronrag.load import run
+
+    report = run(
+        options.folder,
+        url=options.url,
+        base=options.knowledge_base,
+        prefix=options.prefix,
+        delete=options.delete,
+        dry=options.dry_run,
+        wait=not options.no_wait,
+        timeout=options.timeout,
+    )
+    done = ", ".join(f"{what} {count}" for what, count in sorted(report.counts.items()))
+    print(f"{'Se haría' if options.dry_run else 'Hecho'}: {done or 'nada'}.")
+    if report.failures:
+        raise SystemExit(f"{len(report.failures)} con error.")
+
+
 def healthcheck(_: argparse.Namespace) -> None:
     import urllib.request
 
@@ -227,6 +247,18 @@ def main() -> None:
     command.add_argument(
         "--max-drop", type=float, default=0.02, help="cuánto puede bajar recall o nDCG (0.02)"
     )
+
+    command = add("load", load, "Carga una carpeta en una base, por la API. Repetirla la actualiza")
+    command.add_argument("folder", type=Path)
+    command.add_argument("--knowledge-base", default=os.environ.get("KRONRAG_BASE", ""))
+    command.add_argument("--url", default=os.environ.get("KRONRAG_URL", "http://localhost:8060"))
+    command.add_argument("--prefix", default="", help="va delante de la ruta en external_id")
+    command.add_argument(
+        "--delete", action="store_true", help="borra lo del prefijo que ya no está en la carpeta"
+    )
+    command.add_argument("--dry-run", action="store_true", help="dice qué haría, sin hacerlo")
+    command.add_argument("--no-wait", action="store_true", help="no espera a que se procesen")
+    command.add_argument("--timeout", type=float, default=1800, help="segundos de espera (1800)")
 
     options = parser.parse_args()
     try:
