@@ -49,7 +49,7 @@ docker compose logs kronrag
 3. Crea una base, carga un documento y pruébala en **Probar**.
 4. Crea una clave en **Claves de API** y [conecta tu aplicación](docs/integrar.md).
 
-Usa la imagen [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag), para `amd64` y `arm64`.
+Usa la imagen [blandskron/kronrag](https://hub.docker.com/r/blandskron/kronrag), para `amd64` y `arm64`. [Qué etiqueta elegir y cómo comprobarla](docs/operacion.md#la-imagen).
 
 ## Qué hace
 
@@ -74,9 +74,10 @@ Lo que **todavía no** hace, como OCR, conectores, roles, MCP u otros motores ve
 | Usarlo desde tu aplicación | [Integrar](docs/integrar.md), con [ejemplos que se ejecutan](docs/integrar.md#ejemplos) |
 | Instalarlo, configurarlo y hacer copias | [Operar](docs/operacion.md) |
 | Saber si recupera y responde bien | [Medir](docs/evaluacion.md) |
-| Entenderlo por dentro | [Arquitectura](docs/arquitectura.md) y [decisiones](docs/decisiones.md) |
-| Saber qué protege y qué no | [Seguridad](docs/seguridad.md) |
-| Cambiarlo | [Reglas para colaborar](AGENTS.md) y [qué falta](ROADMAP.md) |
+| Entenderlo por dentro, y por qué es así | [Arquitectura](docs/arquitectura.md) y sus [decisiones](docs/arquitectura.md#decisiones) |
+| Saber qué protege y qué no | [Seguridad](docs/seguridad.md). Para avisar de un fallo, [SECURITY.md](SECURITY.md) |
+| Cambiarlo | [Reglas para colaborar](AGENTS.md) |
+| Saber qué falta y qué cambió | [Roadmap](ROADMAP.md) y [registro de cambios](CHANGELOG.md) |
 
 La referencia de la API está en tu instancia, en `/api/docs` y `/api/redoc`.
 

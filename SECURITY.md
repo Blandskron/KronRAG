@@ -14,4 +14,4 @@ Solo la última publicada en [Docker Hub](https://hub.docker.com/r/blandskron/kr
 
 ## Límites
 
-**Ninguna persona ajena al proyecto ha revisado su seguridad.** Las amenazas consideradas, su prueba y los límites conocidos están en [docs/seguridad.md](docs/seguridad.md).
+Las amenazas consideradas, su prueba y lo que no está resuelto, en [docs/seguridad.md](docs/seguridad.md).

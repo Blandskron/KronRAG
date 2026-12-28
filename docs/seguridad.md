@@ -37,6 +37,8 @@ La aplicación con clave **es de confianza para decir quién pregunta** (`princi
 |---|---|---|
 | Una organización lee datos de otra | `organization_id` en toda fila y en toda consulta; un recurso ajeno responde 404 | [test_security](../tests/test_security.py) recorre las rutas |
 | Se recupera un documento restringido | Permisos dentro del SQL, no después. Tampoco influye en BM25 | [test_security](../tests/test_security.py) |
+| Volver a cargar un documento restringido lo abre | Lo que la petición no dice se conserva; abrirlo exige un `null` escrito | [test_security](../tests/test_security.py) |
+| Una carga vieja que llega tarde deshace una restricción o una baja | Con `source_version`, se rechaza. Sin ella, gana la última que llega | [test_order](../tests/test_order.py) |
 | Una aplicación pregunta en nombre de quien no es | La base puede exigir un token de KronIAM. Se comprueba que esté activo, emisor, audiencia, organización y caducidad; sin él, 401 | [test_identity](../tests/test_identity.py) y, con un KronIAM real, [test_kroniam](../tests/test_kroniam.py) |
 | Datos personales indexados o enviados a un modelo sin querer | Reglas por base: avisar, enmascarar o rechazar, antes de guardar el texto | [test_sensitive](../tests/test_sensitive.py) |
 | Datos que se guardan más de lo debido | Plazos por base y organización, con revisión diaria y constancia | [test_retention](../tests/test_retention.py) |
@@ -98,6 +100,7 @@ Medido con [152 frases en español](../tests/sensitive/frases.jsonl), **escritas
 - **Quien administra puede dejar de exigir el token**, y al evaluar mide con los `principals` de cada pregunta. Lo primero queda en la actividad.
 - No hay antivirus, doble factor ni roles: toda cuenta de la consola administra su organización.
 - Las copias de seguridad conservan lo que borres después de hacerlas.
+- **Una baja con `source_version` deja una marca** con la huella del `external_id`, que no caduca. Un identificador fácil de adivinar se puede comprobar contra ella.
 - **Nadie ajeno al proyecto ha revisado su seguridad.**
 
 ## Antes de exponerlo
