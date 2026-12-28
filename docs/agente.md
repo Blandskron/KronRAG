@@ -99,6 +99,7 @@ curl -fsS "$KRONRAG_URL/api/v1/knowledge-bases/$KRONRAG_BASE/documents/text" \
 - Pon siempre `external_id`, la clave de la fila. Así, volver a cargar actualiza en vez de duplicar. Lo que no mandes se conserva; para quitarlo, manda `"attributes": {}` o `"allowed_principals": null`. **Con la 0.3.0 o una anterior, lo que no mandes se quita:** repítelo siempre.
 - Responde `202` y se procesa después. Consulta `GET /api/v1/documents/{id}` hasta que `status` sea `ready` o `failed`, y di cuáles fallaron.
 - Una baja es `DELETE /api/v1/documents/{id}`.
+- Si los cambios pasan por una cola o se reintentan, uno viejo puede pisar a uno nuevo. Evítalo con `source_version`: [cargas en orden](https://github.com/Blandskron/KronRAG/blob/main/docs/integrar.md#cargas-en-orden). Desde la 0.4.0.
 
 Ejemplo completo: [recorrido.py](https://raw.githubusercontent.com/Blandskron/KronRAG/main/examples/recorrido.py).
 

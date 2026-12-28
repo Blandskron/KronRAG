@@ -363,6 +363,9 @@ def upload(
     allowed_principals: Annotated[
         str | None, Form(description="Lista JSON. Al recargar, `null` quita la restricción.")
     ] = None,
+    source_version: Annotated[
+        schemas.SourceVersion | None, Form(description="El orden de tus cambios")
+    ] = None,
 ) -> schemas.DocumentAccepted:
     """Con un `external_id` que ya existe, lo que no se envía se conserva."""
     limit = settings().max_upload_mb
@@ -382,6 +385,7 @@ def upload(
         allowed_principals=_json_field("allowed_principals", allowed_principals, kind),
         # Un campo vacío de un formulario es que nadie lo rellenó, no una orden de quitar.
         sent={name for name, value in fields.items() if value},
+        source_version=source_version,
     )
     with transaction() as session:
         return _accepted(documents.accept(session, actor, base_id, incoming), response)
@@ -461,6 +465,26 @@ def list_documents(
         rows = session.scalars(query.order_by(Document.id.desc()).limit(limit).offset(offset))
         items = [schemas.DocumentOut.model_validate(row) for row in rows]
     return schemas.Page(items=items, total=total or 0)
+
+
+@router.delete(
+    "/knowledge-bases/{base_id}/documents",
+    tags=["Documentos"],
+    status_code=204,
+    summary="Eliminar por tu identificador, en orden",
+)
+def delete_in_order(
+    base_id: uuid.UUID,
+    actor: Writer,
+    external_id: Annotated[str, Query(min_length=1, max_length=500)],
+    source_version: Annotated[schemas.SourceVersion, Query()],
+) -> None:
+    """Gana a cualquier carga con una versión menor o igual, también si llega después.
+
+    Responde igual si el documento no existe: su carga puede estar aún de camino.
+    """
+    with transaction() as session:
+        documents.remove_in_order(session, actor, base_id, external_id, source_version)
 
 
 def _version(row: DocumentVersion) -> schemas.VersionOut:

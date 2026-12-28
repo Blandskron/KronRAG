@@ -6,6 +6,12 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 **Incompatible:** volver a cargar un documento ya no quita lo que no envías. Si contabas con ello para vaciar los atributos o abrir un documento, ahora hay que decirlo: `"attributes": {}` y `"allowed_principals": null`.
 
+**Al actualizar:** hay una migración, que añade una columna y una tabla vacía. No hace falta reindexar.
+
+### Añadido
+
+- **Cargas en orden.** Con `source_version`, un número tuyo, una carga vieja que llega tarde ya no pisa a la nueva: da `409 stale_version`. `DELETE /knowledge-bases/{id}/documents?external_id=…&source_version=…` borra en orden, aunque llegue antes que la carga. [Cómo usarlo](docs/integrar.md#cargas-en-orden).
+
 ### Seguridad
 
 - **Volver a cargar un documento restringido sin repetir `allowed_principals` lo dejaba a la vista de toda la base.** Ahora conserva sus permisos, sus atributos y su `source_uri`, al cargar un archivo, un texto o una URL, también desde la consola. Afecta a todas las versiones anteriores: si tu aplicación recarga documentos restringidos, revisa que sigan estándolo.
@@ -13,6 +19,13 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 ### Cambiado
 
 - Cargar sin `external_id` un contenido que ya está en un documento restringido devuelve ese documento, sin tocarlo, si la petición no habla de permisos. Antes daba `409 duplicate_with_other_access`, que queda para cuando pide otros.
+- Cargar el mismo contenido con otro título crea una versión y responde `202`, no `200`.
+
+### Corregido
+
+- Si una versión sin título terminaba de procesarse después de llegar otra con título, la nueva se quedaba con el título de la vieja.
+- Al cargar el mismo contenido con otro título, se seguía encontrando por el anterior. Además, ese título no pasaba por las reglas de datos sensibles de la base.
+- Borrar un documento justo cuando empezaba a procesarse hacía fallar su trabajo, que se repetía sin necesidad.
 
 ## 0.3.0
 

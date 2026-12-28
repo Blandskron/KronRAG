@@ -291,3 +291,13 @@
 - **Descartado:** guardar una clave de administración para repetir el alta. Repetirla solo comprueba que lo que hay funciona; una segunda aplicación se añade en la consola.
 - **La red `apps` solo tiene KronRAG:** en la de siempre, el servicio `db` de la aplicación y el nuestro responderían al mismo nombre.
 - **Revisar cuando** exista la configuración declarativa (T6-10): sustituye a `preparar.py`.
+
+## ADR-32
+
+**El orden de las cargas lo dice la aplicación, con un número suyo, y una carga con versión dice el estado entero.**
+
+- `source_version` solo se compara: menor llega tarde, igual es la misma. Las fechas de llegada no sirven, porque un reintento viejo llega después. Es lo que hace [Elasticsearch con sus versiones externas](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-index).
+- **Obliga a enviar `attributes` y `allowed_principals`.** Conservar lo que no se dice ([ADR-14](#adr-14)) no vale aquí: si la versión 4 llega antes que la 3 y calla los permisos que puso la 3, el documento quedaría abierto.
+- **Una baja deja una marca,** con la huella SHA-256 del `external_id` y no su texto. Un identificador fácil de adivinar se puede comprobar contra ella. No caduca: se va con la base o con una carga más nueva.
+- **Sin versión no se puede pisar lo que la tiene.** Un olvido en un solo sitio desharía el orden de los demás.
+- **Descartado:** una versión por campo, que admitiría cargas parciales en cualquier orden, a cambio de un estado difícil de explicar; y rechazar por fecha de modificación, que depende de relojes distintos.

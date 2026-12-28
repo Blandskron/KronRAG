@@ -51,6 +51,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | Token de la persona con KronIAM | Sí | [Con KronIAM 1.0.1](tests/test_kroniam.py) | 0.2.0 |
 | Datos sensibles, plazos de borrado, auditoría, métricas, trazas, alertas, S3, Kubernetes | Sí | [Sensibles](tests/test_sensitive.py), [plazos](tests/test_retention.py), [observabilidad](tests/test_observability.py), [S3](tests/test_s3.py), [Kubernetes](tests/test_kubernetes.py) | 0.2.0 |
 | `kronrag init`, `kronrag load` y cola por orden de llegada | Sí | [Kit](tests/test_kit.py), [carga](tests/test_load.py) | 0.3.0 |
+| Cargas en orden con `source_version`, y bajas por `external_id` | Sí | [Orden](tests/test_order.py), con 1000 operaciones barajadas | No |
 | OCR, tablas de PDF, MCP, webhooks, conectores, roles, cuotas, otro motor vectorial | No | — | — |
 
 **Nunca probado:** la guía con la imagen descargada, macOS, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
@@ -59,7 +60,6 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 
 | Hallazgo | Consecuencia | Tarea |
 |---|---|---|
-| Entre dos cargas del mismo `external_id` gana la que llega última | Un reintento viejo pisa lo nuevo | T1-20 |
 | `documents:read` lista, lee y descarga también lo restringido ([knowledge.py](kronrag/api/knowledge.py)) | Los permisos por persona solo valen al buscar | T4-11 |
 | El original se descarga siempre en su última versión | La cita de una versión anterior no se puede comprobar en su archivo | T3-13 |
 | Una sola cola por orden de llegada ([jobs.py](kronrag/ingestion/jobs.py)) | La carga grande de un cliente retrasa a los demás | T5-11 |
@@ -78,7 +78,7 @@ Documentación oficial, consultada el 27-12-2026. Describe lo que cada producto 
 
 | Capacidad | Cómo lo resuelven | Qué hace KronRAG |
 |---|---|---|
-| **Ingesta** | LlamaIndex compara la huella de cada documento y [reprocesa solo lo que cambió](https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/). Elasticsearch [rechaza una versión externa más vieja](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-index) | La huella ya está. **Adoptar** la versión de origen: T1-20 |
+| **Ingesta** | LlamaIndex compara la huella de cada documento y [reprocesa solo lo que cambió](https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/). Elasticsearch [rechaza una versión externa más vieja](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-index) | La huella ya está. La versión de origen, también, con [`source_version`](docs/integrar.md#cargas-en-orden) |
 | **OCR y extracción** | En Bedrock, el [lector básico solo saca texto](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html), y para tablas y figuras recomiendan otro de pago. [Docling Serve](https://github.com/docling-project/docling-serve) lo hace en tu servidor; su imagen para CPU ocupa 4,4 GB | **Adoptar**, eligiendo con medidas: T3-14, T3-07, T3-15 |
 | **Chunking** | Tamaño fijo por defecto: [300 tokens en Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html), [800 en OpenAI](https://developers.openai.com/api/docs/guides/retrieval). Bedrock y [Haystack](https://docs.haystack.deepset.ai/docs/automergingretriever) buscan en trozos pequeños y entregan el grande | Ya corta por estructura. Padre e hijo **espera** a tener con qué medirlo: T2-06 |
 | **Embeddings** | Propios de la nube o del cliente. LlamaIndex [guarda cada resultado](https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/) y no lo repite | Uno incluido y cualquiera compatible con OpenAI. **Adoptar** no repetirlos: T5-13 |
@@ -121,7 +121,7 @@ flowchart LR
 |---|---|---|
 | **Integración** | La API REST es el contrato. MCP y la línea de órdenes son dos formas de usarla, con las mismas claves y sin lógica propia. Todo lo que necesita un agente sale de la imagen | T4-08, T6-10, T6-11 |
 | **MCP** | Dos herramientas, buscar y leer, en el puerto de la API. La [especificación vigente](https://modelcontextprotocol.io/specification/2026-07-28) no guarda estado entre peticiones, así que cabe en los procesos que ya hay. Convertir la API entera en herramientas es trabajo de KronMCP | T4-08 |
-| **Asíncrono e idempotencia** | La cola sigue en PostgreSQL. Se repite sin miedo porque el identificador es **tuyo**: `external_id` en documentos y en bases, y `source_version` para el orden. No se añade la cabecera `Idempotency-Key`: es [un borrador del IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) y aquí no aportaría nada | T1-20, T6-16 |
+| **Asíncrono e idempotencia** | La cola sigue en PostgreSQL. Se repite sin miedo porque el identificador es **tuyo**: `external_id` en documentos y en bases, y `source_version` para el orden. No se añade la cabecera `Idempotency-Key`: es [un borrador del IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) y aquí no aportaría nada | T6-16 |
 | **Webhooks** | Se encolan en la misma transacción que el cambio y se firman con [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks). Llevan identificadores, nunca contenido. Salen por `core/net.py`, como todo | T4-07 |
 | **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | T6-16, T5-11, T4-09, T4-12 |
 | **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | T1-22, T4-11 |
@@ -153,7 +153,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. Los números son
 |---|---|---|---|
 | R1 | Se instala solo con la imagen | La guía, seguida al pie de la letra, funciona en Windows, Linux y macOS con la imagen descargada | T6-08 |
 | R2 | Un agente lo integra sin ayuda | 8 de cada 10 intentos terminan con las preguntas de control acertadas, sin abrir el código de KronRAG. Se publica el tiempo | T6-11 |
-| R3 | Sincronizar no estropea nada | 1000 cargas, repeticiones y borrados desordenados acaban en el mismo estado que en orden | T1-20 |
+| R3 | Sincronizar no estropea nada | 1000 cargas, repeticiones y borrados desordenados acaban en el mismo estado que en orden | [Hecho](tests/test_order.py) |
 | R4 | Nadie ve lo que no debe | Cero fugas entre bases y entre personas en todas las rutas de la API y en MCP | T4-11, T4-12 |
 | R5 | Un cliente no frena a otro | Con 1000 documentos en cola en una base, uno suelto en otra empieza en cuanto un worker queda libre | T5-11 |
 | R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | T6-18, T2-13 |
@@ -191,7 +191,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 | **Uso** | Inteligencia documental de empresa | Conocimiento y automatización comercial | Recuperar contenido de cursos |
 | **Qué tiene hoy** | Un RAG completo: pgvector, texto completo, RRF, citas, OCR con Tesseract y tablas de PDF, con **el mismo modelo** que trae KronRAG | Lee todos los fragmentos del cliente y cuenta palabras en común (`retrieve_context_sources`) | Nada: el acompañante responde sin leer el curso (`continue_chat`) |
 | **Qué exige** | OCR y tablas; permisos por dueño y asignación, que cambian al momento; elegir documentos; citas | Una base por cliente; solo documentos activos y los de cada agente; una nota de 0 a 1 para derivar a una persona por debajo de 0,35; el modelo externo, solo con permiso del cliente | Lecciones en Markdown que se republican; citar la lección; no mezclar versiones del curso; nada del estudiante |
-| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, T6-17, T3-13 | T6-16, T6-15, T6-17, T5-11, T4-07 | T1-20, T6-15 |
+| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, T6-17, T3-13 | T6-16, T6-15, T6-17, T5-11, T4-07 | T6-15 |
 | **Prueba de aceptación** | 200 documentos, un tercio escaneados o con tablas, y 10 personas. Se retira un permiso y la búsqueda siguiente ya no lo ve | 50 clientes con documentos casi iguales. Cero cruces; lo que no está se señala; cargar uno no frena al resto | Un curso de 30 lecciones, republicado. Cita la versión vigente; una respuesta de examen no cargada no aparece |
 | **No se prueba aquí** | Que mejore lo que ya tiene: eso lo dirá su piloto | Su política de modelos externos: sigue mandando KronFlow | Que ayude a aprender |
 
@@ -211,7 +211,6 @@ Primero lo que hoy puede enseñar o perder datos.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T1-20 | Cargas en orden. `source_version` opcional, un número de la aplicación | P0 | T6-08 | 5 | Una versión menor o igual con otro contenido da `409` y un `code` propio; repetir la misma no hace nada; un borrado con versión gana a una carga más vieja que llegue después | R3: 1000 operaciones barajadas con semilla fija y con workers en paralelo |
 | T6-17 | Filtrar por tus identificadores: `external_ids` en `/search`, `/context` y `/answers` | P0 | T6-08 | 2 | Da lo mismo que `document_ids`; uno ajeno o inexistente no se distingue | Pruebas de búsqueda y de permisos |
 | T6-16 | Una base por cliente. Un alcance crea y borra bases sin ser `admin`; la base lleva un `external_id` único; bases y claves, paginadas | P0 | T6-08 | 5 | Repetir la creación devuelve la misma base; la clave solo toca las bases que creó; listar 1000 no hace una consulta por base | Pruebas de alcance y número de consultas |
 | T1-22 | Permisos y atributos en bloque, por `external_id` | P0 | T6-08 | 3 | 1000 documentos en una petición, todo o nada, con efecto en la búsqueda siguiente y sin reindexar | Prueba de atomicidad y de auditoría |
@@ -259,7 +258,7 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 |---|---|---|---|---|---|---|
 | T6-10 | Configuración declarativa. `kronrag apply` lee conexiones, bases, búsqueda y claves de un archivo. Sustituye a `preparar.py` | P0 | T6-16 | 5 | Repetirlo no duplica; enseña qué cambiaría antes de hacerlo; no borra sin pedirlo; los secretos van aparte | Dos aplicaciones seguidas, la segunda sin cambios |
 | T4-08 | Servidor MCP: buscar y leer, con los permisos de la clave | P0 | T4-11 | 5 | Un agente lo usa sin escribir código. No hay herramienta que escriba. Lo encontrado va marcado como no fiable. Si la base exige identidad, exige el token | Cliente oficial de MCP en la CI, y R4 |
-| T4-07 | Webhooks: documento listo o fallido, y reindexación terminada | P0 | T1-20 | 5 | Firmados; se reintentan con espera; el mismo `webhook-id` en cada intento; un `410` los apaga; no llegan a redes internas sin permiso | Receptor que falla, tarda y repite; firma comprobada con una biblioteca ajena |
+| T4-07 | Webhooks: documento listo o fallido, y reindexación terminada | P0 | T6-08 | 5 | Firmados; se reintentan con espera; el mismo `webhook-id` en cada intento; un `410` los apaga; no llegan a redes internas sin permiso | Receptor que falla, tarda y repite; firma comprobada con una biblioteca ajena |
 | T4-13 | Versiones de KronIAM probadas | P0 | T6-08 | 2 | La CI pasa con la 1.0.1 y con la última publicada | Trabajo de CI |
 | T6-02 | Ejemplos mínimos: FastAPI, Django, Express y Next.js | P0 | T4-07 | 3 | Cargan, buscan y verifican un webhook, sin dependencias de más | Se ejecutan en la CI |
 | T6-20 | Ficha comprobable para KronRegistry | P1 | T6-08 | 2 | Cada publicación deja un JSON con versión, huellas, contrato y capacidades enlazadas a su prueba. Cambiar el registro es de su repositorio | Validado contra el esquema del registro |
@@ -280,7 +279,7 @@ Se publica antes una `1.0.0-rc.1`, con autorización del propietario. Desde ella
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T1-20, T4-07, T4-08, T6-10, T6-15, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
+| T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T4-07, T4-08, T6-10, T6-15, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
 | T6-06 | Revisión de seguridad, mejor si la hace otra persona | P0 | P-03, T4-12, T4-08, T4-07, T3-07 | 5 | R12. Si no hubo revisor externo, se dice | Informe con cada amenaza y su prueba |
 | T1-19 | Teclado y lector de pantalla | P1 | T5-11 | 2 | Una persona completa el recorrido de la consola | Notas de la sesión |
 | T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-15, T6-17, T1-22, T3-13, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10, T8-05 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
@@ -321,7 +320,7 @@ Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se co
 
 | ID | Objetivo y alcance | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|
-| T3-01 | Fuente con sincronización programada, incremental y con historial | T1-20 | 8 | Una baja en origen es una baja aquí | Origen que cambia, falla y vuelve |
+| T3-01 | Fuente con sincronización programada, incremental y con historial | T6-08 | 8 | Una baja en origen es una baja aquí | Origen que cambia, falla y vuelve |
 | T3-02 | Contrato de conector y guía | T3-01 | 5 | Uno de ejemplo en otro paquete, sin tocar el núcleo. Un agente escribe otro solo con la guía | Los dos pasan el mismo conjunto |
 | T3-06 | API REST y bases de datos, de solo lectura y con plantilla sin código | T3-01 | 8 | Una consulta que escribe se rechaza | Prueba con PostgreSQL |
 | T3-03 | Sitios web y sitemaps | T3-01 | 5 | Respeta `robots.txt`, dominio y profundidad | Sitio local con trampas |

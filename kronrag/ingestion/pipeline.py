@@ -182,6 +182,14 @@ def _lock_plans(
         raise Changed
 
 
+def _superseded(session: Session, version: DocumentVersion) -> bool:
+    newer = select(DocumentVersion.id).where(
+        DocumentVersion.document_id == version.document_id,
+        DocumentVersion.number > version.number,
+    )
+    return session.scalar(newer.limit(1)) is not None
+
+
 def ingest(claimed: Claimed) -> None:
     version_id = uuid.UUID(claimed.payload["version_id"])
     with transaction() as session:
@@ -189,13 +197,10 @@ def ingest(claimed: Claimed) -> None:
             select(DocumentVersion, Document)
             .join(Document, Document.id == DocumentVersion.document_id)
             .where(DocumentVersion.id == version_id)
+            # Si se está borrando, espera y no la encuentra, en vez de fallar al marcarla.
+            .with_for_update(of=DocumentVersion)
         ).first()
-        newer = row and session.scalar(
-            select(func.count()).where(
-                DocumentVersion.document_id == row[1].id, DocumentVersion.number > row[0].number
-            )
-        )
-        if row is None or newer:
+        if row is None or _superseded(session, row[0]):
             # Se borró, o ya llegó otra versión: no hay nada que publicar.
             jobs.succeed(session, claimed)
             return
@@ -203,14 +208,15 @@ def ingest(claimed: Claimed) -> None:
         version.status = "processing"
         key, media, title = version.storage_key, version.media_type, document.title
         titled, base_id = version.info.get("titled"), document.knowledge_base_id
+        name = version.info.get("name")
         plans = _plans(session, base_id)
         rules = session.get_one(KnowledgeBase, base_id).sensitive
 
     with tracing.span("extract", {"kronrag.media_type": media}), files.store().local(key) as path:
         extracted = extract_file(path, media)
     original = title
-    if not titled and extracted.title:
-        title = extracted.title.replace("\n", " ")
+    if not titled:
+        title = (extracted.title or "").replace("\n", " ") or name or title
     # Antes de nada más: lo que se enmascara no llega a guardarse ni al modelo.
     title, report = sensitive.screen(extracted.blocks, title, rules)
     title = title[:500]
@@ -232,7 +238,8 @@ def ingest(claimed: Claimed) -> None:
             .where(DocumentVersion.id == version_id)
             .with_for_update(of=Document)
         )
-        if current is None:
+        # Si llegó otra mientras tanto, esta ya no publica: pisaría el título de la nueva.
+        if current is None or _superseded(session, session.get_one(DocumentVersion, version_id)):
             jobs.succeed(session, claimed)
             return
         if titled and current.title != original:
