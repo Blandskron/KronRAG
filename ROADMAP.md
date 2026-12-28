@@ -53,7 +53,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | `kronrag init`, `kronrag load` y cola por orden de llegada | Sí | [Kit](tests/test_kit.py), [carga](tests/test_load.py) | 0.3.0 |
 | OCR, tablas de PDF, MCP, webhooks, conectores, roles, cuotas, otro motor vectorial | No | — | — |
 
-**Nunca probado:** la guía con la imagen descargada, macOS, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
+**Nunca probado:** macOS, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
 
 ### Deuda encontrada al leer el código
 
@@ -200,7 +200,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 
 ### 0.3.0: comprobar lo publicado
 
-Se publicó el 27-12-2026, para `amd64` y `arm64`. Falta probarla descargada.
+Se publicó el 27-12-2026, para `amd64` y `arm64`. [Comprobada](docs/operacion.md#comprobado-con-la-imagen-publicada) en Linux `amd64` y, con salvedades, en Windows. Faltan macOS, con [guide.yml](.github/workflows/guide.yml), y repetir Windows descargándola.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|

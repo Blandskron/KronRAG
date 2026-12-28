@@ -1,0 +1,41 @@
+# Sigue docs/agente.md con la imagen publicada, en equipos recién creados. Windows no está: el de
+# GitHub no ejecuta contenedores de Linux, y se comprueba a mano con deploy/check_guide.py.
+name: Guía
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/guide.yml, deploy/check_guide.py]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guide-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guide:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS, con Intel: los de Apple Silicon de GitHub no pueden virtualizar.
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel]
+        what: [new, upgrade]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # El equipo de macOS no trae Docker. Colima solo comparte la carpeta personal.
+      - if: runner.os == 'macOS'
+        run: |
+          brew install colima docker docker-compose
+          mkdir -p ~/.docker/cli-plugins
+          ln -sf "$(brew --prefix)/opt/docker-compose/bin/docker-compose" ~/.docker/cli-plugins/
+          colima start --cpu 3 --memory 6
+      - run: python3 deploy/check_guide.py ${{ matrix.what }} | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}
