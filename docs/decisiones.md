@@ -124,6 +124,7 @@
 
 - `allowed_principals` en el documento; `principals` en la petición. Son texto opaco: los define la aplicación.
 - **Porque** filtrar después de recuperar deja huecos y revela que algo existe.
+- **Volver a cargar no abre un documento.** Lo que la petición no dice se conserva, y quitar la restricción exige un `null` escrito. Antes bastaba con olvidar el campo.
 - **Quién lo afirma:** la aplicación, con su clave. Una clave de búsqueda equivale a confiar en ella para decir quién pregunta. Una base puede exigir que lo diga KronIAM ([ADR-22](#adr-22)).
 
 ## ADR-15

@@ -127,8 +127,8 @@ def _one(http: httpx.Client, base: str, name: str, path: Path, *, dry: bool) -> 
             if not dry:
                 _call(http, "POST", f"/documents/{document['id']}/retry")
             return "reintentado", document["id"]
-        # Lo que no se repite, la API lo quita: sin esto, un documento restringido dejaría
-        # de estarlo al cambiar su archivo.
+        # Hasta la 0.3.0, la API quitaba lo que no se repetía, y --url puede ser una de esas:
+        # sin esto, un documento restringido dejaría de estarlo al cambiar su archivo.
         fields = {"external_id": name, "attributes": json.dumps(document["attributes"])}
         if document["allowed_principals"] is not None:
             fields["allowed_principals"] = json.dumps(document["allowed_principals"])

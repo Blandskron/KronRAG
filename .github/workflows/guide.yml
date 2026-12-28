@@ -28,13 +28,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # El equipo de macOS no trae Docker. Colima solo comparte la carpeta personal.
+      # El equipo de macOS no trae Docker, y Homebrew lo compilaría entero: tarda 20 minutos.
+      # Colima solo comparte la carpeta personal.
       - if: runner.os == 'macOS'
         run: |
-          brew install colima docker docker-compose
-          mkdir -p ~/.docker/cli-plugins
-          ln -sf "$(brew --prefix)/opt/docker-compose/bin/docker-compose" ~/.docker/cli-plugins/
-          colima start --cpu 3 --memory 6
+          tools="$HOME/docker-tools"
+          mkdir -p "$tools/bin" ~/.docker/cli-plugins
+          fetch() {
+            curl -fsSL --retry 3 --output "$3" "$2"
+            echo "$1  $3" | shasum -a 256 --check
+          }
+          github=https://github.com
+          fetch 56a2c9f6a78267d333ebd48da3e254898dc5dce81eb16757e8908404de909baf \
+            $github/lima-vm/lima/releases/download/v2.3.1/lima-2.3.1-Darwin-x86_64.tar.gz lima.tgz
+          fetch 3082737fe8a98afda11cba7d9a20b6e56fe80c6153464beda04bec630758770b \
+            $github/abiosoft/colima/releases/download/v0.10.3/colima-Darwin-x86_64 "$tools/bin/colima"
+          fetch 9c6e016313cca6e838e902a8506e3da2aed0ebcbe0f1d40ca483e65e5523a14d \
+            https://download.docker.com/mac/static/stable/x86_64/docker-29.10.2.tgz docker.tgz
+          fetch 59ddcb7f6a077b2b11b361fca4c62a1de20fd44054ec6c98188c9bb993db4fbb \
+            $github/docker/compose/releases/download/v5.8.1/docker-compose-darwin-x86_64 \
+            ~/.docker/cli-plugins/docker-compose
+          tar -xzf lima.tgz -C "$tools"
+          tar -xzf docker.tgz -C "$tools/bin" --strip-components 1
+          chmod +x "$tools/bin/colima" ~/.docker/cli-plugins/docker-compose
+          echo "$tools/bin" >> "$GITHUB_PATH"
+          PATH="$tools/bin:$PATH" colima start --cpu 3 --memory 6
       - run: python3 deploy/check_guide.py ${{ matrix.what }} | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
         env:

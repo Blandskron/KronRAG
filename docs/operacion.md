@@ -128,14 +128,15 @@ El 28 de diciembre de 2026, siguiendo la [guía para agentes](agente.md) desde u
 |---|---|---|
 | Linux `amd64`: Debian 13 y Docker 29.10, en un contenedor aparte | Sí | Sí |
 | Windows 11, PowerShell 5.1 y Docker Desktop 29.9 | Con dos salvedades | Sí, con la primera |
-| Linux `arm64` y macOS | Sin probar | Sin probar |
+| Linux `amd64` y `arm64`, en los equipos de GitHub | Sí | Sí |
+| macOS 15 con Intel y Colima, en los de GitHub | Sin terminar: se acabó el tiempo | Sí |
 
 - **Primera salvedad:** Docker Desktop tenía una cuenta caducada. La imagen, con esa misma huella, se pasó desde el otro motor, y `init` se ejecutó sin `--pull always`.
 - **Segunda:** con la guía que trae la 0.3.0, cargar un texto por la API falla con `400` en Git Bash. Se probó con la corregida, que irá en la próxima versión.
 - Al actualizar se conservan `.env`, `app.env`, los documentos con sus identificadores, permisos y atributos, los originales y los resultados con su puntuación. `kronrag verify` termina bien.
 - Son cuatro documentos cortos. No dice nada de una instalación grande.
 
-Repítelo con `python deploy/check_guide.py new` y `python deploy/check_guide.py upgrade`. El flujo [guide.yml](../.github/workflows/guide.yml) hace lo mismo en Linux y macOS; aún no se ha ejecutado.
+Repítelo con `python deploy/check_guide.py new` y `python deploy/check_guide.py upgrade`. El flujo [guide.yml](../.github/workflows/guide.yml) hace lo mismo en Linux y macOS. Con Docker Desktop para Mac y con Apple Silicon no se ha probado.
 
 ## Vigilar
 

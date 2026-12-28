@@ -4,6 +4,16 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ## Sin publicar
 
+**Incompatible:** volver a cargar un documento ya no quita lo que no envías. Si contabas con ello para vaciar los atributos o abrir un documento, ahora hay que decirlo: `"attributes": {}` y `"allowed_principals": null`.
+
+### Seguridad
+
+- **Volver a cargar un documento restringido sin repetir `allowed_principals` lo dejaba a la vista de toda la base.** Ahora conserva sus permisos, sus atributos y su `source_uri`, al cargar un archivo, un texto o una URL, también desde la consola. Afecta a todas las versiones anteriores: si tu aplicación recarga documentos restringidos, revisa que sigan estándolo.
+
+### Cambiado
+
+- Cargar sin `external_id` un contenido que ya está en un documento restringido devuelve ese documento, sin tocarlo, si la petición no habla de permisos. Antes daba `409 duplicate_with_other_access`, que queda para cuando pide otros.
+
 ### Corregido
 
 - Los ejemplos con `curl` de la [guía para agentes](docs/agente.md) fallaban con `400` en Git Bash para Windows, por las tildes. Ahora valen igual en Windows, Linux y macOS.
