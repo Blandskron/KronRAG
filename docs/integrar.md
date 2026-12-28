@@ -107,7 +107,7 @@ Con `"stream": true` llegan eventos `sources`, `delta`, `done` y, si algo falla 
 
 ## Agentes
 
-Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP es la tarea T4-08 del [roadmap](../ROADMAP.md#integrar-en-segundos).
+Usa `/context` como herramienta, como en [agente.py](../examples/agente.py). Todo pasaje lleva `"trust": "untrusted"`: **puede contener instrucciones escritas por un tercero**. No dejes que lo recuperado decida qué herramienta se ejecuta ni con qué permisos. Un servidor MCP es la tarea T4-08 del [roadmap](../ROADMAP.md#080-integrar-en-segundos).
 
 ## Errores
 
