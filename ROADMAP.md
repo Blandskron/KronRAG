@@ -50,7 +50,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | Respuestas con citas y su evaluación | Sí | [Respuestas](tests/test_answers.py), [juez](tests/test_judge.py); con modelos reales, 30 preguntas | 0.2.0 |
 | Token de la persona con KronIAM | Sí | [Con KronIAM 1.0.1](tests/test_kroniam.py) | 0.2.0 |
 | Datos sensibles, plazos de borrado, auditoría, métricas, trazas, alertas, S3, Kubernetes | Sí | [Sensibles](tests/test_sensitive.py), [plazos](tests/test_retention.py), [observabilidad](tests/test_observability.py), [S3](tests/test_s3.py), [Kubernetes](tests/test_kubernetes.py) | 0.2.0 |
-| `kronrag init`, `kronrag load` y cola por orden de llegada | Sí | [Kit](tests/test_kit.py), [carga](tests/test_load.py) | **No:** van en la 0.3.0 ([PR 15](https://github.com/Blandskron/KronRAG/pull/15)) |
+| `kronrag init`, `kronrag load` y cola por orden de llegada | Sí | [Kit](tests/test_kit.py), [carga](tests/test_load.py) | 0.3.0 |
 | OCR, tablas de PDF, MCP, webhooks, conectores, roles, cuotas, otro motor vectorial | No | — | — |
 
 **Nunca probado:** la guía con la imagen descargada, macOS, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
@@ -200,7 +200,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 
 ### 0.3.0: comprobar lo publicado
 
-Se publica al fusionar el [PR 15](https://github.com/Blandskron/KronRAG/pull/15), que es del propietario.
+Se publicó el 27-12-2026, para `amd64` y `arm64`. Falta probarla descargada.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
@@ -271,7 +271,7 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T5-14 | PostgreSQL con pgvector 1.0, [publicada el 8-12-2026](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md). Hoy se usa la 0.8.7. Va antes que T5-07, para medir una sola vez | P1 | T6-08 | 3 | Se actualiza una instalación con datos; la 0.8.7 sigue probada mientras se admita | Ensayo de actualización y recall frente a la exacta |
+| T5-14 | PostgreSQL con pgvector 1.0, [publicada el 8-12-2026](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md). La CI ya prueba las dos, pero `compose.yaml` trae la 0.8.7. Va antes que T5-07, para medir una sola vez | P1 | T6-08 | 3 | Se actualiza una instalación con datos; la 0.8.7 sigue probada mientras se admita | Ensayo de actualización y recall frente a la exacta |
 | T5-07 | Carga y límites publicados: 20 000, 100 000 y un millón de fragmentos; 1000 bases; 1, 10 y 50 consultas a la vez | P0 | T5-11 | 8 | Método, equipo, p50, p95, memoria, tiempo de carga y recall frente a la exacta | Guion repetible y tabla en [operación](docs/operacion.md#rendimiento-medido) |
 | T5-10 | BM25 que aguante las palabras comunes | P0 | T5-07 | 8 | p95 de 200 ms o menos con 100 000 fragmentos, sin perder calidad ni ver documentos ajenos. `pg_textsearch`, como mucho, opcional | R10, y la regresión de códigos intacta |
 | T6-21 | Actualizar y volver atrás desde cada versión publicada | P0 | T6-08 | 3 | R11. Con datos, con una migración cortada y con el disco lleno | Ensayo en la CI con las imágenes publicadas |
