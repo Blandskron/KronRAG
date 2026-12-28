@@ -19,7 +19,7 @@ Git Flow de Blandskron, BLK-ENG-001 v1.0: rama de tarea → PR con squash a `dev
 - **Rama:** `tipo/id-descripcion`, en minúsculas ASCII y con guiones, como `feature/t2-05-reranking`. El `id` es el de la tarea del roadmap.
 - **Título del PR y commits:** [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), como `fix(api): rechazar un filtro vacío`. Lo incompatible lleva `!`.
 - **Tamaño:** que se integre en el día. A los 2 días, divídelo. Con sus pruebas, y su línea en el registro de cambios si se nota.
-- **Publicar:** sube la versión con `uv version 0.3.0`, ponla en `compose.yaml`, en `deploy/kubernetes/kustomization.yaml` y en [CHANGELOG.md](CHANGELOG.md); en `ci.yml`, `KRONRAG_TEST_PREVIOUS` es la última publicada. Después, llévala a `main`. La CI hace el resto ([ADR-20](docs/decisiones.md#adr-20)).
+- **Publicar:** sube la versión con `uv version 0.4.0`, ponla en `compose.yaml`, en `deploy/kubernetes/kustomization.yaml`, en `docs/dockerhub.md` y en [CHANGELOG.md](CHANGELOG.md), y rehaz `docs/openapi.json`; en `ci.yml`, `KRONRAG_TEST_PREVIOUS` es la última publicada. Después, llévala a `main`. La CI hace el resto ([ADR-20](docs/decisiones.md#adr-20)).
 - **Deshacer:** `git revert` en una rama nueva. Nunca `push --force` en `main` o `develop`.
 - **Los agentes** trabajan en su rama y abren el PR. No cambian protecciones, no aprueban y no publican sin autorización. Con un solo mantenedor nadie independiente puede aprobar, y no se finge esa revisión.
 - **Un fallo de seguridad** no va en una incidencia ni en un PR: [SECURITY.md](SECURITY.md). Aún no se aceptan contribuciones externas ([P-01](ROADMAP.md#decisiones-del-propietario)).
@@ -35,7 +35,7 @@ uv run pytest -n 4                       # test_console.py necesita Google Chrom
 uv run ruff format && uv run ruff check && uv run mypy
 
 docker build -t kronrag:local .
-KRONRAG_TEST_IMAGE=kronrag:local KRONRAG_TEST_PREVIOUS=blandskron/kronrag:0.1.0 uv run pytest tests/test_image.py -n 2
+KRONRAG_TEST_IMAGE=kronrag:local KRONRAG_TEST_PREVIOUS=blandskron/kronrag:0.2.0 uv run pytest tests/test_image.py -n 2
 uv run python deploy/recovery.py kronrag:local  # ensayo de copia y recuperación; con --s3, en S3
 KRONRAG_TEST_KRONIAM=blandskron/kroniam:1.0.1 uv run pytest tests/test_kroniam.py
 uv run python deploy/check_image.py kronrag:local

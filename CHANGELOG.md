@@ -2,7 +2,9 @@
 
 Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/). Hasta la 1.0, una versión menor puede traer cambios incompatibles, que se anotan aquí.
 
-## Sin publicar
+## 0.3.0
+
+**Al actualizar desde la 0.2.0:** no hay migraciones ni hace falta reindexar. Si usas el kit, [repite `init`](docs/operacion.md#actualizar).
 
 ### Añadido
 

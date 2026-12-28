@@ -33,7 +33,7 @@ docker run --rm -v "$PWD/docs:/docs:ro" -e KRONRAG_API_KEY \
   --knowledge-base <id> --prefix docs
 ```
 
-El `external_id` es `docs/` y la ruta del archivo. Con `--delete` borra los documentos de ese prefijo, cargados como archivo, que ya no estén en la carpeta: usa un prefijo distinto para cada una. `--dry-run` dice qué haría. Sale con error si algún archivo falló, para tu CI. No está en la 0.2.0 ni en las anteriores.
+El `external_id` es `docs/` y la ruta del archivo. Con `--delete` borra los documentos de ese prefijo, cargados como archivo, que ya no estén en la carpeta: usa un prefijo distinto para cada una. `--dry-run` dice qué haría. Sale con error si algún archivo falló, para tu CI. Desde la 0.3.0.
 
 ## Filtrar
 
