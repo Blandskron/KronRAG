@@ -10,6 +10,19 @@ Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) con Compose,
 - **Varias instalaciones en un equipo:** cada una, con su `COMPOSE_PROJECT_NAME` y su `KRONRAG_PORT` en `.env`. El [kit para agentes](../deploy/local) lo hace solo.
 - **Tu aplicación, en otro Compose:** únela a la red `<proyecto>_apps` y llama a `http://kronrag:8060`. En esa red no está la base de datos.
 
+### La imagen
+
+| Etiqueta | Para qué |
+|---|---|
+| Un número, como `0.3.0` | Instalar. No se sobrescribe |
+| `latest` | Probar. Es la última versión publicada |
+
+Las dos sirven para `linux/amd64` y `linux/arm64`. Las que acaban en `-amd64` y `-arm64` son sus piezas.
+
+- Corre sin privilegios, con el usuario `10001`, y admite el sistema de archivos en solo lectura.
+- No lleva claves ni contraseñas: cada instalación genera las suyas en `/data`.
+- Se publica exactamente la que pasó las pruebas, con la procedencia firmada: `gh attestation verify oci://docker.io/blandskron/kronrag:<versión> --owner Blandskron`.
+
 ## Conectar modelos
 
 Se hace en la consola, en **Modelos**. Vale cualquier servicio con la API de OpenAI:
@@ -129,7 +142,7 @@ El 28 de diciembre de 2026, siguiendo la [guía para agentes](agente.md) desde u
 | Linux `amd64`: Debian 13 y Docker 29.10, en un contenedor aparte | Sí | Sí |
 | Windows 11, PowerShell 5.1 y Docker Desktop 29.9 | Con dos salvedades | Sí, con la primera |
 | Linux `amd64` y `arm64`, en los equipos de GitHub | Sí | Sí |
-| macOS 15 con Intel y Colima, en los de GitHub | Sin terminar: se acabó el tiempo | Sí |
+| macOS 15 con Intel y Colima, en los de GitHub | Sí | Sí |
 
 - **Primera salvedad:** Docker Desktop tenía una cuenta caducada. La imagen, con esa misma huella, se pasó desde el otro motor, y `init` se ejecutó sin `--pull always`.
 - **Segunda:** con la guía que trae la 0.3.0, cargar un texto por la API falla con `400` en Git Bash. Se probó con la corregida, que irá en la próxima versión.

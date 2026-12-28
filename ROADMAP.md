@@ -2,14 +2,14 @@
 
 **Adónde va:** quien necesita un RAG se lo pide a su agente de código y en segundos lo tiene funcionando en su proyecto, sin clonar KronRAG ni conocer su código. La **1.0.0** es la primera versión candidata a integrarse en KronDocs, KronFlow y KronLearn.
 
-Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este archivo y queda en el [registro de cambios](CHANGELOG.md). Revisado el 27-12-2026.
+Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este archivo y queda en el [registro de cambios](CHANGELOG.md). Revisado el 28-12-2026.
 
 [Estado](#estado) · [Investigación](#qué-hacen-los-demás) · [Arquitectura](#arquitectura-objetivo) · [Requisitos de la 1.0.0](#requisitos-obligatorios-de-la-100) · [Los tres proyectos](#krondocs-kronflow-y-kronlearn) · [Ciclos](#ciclos) · [Después](#después-de-la-100)
 
-| Ciclo | Versión | Al terminar se puede… | Puntos |
+| Ciclo | Versión | Al terminar se puede… | Puntos que faltan |
 |---|---|---|---|
-| 0 | [0.3.0](#030-comprobar-lo-publicado) | Fiarse de la imagen que se descarga | 2 |
-| 1 | [0.4.0](#040-cargar-sin-sorpresas) | Sincronizar desde una aplicación sin perder permisos ni el orden | 19 |
+| 0 | [0.3.0](#030-comprobar-lo-publicado) | Fiarse de la imagen que se descarga | 1 |
+| 1 | [0.4.0](#040-cargar-sin-sorpresas) | Sincronizar desde una aplicación sin perder permisos ni el orden | 12 |
 | 2 | [0.5.0](#050-medir-antes-de-mejorar) | Saber cuánto acierta en cada tipo de proyecto, y cuándo no sabe | 24 |
 | 3 | [0.6.0](#060-documentos-reales) | Leer escaneados y tablas | 23 |
 | 4 | [0.7.0](#070-muchos-clientes-a-la-vez) | Dar servicio a muchos clientes sin que uno moleste a otro | 27 |
@@ -34,7 +34,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | P-03 | Activar en GitHub los avisos privados de seguridad, y proteger `main` y `develop` | **Que el formulario de [SECURITY.md](SECURITY.md) funcione:** hoy está apagado. Bloquea T6-06 |
 | P-04 | Confirmar los [umbrales de la 1.0.0](#requisitos-obligatorios-de-la-100), que son una propuesta | Empezar el ciclo 2 |
 | P-05 | Prestar una clave de OpenAI o de Azure OpenAI, y un bucket de Amazon S3, para probarlos | Decir que funcionan. Sin ellos, se publica «no probado» |
-| P-01 | Confirmar Apache-2.0 ([ADR-16](docs/decisiones.md#adr-16)) | Publicar la 1.0.0 y aceptar contribuciones |
+| P-01 | Confirmar Apache-2.0 ([ADR-16](docs/arquitectura.md#adr-16)) | Publicar la 1.0.0 y aceptar contribuciones |
 | P-02 | Color de KronRAG, y registrar su marca en KronDesignSystem | Que la consola tenga identidad propia. No bloquea |
 
 ## Estado
@@ -54,7 +54,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | Cargas en orden con `source_version`, y bajas por `external_id` | Sí | [Orden](tests/test_order.py), con 1000 operaciones barajadas | No |
 | OCR, tablas de PDF, MCP, webhooks, conectores, roles, cuotas, otro motor vectorial | No | — | — |
 
-**Nunca probado:** la guía completa en macOS, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
+**Nunca probado:** Docker Desktop para Mac, Apple Silicon, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
 
 ### Deuda encontrada al leer el código
 
@@ -67,7 +67,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | `score` solo ordena | Nadie sabe si lo encontrado basta para responder | T6-15 |
 | La evaluación cuenta documentos, no pasajes | No distingue un fragmento bueno de uno malo del mismo documento | T2-13 |
 | Los PDF se leen como texto corrido, sin tablas ni imágenes | Un escaneado se rechaza | T3-07, T3-15 |
-| BM25 crece con las palabras comunes: 396 ms de p95 con 20 000 fragmentos | Supera el límite de la [ADR-06](docs/decisiones.md#adr-06) | T5-10 |
+| BM25 crece con las palabras comunes: 396 ms de p95 con 20 000 fragmentos | Supera el límite de la [ADR-06](docs/arquitectura.md#adr-06) | T5-10 |
 | Reindexar y cambiar un título recalculan todos los embeddings, de uno en uno | Coste y horas repetidas | T5-13 |
 | Borrar una base mete todos sus archivos en un solo trabajo | Una base enorme se borra en una transacción enorme | T5-12 |
 | No hay forma de cambiar la clave maestra | Si se filtra, no hay salida | T6-19 |
@@ -127,13 +127,13 @@ flowchart LR
 | **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | T1-22, T4-11 |
 | **Versiones y citas** | Una cita es versión y posición, y seguirá siendo comprobable mientras la versión exista: en texto y en su archivo | T3-13 |
 | **Modelos** | Un protocolo, el de OpenAI, más `/rerank`. KronLLM entra por ahí, sin código propio. Ningún servidor se declara compatible sin haberlo probado | T8-05 |
-| **Motores vectoriales** | pgvector es el único de la 1.0.0. El puerto es interno y **no se promete** hasta que lo cumpla un segundo motor ([ADR-04](docs/decisiones.md#adr-04)) | T5-01, después |
+| **Motores vectoriales** | pgvector es el único de la 1.0.0. El puerto es interno y **no se promete** hasta que lo cumpla un segundo motor ([ADR-04](docs/arquitectura.md#adr-04)) | T5-01, después |
 | **Extracción** | El OCR es opcional: quien no lo use no paga su peso | T3-14, T3-07 |
 | **Datos y recuperación** | Migrar al arrancar, volver atrás restaurando, y probar también la interrupción a medias | T6-21, T6-19, T5-14 |
 | **Contrato** | Dentro de la 1.x nada se quita. Lo que se retire avisa antes con la cabecera `Deprecation` ([RFC 9745](https://www.rfc-editor.org/rfc/rfc9745.html)) | T6-01 |
 | **KronRegistry** | Cada publicación deja un archivo con versión, huella de la imagen y contrato, para que la ficha se compruebe en vez de escribirse a mano | T6-20 |
 
-Cada decisión pasa a [decisiones.md](docs/decisiones.md) con la tarea que la aplica.
+Cada decisión pasa a [decisiones](docs/arquitectura.md#decisiones) con la tarea que la aplica.
 
 **Descartado para la 1.0.0:**
 
@@ -199,11 +199,11 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 
 ### 0.3.0: comprobar lo publicado
 
-Se publicó el 27-12-2026, para `amd64` y `arm64`. [Comprobada](docs/operacion.md#comprobado-con-la-imagen-publicada) en Linux y, con salvedades, en Windows. En macOS está probada la actualización. Faltan ahí la guía completa, con [guide.yml](.github/workflows/guide.yml), y repetir Windows descargándola.
+Se publicó el 27-12-2026, para `amd64` y `arm64`. [Comprobada](docs/operacion.md#comprobado-con-la-imagen-publicada) en Linux y en macOS. En Windows también, pero con la imagen copiada de otro motor: falta repetirlo descargándola, y para eso el propietario tiene que ejecutar `docker login`.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-08 | Comprobar la 0.3.0 como la recibe la gente: la [guía para agentes](docs/agente.md) desde un proyecto vacío y con la imagen descargada | P0 | — | 2 | Funciona en Windows, Linux y macOS, y la 0.2.0 se actualiza sin perder datos | Registro de las tres ejecuciones, con la huella de la imagen |
+| T6-08 | Repetir en Windows la [guía para agentes](docs/agente.md) y la actualización desde la 0.2.0, con la imagen descargada. Linux y macOS, hechos | P0 | — | 1 | `check_guide.py new` y `upgrade` terminan bien sin copiar la imagen a mano | Las dos salvedades de Windows salen de [operación](docs/operacion.md#comprobado-con-la-imagen-publicada) |
 
 ### 0.4.0: cargar sin sorpresas
 
@@ -233,7 +233,7 @@ KronDocs ya lee escaneados y tablas: sin este ciclo, cambiar a KronRAG sería pe
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T3-14 | Elegir el extractor midiendo: Tesseract en la imagen frente a Docling como servicio | P0 | T6-18 | 5 | 40 páginas (escaneadas, a columnas, con tablas): errores, segundos, memoria, tamaño y licencia. Gana el más ligero que cumpla R8 | Tabla publicada y decisión en [decisiones.md](docs/decisiones.md) |
+| T3-14 | Elegir el extractor midiendo: Tesseract en la imagen frente a Docling como servicio | P0 | T6-18 | 5 | 40 páginas (escaneadas, a columnas, con tablas): errores, segundos, memoria, tamaño y licencia. Gana el más ligero que cumpla R8 | Tabla publicada y decisión en [decisiones](docs/arquitectura.md#decisiones) |
 | T3-07 | OCR y diseño de página, también en PNG, JPEG y TIFF. Opcional | P0 | T3-14 | 8 | R8. La versión dice qué extractor y qué páginas pasaron por OCR; la cita conserva la página; con el extractor caído se reintenta y no se publica a medias | Pruebas con archivos hostiles, límites de páginas y tiempo |
 | T3-15 | Tablas de PDF: filas y columnas, con la cabecera en cada fragmento | P0 | T3-14 | 5 | Las preguntas de tabla mejoran frente a la 0.5.0 y ninguna otra empeora con claridad | Comparación por pasaje con su intervalo |
 | T5-13 | No calcular dos veces el mismo embedding | P1 | T6-08 | 5 | Reindexar cambiando solo la búsqueda no llama al modelo; aislado por organización; se borra con el documento | Llamadas contadas y prueba de borrado |

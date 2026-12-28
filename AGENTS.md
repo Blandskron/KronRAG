@@ -7,10 +7,11 @@ Valen para personas y para agentes. Empieza por el [roadmap](ROADMAP.md), que di
 ## Trabajo
 
 1. Una tarea del roadmap por vez, con sus dependencias hechas y sus criterios cumplidos. Los gates valen para todas. Al terminarla, quítala de allí y anótala en [CHANGELOG.md](CHANGELOG.md).
-2. Las decisiones están en [docs/decisiones.md](docs/decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
+2. Las decisiones están en [docs/arquitectura.md](docs/arquitectura.md#decisiones). Para apartarte de una, cámbiala allí con el motivo.
 3. **No llames implementado, validado o seguro a algo sin código o prueba enlazados.** Si algo no se probó, dilo.
-4. No publiques imágenes ni versiones, ni cambies otros repositorios, sin autorización del propietario.
-5. Se escribe «KronRAG by BLANDSKRON»: KronRAG es un producto de BLANDSKRON. Los logos están en [kronrag/console/brand](kronrag/console/brand); no se redibujan ni se recolorean.
+4. **Un documento por propósito**, los que enlaza el [README](README.md#documentación). No crees otro para planes, informes o notas: van en el que ya existe, y lo terminado se quita. La ficha de Docker Hub sale del README.
+5. No publiques imágenes ni versiones, ni cambies otros repositorios, sin autorización del propietario.
+6. Se escribe «KronRAG by BLANDSKRON»: KronRAG es un producto de BLANDSKRON. Los logos están en [kronrag/console/brand](kronrag/console/brand); no se redibujan ni se recolorean.
 
 ## Ramas y versiones
 
@@ -19,7 +20,7 @@ Git Flow de Blandskron, BLK-ENG-001 v1.0: rama de tarea → PR con squash a `dev
 - **Rama:** `tipo/id-descripcion`, en minúsculas ASCII y con guiones, como `feature/t2-05-reranking`. El `id` es el de la tarea del roadmap.
 - **Título del PR y commits:** [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), como `fix(api): rechazar un filtro vacío`. Lo incompatible lleva `!`.
 - **Tamaño:** que se integre en el día. A los 2 días, divídelo. Con sus pruebas, y su línea en el registro de cambios si se nota.
-- **Publicar:** sube la versión con `uv version 0.4.0`, ponla en `compose.yaml`, en `deploy/kubernetes/kustomization.yaml`, en `docs/dockerhub.md` y en [CHANGELOG.md](CHANGELOG.md), y rehaz `docs/openapi.json`; en `ci.yml`, `KRONRAG_TEST_PREVIOUS` es la última publicada. Después, llévala a `main`. La CI hace el resto ([ADR-20](docs/decisiones.md#adr-20)).
+- **Publicar:** sube la versión con `uv version 0.4.0`, ponla en `compose.yaml`, en `deploy/kubernetes/kustomization.yaml` y en [CHANGELOG.md](CHANGELOG.md), y rehaz `docs/openapi.json`; en `ci.yml`, `KRONRAG_TEST_PREVIOUS` es la última publicada. Después, llévala a `main`. La CI hace el resto ([ADR-20](docs/arquitectura.md#adr-20)).
 - **Deshacer:** `git revert` en una rama nueva. Nunca `push --force` en `main` o `develop`.
 - **Los agentes** trabajan en su rama y abren el PR. No cambian protecciones, no aprueban y no publican sin autorización. Con un solo mantenedor nadie independiente puede aprobar, y no se finge esa revisión.
 - **Un fallo de seguridad** no va en una incidencia ni en un PR: [SECURITY.md](SECURITY.md). Aún no se aceptan contribuciones externas ([P-01](ROADMAP.md#decisiones-del-propietario)).
