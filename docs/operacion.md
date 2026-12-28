@@ -154,7 +154,7 @@ Separa los papeles: los contenedores que quieras con `KRONRAG_ROLE=api` y con `w
 
 ## Kubernetes
 
-[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.** Necesita la 0.2.0 o posterior.
+[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.**
 
 ```bash
 kubectl create namespace kronrag
