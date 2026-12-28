@@ -111,11 +111,23 @@ def test_duplicates(api, work):
     assert api.text(base, "Lo mismo.", 200)["document"]["id"] == first["document"]["id"]
     refused = api.text(base, "Lo mismo.", 409, allowed_principals=["ana"])
     assert refused["code"] == "duplicate_with_other_access"
+    # Ni al revés: sin identificador, pedir que se abra no abre el que ya estaba.
+    api.text(base, "Cerrado.", allowed_principals=["ana"])
+    kept = api.text(base, "Cerrado.", 200)["document"]
+    assert kept["allowed_principals"] == ["ana"]
+    refused = api.text(base, "Cerrado.", 409, allowed_principals=None)
+    assert refused["code"] == "duplicate_with_other_access"
     # Con identificador propio, son documentos distintos y sus datos se actualizan sin procesar.
     other = api.text(base, "Lo mismo.", external_id="b")
     assert other["document"]["id"] != first["document"]["id"]
     again = api.text(base, "Lo mismo.", 200, external_id="b", attributes={"n": 2})
     assert again["document"]["attributes"] == {"n": 2}
+    # La dirección de origen también se conserva, mientras no cambie la forma de cargarlo.
+    uri = "https://example.org/b"
+    api.text(base, "Lo mismo.", 200, external_id="b", source_uri=uri)
+    assert api.text(base, "Otra cosa.", external_id="b")["document"]["source_uri"] == uri
+    moved = api.file(base, "b.txt", b"Un archivo.", external_id="b")
+    assert moved["document"]["source_uri"] is None
     work()
 
 

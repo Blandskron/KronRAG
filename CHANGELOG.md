@@ -2,6 +2,18 @@
 
 Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado semántico](https://semver.org/lang/es/). Hasta la 1.0, una versión menor puede traer cambios incompatibles, que se anotan aquí.
 
+## Sin publicar
+
+**Incompatible:** volver a cargar un documento ya no quita lo que no envías. Si contabas con ello para vaciar los atributos o abrir un documento, ahora hay que decirlo: `"attributes": {}` y `"allowed_principals": null`.
+
+### Seguridad
+
+- **Volver a cargar un documento restringido sin repetir `allowed_principals` lo dejaba a la vista de toda la base.** Ahora conserva sus permisos, sus atributos y su `source_uri`, al cargar un archivo, un texto o una URL, también desde la consola. Afecta a todas las versiones anteriores: si tu aplicación recarga documentos restringidos, revisa que sigan estándolo.
+
+### Cambiado
+
+- Cargar sin `external_id` un contenido que ya está en un documento restringido devuelve ese documento, sin tocarlo, si la petición no habla de permisos. Antes daba `409 duplicate_with_other_access`, que queda para cuando pide otros.
+
 ## 0.3.0
 
 **Al actualizar desde la 0.2.0:** no hay migraciones ni hace falta reindexar. Si usas el kit, [repite `init`](docs/operacion.md#actualizar).

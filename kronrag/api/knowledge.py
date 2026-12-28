@@ -357,14 +357,20 @@ def upload(
     ],
     title: Annotated[str | None, Form(max_length=500)] = None,
     external_id: Annotated[str | None, Form(max_length=500)] = None,
-    attributes: Annotated[str | None, Form(description="Objeto JSON")] = None,
-    allowed_principals: Annotated[str | None, Form(description="Lista JSON")] = None,
+    attributes: Annotated[
+        str | None, Form(description="Objeto JSON. Al recargar, `{}` los quita.")
+    ] = None,
+    allowed_principals: Annotated[
+        str | None, Form(description="Lista JSON. Al recargar, `null` quita la restricción.")
+    ] = None,
 ) -> schemas.DocumentAccepted:
+    """Con un `external_id` que ya existe, lo que no se envía se conserva."""
     limit = settings().max_upload_mb
     data = file.file.read(limit * 1024 * 1024 + 1)
     if len(data) > limit * 1024 * 1024:
         raise TooLarge(f"El documento supera {limit} MB.")
-    principals = _json_field("allowed_principals", allowed_principals, list[schemas.Principal])
+    kind = list[schemas.Principal] | None
+    fields = {"attributes": attributes, "allowed_principals": allowed_principals}
     incoming = Incoming(
         data=data,
         filename=file.filename or "documento",
@@ -373,7 +379,9 @@ def upload(
         title=title,
         external_id=external_id,
         attributes=_json_field("attributes", attributes, schemas.Attributes) or {},
-        allowed_principals=principals,
+        allowed_principals=_json_field("allowed_principals", allowed_principals, kind),
+        # Un campo vacío de un formulario es que nadie lo rellenó, no una orden de quitar.
+        sent={name for name, value in fields.items() if value},
     )
     with transaction() as session:
         return _accepted(documents.accept(session, actor, base_id, incoming), response)
@@ -389,12 +397,14 @@ def upload(
 def add_text(
     base_id: uuid.UUID, body: schemas.TextIn, actor: Writer, response: Response
 ) -> schemas.DocumentAccepted:
+    """Con un `external_id` que ya existe, lo que no se envía se conserva."""
     suffix = {"text": "txt", "markdown": "md", "html": "html"}[body.format]
     incoming = Incoming(
         data=body.text.encode(),
         filename=f"texto.{suffix}",
         source="text",
         **body.model_dump(exclude={"text", "format"}),
+        sent=body.model_fields_set,
     )
     with transaction() as session:
         return _accepted(documents.accept(session, actor, base_id, incoming), response)
@@ -410,12 +420,16 @@ def add_text(
 def add_url(
     base_id: uuid.UUID, body: schemas.UrlIn, actor: Writer, response: Response
 ) -> schemas.DocumentAccepted:
-    """Descarga una sola dirección, ahora. No sigue enlaces ni ejecuta JavaScript."""
+    """Descarga una sola dirección, ahora. No sigue enlaces ni ejecuta JavaScript.
+
+    Si ya estaba cargada, lo que no se envía se conserva.
+    """
     with transaction() as session:
         bases.get(session, actor, base_id)
     incoming = documents.download(body.url)
     for name, value in body.model_dump(exclude={"url"}).items():
         setattr(incoming, name, value)
+    incoming.sent |= body.model_fields_set
     # Volver a cargar la misma dirección actualiza el documento en vez de duplicarlo.
     incoming.external_id = body.external_id or body.url
     with transaction() as session:

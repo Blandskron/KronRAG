@@ -23,7 +23,7 @@ curl http://localhost:8060/api/v1/search \
 - **Texto:** `…/documents/text`. **Página web:** `…/documents/url`, una sola, sin seguir enlaces.
 - Responde `202` y se procesa después. Consulta `GET /documents/{id}` hasta que `status` sea `ready` o `failed`.
 - **Pon tu propio `external_id`.** Cargar otra vez el mismo crea una versión; si el contenido no cambió, `duplicate` es `true` y no se gasta nada.
-- **Al cargarlo otra vez, repite `attributes` y `allowed_principals`.** Lo que no mandes se quita: sin `allowed_principals`, un documento restringido queda a la vista de todos.
+- **Al cargarlo otra vez, lo que no mandes se conserva:** título, `attributes`, `allowed_principals` y `source_uri`. Para quitarlos, dilo: `"attributes": {}` y `"allowed_principals": null`, que deja el documento a la vista de toda la base. En un formulario es el texto `null`; un campo vacío no cambia nada. **Hasta la 0.3.0 era al revés:** lo que no se repetía se quitaba.
 
 **Una carpeta entera** se carga con `kronrag load`, desde la propia imagen y con una clave que lea y escriba documentos. Repetirlo sube solo lo nuevo y lo cambiado, y conserva permisos y atributos:
 

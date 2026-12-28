@@ -2709,6 +2709,7 @@
           "Documentos"
         ],
         "summary": "Cargar un archivo",
+        "description": "Con un `external_id` que ya existe, lo que no se envía se conserva.",
         "operationId": "upload_api_v1_knowledge_bases__base_id__documents_post",
         "security": [
           {
@@ -2998,6 +2999,7 @@
           "Documentos"
         ],
         "summary": "Cargar texto",
+        "description": "Con un `external_id` que ya existe, lo que no se envía se conserva.",
         "operationId": "add_text_api_v1_knowledge_bases__base_id__documents_text_post",
         "security": [
           {
@@ -3113,7 +3115,7 @@
           "Documentos"
         ],
         "summary": "Cargar una URL",
-        "description": "Descarga una sola dirección, ahora. No sigue enlaces ni ejecuta JavaScript.",
+        "description": "Descarga una sola dirección, ahora. No sigue enlaces ni ejecuta JavaScript.\n\nSi ya estaba cargada, lo que no se envía se conserva.",
         "operationId": "add_url_api_v1_knowledge_bases__base_id__documents_url_post",
         "security": [
           {
@@ -6607,7 +6609,7 @@
               }
             ],
             "title": "Attributes",
-            "description": "Objeto JSON"
+            "description": "Objeto JSON. Al recargar, `{}` los quita."
           },
           "allowed_principals": {
             "anyOf": [
@@ -6619,7 +6621,7 @@
               }
             ],
             "title": "Allowed Principals",
-            "description": "Lista JSON"
+            "description": "Lista JSON. Al recargar, `null` quita la restricción."
           }
         },
         "type": "object",
@@ -10406,7 +10408,7 @@
             "type": "object",
             "maxProperties": 100,
             "title": "Attributes",
-            "description": "Para filtrar."
+            "description": "Para filtrar. Al recargar, `{}` los quita."
           },
           "allowed_principals": {
             "anyOf": [
@@ -10424,7 +10426,7 @@
               }
             ],
             "title": "Allowed Principals",
-            "description": "Solo lo recupera una consulta que presente alguno. Sin él, no se restringe."
+            "description": "Solo lo recupera una consulta que presente alguno. Un documento nuevo sin él no se restringe. Al recargar, `null` quita la restricción."
           },
           "text": {
             "type": "string",
@@ -10588,7 +10590,7 @@
             "type": "object",
             "maxProperties": 100,
             "title": "Attributes",
-            "description": "Para filtrar."
+            "description": "Para filtrar. Al recargar, `{}` los quita."
           },
           "allowed_principals": {
             "anyOf": [
@@ -10606,7 +10608,7 @@
               }
             ],
             "title": "Allowed Principals",
-            "description": "Solo lo recupera una consulta que presente alguno. Sin él, no se restringe."
+            "description": "Solo lo recupera una consulta que presente alguno. Un documento nuevo sin él no se restringe. Al recargar, `null` quita la restricción."
           },
           "url": {
             "type": "string",
