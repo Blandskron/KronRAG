@@ -178,6 +178,7 @@ docker compose -f kronrag/compose.yaml exec kronrag kronrag set-password tu@corr
 | `password authentication failed` en los registros | Se perdió `kronrag/.env` y el volumen conserva la contraseña anterior: recupéralo. `down -v` borra los datos: pregunta antes |
 | `403 missing_scope` | Eso lo hace quien administra, en la consola |
 | `invalid choice: 'init'` | Es la 0.2.0 o una anterior. Usa una más nueva |
+| `400`, `There was an error parsing the body`, en Git Bash para Windows | Su `curl` estropea las tildes de `-d '…'`. Envía el JSON por la entrada estándar: `printf '%s' "$json" \| curl … --data-binary @-` |
 | `409 no_chat_model` | La base no tiene modelo de respuestas: usa `/context`, o que la persona conecte uno |
 | Un documento en `failed` | Su `error` dice por qué. Un PDF escaneado no tiene texto: aún no hay OCR |
 | Encuentra poco | Con el modelo incluido busca por significado; sin él, solo por palabras. [Mide](https://github.com/Blandskron/KronRAG/blob/main/docs/evaluacion.md) antes de cambiar nada |

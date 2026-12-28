@@ -47,11 +47,11 @@ Un fallo se arregla o se escribe como límite; no se omite.
 
 ## Publicar la 0.3.0
 
-`kronrag init` y `kronrag load` están en `develop`, probados con la imagen construida en local. La [0.2.0](https://hub.docker.com/r/blandskron/kronrag/tags) no los trae: **hasta publicar, `develop` no se lleva a `main`**, porque la guía pública pediría una orden que nadie tiene.
+La 0.3.0 trae `kronrag init` y `kronrag load`, y se publica al llegar a `main`. Falta comprobarla como la recibirá la gente: hasta ahora se ha probado construida en local y en la CI.
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T6-08 | Publicar y comprobar | Autorización del propietario | La 0.3.0 está en Docker Hub, y la [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con la imagen descargada, funciona en Windows, Linux y macOS. Ninguna versión se ha probado aún así | S |
+| T6-08 | Comprobar la 0.3.0 publicada | Fusionar en `main` | La [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con la imagen descargada, funciona en Windows, Linux y macOS. Ninguna versión se ha probado aún así | S |
 
 ## Integrar en segundos
 
