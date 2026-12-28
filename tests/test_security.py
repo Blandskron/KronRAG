@@ -96,6 +96,8 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
                 options = {"json": body}
         if path.endswith("/documents") and method == "POST":
             options = {"files": {"file": ("a.txt", b"intruso")}}
+        if path.endswith("/documents") and method == "DELETE":
+            options = {"params": {"external_id": "x", "source_version": 1}}
         if path.endswith("/comparison"):
             options = {"params": {"baseline": run}}
         attacker(method, concrete.removeprefix("/api/v1"), 404, **options)
@@ -154,6 +156,70 @@ def test_permission_change_is_immediate(api, work):
     api("PATCH", f"/documents/{document}", json={"allowed_principals": None})
     assert api.search(base, "aviso")
     api("PATCH", f"/documents/{document}", 422, json={"allowed_principals": []})
+
+
+@pytest.fixture(params=["file", "text", "url"])
+def load(request, api, monkeypatch):
+    """Cada forma de cargar, con el mismo ``external_id``. Lo que no se pasa no se envía."""
+    from kronrag.ingestion import documents
+
+    def file(base, text, expect, **fields):
+        sent = {name: json.dumps(value) for name, value in fields.items()}
+        return api.file(base, "nota.txt", text.encode(), expect, external_id="nota", **sent)
+
+    def write(base, text, expect, **fields):
+        return api.text(base, text, expect, external_id="nota", **fields)
+
+    def url(base, text, expect, **fields):
+        page = documents.Incoming(data=text.encode(), filename="nota.txt", source="url")
+        monkeypatch.setattr(documents, "download", lambda _: page)
+        body = {"url": "https://example.org/nota.txt", "external_id": "nota", **fields}
+        return api("POST", f"/knowledge-bases/{base}/documents/url", expect, json=body)
+
+    return {"file": file, "text": write, "url": url}[request.param]
+
+
+def test_loading_again_keeps_what_is_not_sent(api, work, load):
+    base = api.base()
+    access = {"allowed_principals": ["ana"], "attributes": {"área": "personas"}}
+    load(base, "Salario de diez.", 202, **access)
+    work()
+    # Con otro contenido y con el mismo: ninguna de las dos recargas dice nada de permisos.
+    for text, expect in (("Salario de veinte.", 202), ("Salario de veinte.", 200)):
+        document = load(base, text, expect)["document"]
+        assert {name: document[name] for name in access} == access
+        work()
+        assert api.search(base, "salario") == []
+        assert len(api.search(base, "salario", principals=["ana"])) == 1
+    # Uno no arrastra al otro.
+    document = load(base, "Salario de veinte.", 200, attributes={"n": 1})["document"]
+    assert (document["attributes"], document["allowed_principals"]) == ({"n": 1}, ["ana"])
+    document = load(base, "Salario de treinta.", 202, allowed_principals=["eva"])["document"]
+    assert (document["attributes"], document["allowed_principals"]) == ({"n": 1}, ["eva"])
+    work()
+    assert api.search(base, "salario", principals=["ana"]) == []
+
+
+def test_access_and_attributes_are_removed_only_on_request(api, work, load):
+    base = api.base()
+    load(base, "Salario de diez.", 202, allowed_principals=["ana"], attributes={"n": 1})
+    load(base, "Salario de diez.", 422, allowed_principals=[])
+    work()
+    assert api.search(base, "salario") == []
+    document = load(base, "Salario de diez.", 200, allowed_principals=None, attributes={})
+    assert document["document"]["allowed_principals"] is None
+    assert document["document"]["attributes"] == {}
+    assert len(api.search(base, "salario")) == 1
+
+
+def test_an_empty_form_field_does_not_open_a_document(api, work):
+    base = api.base()
+    api.file(base, "a.txt", b"Salario.", external_id="a", allowed_principals='["ana"]')
+    sent = {"external_id": "a", "allowed_principals": "", "attributes": ""}
+    document = api.file(base, "a.txt", b"Salario nuevo.", **sent)["document"]
+    assert document["allowed_principals"] == ["ana"]
+    work()
+    assert api.search(base, "salario") == []
 
 
 def test_scopes_and_restricted_keys(api, work):

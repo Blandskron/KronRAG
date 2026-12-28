@@ -70,7 +70,7 @@ Añade a tus preguntas lo que la respuesta tiene que decir, y alguna que la base
 | Cobertura | ¿Cuántos de los `facts` dice? |
 | Acierta al callar | ¿Responde cuando puede y calla cuando no? No depende del juez |
 
-**El juez también se equivoca.** Tiende a aprobar lo que escribiría él: usa un modelo distinto del que responde. Cada ejecución lo prueba con frases ciertas y falsas conocidas y enseña cuántas acierta; por debajo del 90 %, no te fíes de sus notas. Son pruebas fáciles: revisa además una muestra a mano. El porqué, en [ADR-21](decisiones.md#adr-21).
+**El juez también se equivoca.** Tiende a aprobar lo que escribiría él: usa un modelo distinto del que responde. Cada ejecución lo prueba con frases ciertas y falsas conocidas y enseña cuántas acierta; por debajo del 90 %, no te fíes de sus notas. Son pruebas fáciles: revisa además una muestra a mano. El porqué, en [ADR-21](arquitectura.md#adr-21).
 
 Las respuestas quedan guardadas con la ejecución hasta que la borres.
 

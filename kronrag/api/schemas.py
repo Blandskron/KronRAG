@@ -293,16 +293,31 @@ class RetrievalVersionOut(Out):
 # --- Documentos ---
 
 
+SourceVersion = Annotated[int, Field(ge=0, le=2**63 - 1)]
+
+
 class DocumentFields(In):
     title: Annotated[str, StringConstraints(max_length=500)] | None = None
     external_id: Annotated[str, StringConstraints(min_length=1, max_length=500)] | None = Field(
         default=None, description="Tu identificador. Repetirlo crea una versión nueva."
     )
-    attributes: Attributes = Field(default_factory=dict, description="Para filtrar.")
+    attributes: Attributes = Field(
+        default_factory=dict, description="Para filtrar. Al recargar, `{}` los quita."
+    )
     allowed_principals: list[Principal] | None = Field(
         default=None,
         max_length=1000,
-        description="Solo lo recupera una consulta que presente alguno. Sin él, no se restringe.",
+        description=(
+            "Solo lo recupera una consulta que presente alguno. Un documento nuevo sin él no se "
+            "restringe. Al recargar, `null` quita la restricción."
+        ),
+    )
+    source_version: SourceVersion | None = Field(
+        default=None,
+        description=(
+            "Un número tuyo que crece con cada cambio. Una carga con otro menor llega tarde y da "
+            "`409 stale_version`. Exige enviar `external_id`, `attributes` y `allowed_principals`."
+        ),
     )
 
 
@@ -351,6 +366,7 @@ class DocumentOut(Out):
     source_uri: str | None
     attributes: dict[str, Any]
     allowed_principals: list[str] | None
+    source_version: int | None
     status: str
     current_version_id: uuid.UUID | None
     created_at: datetime

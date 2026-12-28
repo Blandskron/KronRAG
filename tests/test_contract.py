@@ -184,6 +184,23 @@ def test_markdown_links_exist():
                 assert anchor in anchors(linked), f"{path.name} → {target}#{anchor}"
 
 
+def test_the_docker_hub_page_is_the_readme():
+    """Fuera de GitHub no valen ni los enlaces relativos ni las imágenes según el tema."""
+    import re
+    import runpy
+
+    script = runpy.run_path(str(ROOT / "deploy" / "update_dockerhub.py"))
+    page = script["page"]()
+    assert page.startswith("# KronRAG by BLANDSKRON")
+    assert "<picture>" not in page
+    assert "<img" not in page
+    links = re.findall(r"\]\(([^)\s]+)\)", page)
+    assert f"{script['SOURCE']}docs/integrar.md" in links
+    assert all(link.startswith("https://") for link in links)
+    assert len(page.encode()) <= script["PAGE_LIMIT"]
+    assert len(script["SUMMARY"].encode()) <= script["SUMMARY_LIMIT"]
+
+
 def test_brand_images_are_served(client):
     page = client.get("/").text
     for name in ("kronrag", "blandskron"):

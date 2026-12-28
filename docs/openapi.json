@@ -2709,6 +2709,7 @@
           "Documentos"
         ],
         "summary": "Cargar un archivo",
+        "description": "Con un `external_id` que ya existe, lo que no se envía se conserva.",
         "operationId": "upload_api_v1_knowledge_bases__base_id__documents_post",
         "security": [
           {
@@ -2990,6 +2991,122 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Documentos"
+        ],
+        "summary": "Eliminar por tu identificador, en orden",
+        "description": "Gana a cualquier carga con una versión menor o igual, también si llega después.\n\nResponde igual si el documento no existe: su carga puede estar aún de camino.",
+        "operationId": "delete_in_order_api_v1_knowledge_bases__base_id__documents_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          },
+          {
+            "name": "external_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "title": "External Id"
+            }
+          },
+          {
+            "name": "source_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "title": "Source Version"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/knowledge-bases/{base_id}/documents/text": {
@@ -2998,6 +3115,7 @@
           "Documentos"
         ],
         "summary": "Cargar texto",
+        "description": "Con un `external_id` que ya existe, lo que no se envía se conserva.",
         "operationId": "add_text_api_v1_knowledge_bases__base_id__documents_text_post",
         "security": [
           {
@@ -3113,7 +3231,7 @@
           "Documentos"
         ],
         "summary": "Cargar una URL",
-        "description": "Descarga una sola dirección, ahora. No sigue enlaces ni ejecuta JavaScript.",
+        "description": "Descarga una sola dirección, ahora. No sigue enlaces ni ejecuta JavaScript.\n\nSi ya estaba cargada, lo que no se envía se conserva.",
         "operationId": "add_url_api_v1_knowledge_bases__base_id__documents_url_post",
         "security": [
           {
@@ -6607,7 +6725,7 @@
               }
             ],
             "title": "Attributes",
-            "description": "Objeto JSON"
+            "description": "Objeto JSON. Al recargar, `{}` los quita."
           },
           "allowed_principals": {
             "anyOf": [
@@ -6619,7 +6737,21 @@
               }
             ],
             "title": "Allowed Principals",
-            "description": "Lista JSON"
+            "description": "Lista JSON. Al recargar, `null` quita la restricción."
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version",
+            "description": "El orden de tus cambios"
           }
         },
         "type": "object",
@@ -7596,6 +7728,17 @@
             ],
             "title": "Allowed Principals"
           },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -7640,6 +7783,7 @@
           "source_uri",
           "attributes",
           "allowed_principals",
+          "source_version",
           "status",
           "current_version_id",
           "created_at",
@@ -7709,6 +7853,17 @@
             ],
             "title": "Allowed Principals"
           },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -7746,6 +7901,7 @@
           "source_uri",
           "attributes",
           "allowed_principals",
+          "source_version",
           "status",
           "current_version_id",
           "created_at",
@@ -10406,7 +10562,7 @@
             "type": "object",
             "maxProperties": 100,
             "title": "Attributes",
-            "description": "Para filtrar."
+            "description": "Para filtrar. Al recargar, `{}` los quita."
           },
           "allowed_principals": {
             "anyOf": [
@@ -10424,7 +10580,21 @@
               }
             ],
             "title": "Allowed Principals",
-            "description": "Solo lo recupera una consulta que presente alguno. Sin él, no se restringe."
+            "description": "Solo lo recupera una consulta que presente alguno. Un documento nuevo sin él no se restringe. Al recargar, `null` quita la restricción."
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version",
+            "description": "Un número tuyo que crece con cada cambio. Una carga con otro menor llega tarde y da `409 stale_version`. Exige enviar `external_id`, `attributes` y `allowed_principals`."
           },
           "text": {
             "type": "string",
@@ -10588,7 +10758,7 @@
             "type": "object",
             "maxProperties": 100,
             "title": "Attributes",
-            "description": "Para filtrar."
+            "description": "Para filtrar. Al recargar, `{}` los quita."
           },
           "allowed_principals": {
             "anyOf": [
@@ -10606,7 +10776,21 @@
               }
             ],
             "title": "Allowed Principals",
-            "description": "Solo lo recupera una consulta que presente alguno. Sin él, no se restringe."
+            "description": "Solo lo recupera una consulta que presente alguno. Un documento nuevo sin él no se restringe. Al recargar, `null` quita la restricción."
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version",
+            "description": "Un número tuyo que crece con cada cambio. Una carga con otro menor llega tarde y da `409 stale_version`. Exige enviar `external_id`, `attributes` y `allowed_principals`."
           },
           "url": {
             "type": "string",
