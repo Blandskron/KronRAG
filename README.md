@@ -76,7 +76,7 @@ Lo que **todavía no** hace, como OCR, conectores, roles, MCP u otros motores ve
 | Saber si recupera y responde bien | [Medir](docs/evaluacion.md) |
 | Entenderlo por dentro | [Arquitectura](docs/arquitectura.md) y [decisiones](docs/decisiones.md) |
 | Saber qué protege y qué no | [Seguridad](docs/seguridad.md) |
-| Cambiarlo | [CONTRIBUTING](CONTRIBUTING.md) y [AGENTS](AGENTS.md) |
+| Cambiarlo | [Reglas para colaborar](AGENTS.md) y [qué falta](ROADMAP.md) |
 
 La referencia de la API está en tu instancia, en `/api/docs` y `/api/redoc`.
 

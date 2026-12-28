@@ -1,15 +1,6 @@
 # Decisiones de arquitectura
 
-**Revisar si** dice qué hecho obligaría a reabrir cada una. Para apartarte de una, cámbiala aquí con el motivo, en el mismo cambio.
-
-## Pendientes del propietario
-
-| ID | Decisión | Hace falta para |
-|---|---|---|
-| P-01 | Confirmar Apache-2.0 ([ADR-16](#adr-16)) | Aceptar contribuciones |
-| P-02 | Color de KronRAG, y registrar su marca en KronDesignSystem. Los logos ya están | Que la consola tenga identidad propia. Mientras, usa la marca `blandskron` |
-| P-03 | Proteger `main` y `develop`, y activar los avisos privados de seguridad en GitHub | Aceptar contribuciones |
-| P-05 | Activar GitHub Pages | Página del proyecto |
+**Revisar si** dice qué hecho obligaría a reabrir cada una. Para apartarte de una, cámbiala aquí con el motivo, en el mismo cambio. Las que esperan al propietario están en el [roadmap](../ROADMAP.md#decisiones-del-propietario).
 
 ## ADR-01
 
@@ -45,7 +36,7 @@
 
 ## ADR-04
 
-**Los motores vectoriales son adaptadores tras un puerto. En la 0.1 hay uno: pgvector.**
+**Los motores vectoriales son adaptadores tras un puerto. Hoy hay uno: pgvector.**
 
 - **Porque** un puerto con una sola implementación es una hipótesis. Se da por bueno cuando el segundo (Qdrant, T5-01) pase el mismo conjunto de contrato.
 - **Coste declarado:** un motor externo pierde la transacción única. Necesitará una cola de cambios y una comprobación de consistencia.
@@ -97,7 +88,7 @@
 
 ## ADR-10
 
-**Un solo adaptador de modelos en la 0.1: el protocolo de OpenAI**, propio y sobre `httpx`.
+**Un solo adaptador para modelos externos: el protocolo de OpenAI**, propio y sobre `httpx`.
 
 - **Porque** lo hablan OpenAI, Azure OpenAI (ruta `/openai/v1`), Ollama, vLLM, LM Studio y, según su diseño, KronLLM.
 - **Descartados** los SDK y LiteLLM, por lo mismo que en [KronLLM](https://github.com/Blandskron/KronLLM/blob/main/docs/decisiones.md#adr-05): reintentos ocultos y dependencias.
@@ -145,7 +136,7 @@
 
 ## ADR-16
 
-**Apache-2.0, con la marca fuera de la licencia.** Por confirmar (P-01).
+**Apache-2.0, con la marca fuera de la licencia.** Por confirmar ([P-01](../ROADMAP.md#decisiones-del-propietario)).
 
 - Es la de KronIAM, KronFlow y KronLLM. Permiten usarlo todas las dependencias incluidas; `psycopg` es LGPL-3.0 y se usa como biblioteca sin modificar.
 
@@ -195,7 +186,7 @@
 
 **Una base puede exigir el token de la persona. Se le pregunta a KronIAM, no se descifra.**
 
-- El roadmap decía validar la firma. Los tokens de acceso de KronIAM son opacos: su contrato manda preguntar por ellos (RFC 7662). Tiene una ventaja: una suspensión se nota en 60 segundos, sin esperar a que caduque.
+- Los tokens de acceso de KronIAM son opacos, sin firma que validar: su contrato manda preguntar por ellos (RFC 7662). Tiene una ventaja: una suspensión se nota en 60 segundos, sin esperar a que caduque.
 - La clave dice qué aplicación llama; `X-KronRAG-User-Token`, quién pregunta. Hacen falta las dos cosas: el token no da alcances ni bases.
 - **Lo exige la base, no la petición**, y lo comprueba el servicio de búsqueda, no solo la API. Un token enviado a una base que no lo exige es un error: ignorarlo haría creer que protege algo.
 - Los principales llevan prefijo (`user:`, `role:`): sin él, un rol llamado como el identificador de alguien daría su acceso.
@@ -294,7 +285,7 @@
 
 - `kronrag init` da [deploy/local](../deploy/local), `compose.yaml` y la [guía](agente.md): guiones, instrucciones e imagen son de la misma versión. **En tar y por la salida estándar:** montar la carpeta del proyecto pide `--user` en Linux, falla con Docker sin root y Git Bash cambia la ruta.
 - Se copian al proyecto. Es la forma de [KronIAM](https://github.com/Blandskron/KronIAM/tree/main/deploy/local): quien conoce una conoce la otra.
-- **El alta va por la API pública**, desde dentro del contenedor: el equipo solo necesita Docker, y sirve también con la 0.1.0.
+- **El alta va por la API pública**, desde dentro del contenedor: el equipo solo necesita Docker.
 - **La contraseña de la cuenta es al azar y nadie la ve.** La persona pone la suya. El agente se queda con una clave de esa base, que no administra.
 - **Descartado:** guardar una clave de administración para repetir el alta. Repetirla solo comprueba que lo que hay funciona; una segunda aplicación se añade en la consola.
 - **La red `apps` solo tiene KronRAG:** en la de siempre, el servicio `db` de la aplicación y el nuestro responderían al mismo nombre.

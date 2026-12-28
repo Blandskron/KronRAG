@@ -19,26 +19,13 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
-- **Guía para agentes de código** ([docs/agente.md](docs/agente.md)), [llms.txt](llms.txt) y un [kit](deploy/local) que se copia al proyecto: arranca KronRAG, crea la base y una clave limitada a ella, y escribe `app.env`. Repetirlo no duplica nada.
-- `compose.yaml` tiene una red `apps` para tus aplicaciones en Docker, donde no está la base de datos.
-- Los logotipos de KronRAG y de BLANDSKRON, en la consola, el README y la página del proyecto.
-- **Medir respuestas:** fidelidad, citas exactas, relevancia, cobertura y si calla cuando debe, con un modelo juez que cada ejecución pone a prueba. Las preguntas admiten `facts` y `answerable`.
-- Los códigos (RUT, contratos, SKU, facturas) se encuentran aunque se escriban sin puntos, guiones o barras, o solo por su número. Lo ya indexado sigue igual hasta **reindexar**.
-- Cada pasaje de `/context` y `/answers` lleva su `score`.
-- Métricas `kronrag_retrieval_seconds{stage="total"}` y `kronrag_retrieval_results`.
-- **Quién pregunta:** una base puede exigir el token de la persona, comprobado con KronIAM. Sus principales salen de él y la aplicación no puede afirmarlos.
-- **Datos sensibles:** correos, RUT, tarjetas e IBAN se avisan, se enmascaran o hacen rechazar el documento, antes de indexar. [Qué encuentra y qué no](docs/seguridad.md#datos-sensibles).
-- **Plazos** para documentos, versiones sustituidas y registros, con una revisión diaria. Sin configurarlos, nada caduca. `kronrag verify` avisa de lo vencido.
-- `KRONRAG_PRIVATE_IDENTITIES`, para un KronIAM en tu red.
-- **Modelo de embeddings incluido** en la imagen, `multilingual-e5-small`: buscar por significado sin cuenta, red ni otro servicio. La imagen crece 140 MB al descargarla y 290 MB en disco.
-- **Reordenar** los primeros resultados con un modelo que hable `/rerank`. Apagado por defecto. Si falla o tarda más de `KRONRAG_RERANK_TIMEOUT`, se responde sin él y se avisa.
-- **Trazas de OpenTelemetry**, desde tu aplicación hasta cada sentencia de PostgreSQL, sin la pregunta ni el texto. Apagadas si no se pone `OTEL_EXPORTER_OTLP_ENDPOINT`.
-- **Archivos originales en S3** en lugar del volumen, y `kronrag move-files` para copiarlos. Probado con [versitygw](tests/test_s3.py); con Amazon S3, no.
-- **Alertas de Prometheus y panel de Grafana** en [deploy/observability](deploy/observability).
-- **Ensayo de copia y recuperación** con [deploy/recovery.py](deploy/recovery.py), con los archivos en el volumen o en S3, y sus [tiempos](docs/operacion.md#copia-de-seguridad).
-- **Kubernetes**: [deploy/kubernetes](deploy/kubernetes), con la API y los workers por separado. Se [prueba](tests/test_kubernetes.py) en cada cambio con un clúster efímero de una máquina.
-- `compose.yaml` admite el token de métricas, S3 y las trazas desde `.env`.
-- **Medido con modelos reales**, en español: [resultados](docs/evaluacion.md#medido-con-modelos-reales), repetibles con `deploy/benchmark.py`. La CI vigila además un conjunto propio de más de 200 preguntas.
+- **Agentes:** [guía](docs/agente.md), [llms.txt](llms.txt) y un [kit](deploy/local) que arranca KronRAG y crea la base y su clave. Red `apps` en `compose.yaml` para tus aplicaciones en Docker.
+- **Modelos:** uno de embeddings incluido, `multilingual-e5-small` (140 MB más de descarga), y reordenado opcional con `/rerank`.
+- **Búsqueda:** los códigos (RUT, contratos, SKU, facturas) se encuentran sin puntos ni guiones, tras **reindexar**. Cada pasaje de `/context` y `/answers` lleva su `score`.
+- **Calidad:** métricas de respuesta con un modelo juez, `facts` y `answerable` en las preguntas, y [resultados con modelos reales](docs/evaluacion.md#medido-con-modelos-reales).
+- **Identidad y privacidad:** token de la persona comprobado con KronIAM, `KRONRAG_PRIVATE_IDENTITIES`, [datos sensibles](docs/seguridad.md#datos-sensibles) y plazos de borrado.
+- **Operación:** originales en S3 y `kronrag move-files`, trazas de OpenTelemetry, alertas y panel en [deploy/observability](deploy/observability), [Kubernetes](deploy/kubernetes), y ensayo de copia y [recuperación](docs/operacion.md#copia-de-seguridad). Métricas `kronrag_retrieval_seconds{stage="total"}` y `kronrag_retrieval_results`.
+- Los logotipos de KronRAG y de BLANDSKRON.
 
 ### Corregido
 
@@ -53,18 +40,4 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ## 0.1.0
 
-Primera versión, con imagen en [Docker Hub](https://hub.docker.com/r/blandskron/kronrag).
-
-### Añadido
-
-- Bases de conocimiento con documentos en PDF, Word, Excel, PowerPoint, texto, Markdown, HTML, CSV, JSON y XML, o desde una página web.
-- Procesamiento en segundo plano, con reintentos, versiones, detección de duplicados y reindexación sin parar de responder.
-- Fragmentación por estructura, recursiva y fija, con posición exacta, página y sección.
-- Búsqueda semántica, léxica (BM25) e híbrida, con filtros y permisos por documento.
-- Contexto para tu propio modelo y respuestas con citas comprobadas, también en streaming.
-- Modelos compatibles con la API de OpenAI. Funciona sin ninguno.
-- Consola, claves de API con alcances, auditoría, métricas de Prometheus y `kronrag evaluate`.
-- Evaluación en la plataforma: conjuntos de preguntas con versión, ejecuciones y comparación pregunta a pregunta, por API y en la consola.
-- La configuración de búsqueda tiene versiones: se publica desde la consola o la API, se vuelve atrás sin reindexar, y cada consulta dice cuál usó.
-- `kronrag evaluate` compara con un informe anterior y falla si la recuperación empeora.
-- Imagen sin privilegios y Compose con PostgreSQL y pgvector.
+Primera versión, con imagen en [Docker Hub](https://hub.docker.com/r/blandskron/kronrag): carga de documentos con versiones, búsqueda semántica, léxica e híbrida con permisos, respuestas con citas comprobadas, evaluación, consola y API con claves por alcance.
