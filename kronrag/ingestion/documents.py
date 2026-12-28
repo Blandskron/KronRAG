@@ -17,7 +17,14 @@ from kronrag.access.actor import Actor
 from kronrag.core import net
 from kronrag.core.config import settings
 from kronrag.core.errors import BlockedAddress, Conflict, Invalid, NotFound, TooLarge
-from kronrag.core.models import Document, DocumentVersion, Job, KnowledgeBase, now
+from kronrag.core.models import (
+    Document,
+    DocumentRemoval,
+    DocumentVersion,
+    Job,
+    KnowledgeBase,
+    now,
+)
 from kronrag.core.text import clean
 from kronrag.extraction.detect import media_type
 from kronrag.ingestion import bases, files, jobs, sensitive
@@ -38,6 +45,7 @@ class Incoming:
     allowed_principals: list[str] | None = None
     # Lo que dijo quien carga. Lo demás se conserva: un olvido no abre un documento restringido.
     sent: Set[str] = frozenset()
+    source_version: int | None = None
 
 
 @dataclass(slots=True)
@@ -98,6 +106,82 @@ def _same_content(
     return (row[0], row[1]) if row else None
 
 
+def _lock(session: Session, base_id: uuid.UUID, name: str) -> None:
+    """Las cargas y bajas simultáneas de lo mismo van de una en una."""
+    lock = func.hashtextextended(f"{base_id}/{name}", 0)
+    session.execute(select(func.pg_advisory_xact_lock(lock)))
+
+
+def _by_external_id(session: Session, base_id: uuid.UUID, external_id: str) -> Document | None:
+    return session.scalar(
+        select(Document)
+        .where(Document.knowledge_base_id == base_id, Document.external_id == external_id)
+        .with_for_update()
+    )
+
+
+def _removal(session: Session, base_id: uuid.UUID, external_id: str) -> DocumentRemoval | None:
+    return session.scalar(
+        select(DocumentRemoval).where(
+            DocumentRemoval.knowledge_base_id == base_id,
+            DocumentRemoval.external_hash == _hash(external_id),
+        )
+    )
+
+
+def _hash(external_id: str) -> str:
+    return hashlib.sha256(external_id.encode()).hexdigest()
+
+
+def _stale(known: int) -> Conflict:
+    return Conflict(f"Llega tarde: ya se aplicó la versión {known}.", code="stale_version")
+
+
+def _require_whole(incoming: Incoming, external_id: str | None) -> None:
+    """Con versión, una carga dice el estado entero.
+
+    Si callara los permisos, dependerían de que antes llegara la que los puso: adelantándose a
+    ella, dejaría abierto un documento restringido.
+    """
+    if incoming.source_version is None:
+        return
+    missing = sorted({"attributes", "allowed_principals"} - incoming.sent)
+    if not external_id:
+        missing.insert(0, "external_id")
+    if missing:
+        raise Invalid(
+            f"Con «source_version» hay que enviar también {', '.join(missing)}. "
+            "Sin atributos es {}, y sin restringir, null.",
+            code="incomplete_version",
+        )
+
+
+def _in_order(
+    session: Session,
+    base_id: uuid.UUID,
+    external_id: str,
+    document: Document | None,
+    version: int | None,
+) -> bool:
+    """Falla si la carga llega tarde. ``True`` si es la misma versión que ya está."""
+    removal = None if document else _removal(session, base_id, external_id)
+    row = document or removal
+    known = row.source_version if row else None
+    if known is None:
+        return False
+    if version is None:
+        raise Conflict(
+            f"Este documento va por la versión {known}: envía «source_version».",
+            code="version_required",
+        )
+    if version < known or (removal and version == known):
+        raise _stale(known)
+    if removal:
+        session.delete(removal)
+        session.flush()
+    return version == known
+
+
 def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incoming) -> Accepted:
     """Guarda el original y encola su proceso. La versión anterior responde hasta que termine."""
     base = bases.get(session, actor, base_id)
@@ -111,20 +195,28 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
     sha256 = hashlib.sha256(incoming.data).hexdigest()
     principals = _principals(incoming.allowed_principals)
     external_id = incoming.external_id or None
+    _require_whole(incoming, external_id)
+    # Ya aquí: si el archivo no se puede leer, nadie más los revisará.
+    filename = sensitive.mask_name(filename, base.sensitive)
+    if incoming.title:
+        incoming.title = sensitive.review(_title(incoming.title), base.sensitive)[0]
+    title = _title(incoming.title or "") or _title(PurePath(filename).stem) or filename
 
     # Dos cargas simultáneas de lo mismo no crean dos documentos.
-    lock = f"{base.id}/{external_id or sha256}"
-    session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(lock, 0))))
-    document = None
+    _lock(session, base.id, external_id or sha256)
+    document, repeated = None, False
     if external_id:
-        document = session.scalar(
-            select(Document)
-            .where(Document.knowledge_base_id == base.id, Document.external_id == external_id)
-            .with_for_update()
-        )
+        document = _by_external_id(session, base.id, external_id)
+        repeated = _in_order(session, base.id, external_id, document, incoming.source_version)
     if document is not None or external_id is None:
         same = _same_content(session, base.id, sha256, document)
-        if same:
+        if repeated and document is not None:
+            told = (incoming.attributes, principals)
+            if same is None or told != (document.attributes, document.allowed_principals):
+                raise _stale(document.source_version or 0)
+            # Ni siquiera lo que no cambia: después pudo editarse a mano.
+            return Accepted(*same, None, duplicate=True)
+        if same and not (external_id and _reads_differently(*same, incoming, title, filename)):
             found, version = same
             other = "allowed_principals" in incoming.sent and found.allowed_principals != principals
             if external_id is None and other:
@@ -137,11 +229,6 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
                 _apply(found, incoming, principals)
             return Accepted(found, version, None, duplicate=True)
 
-    # Ya aquí: si el archivo no se puede leer, nadie más los revisará.
-    filename = sensitive.mask_name(filename, base.sensitive)
-    if incoming.title:
-        incoming.title = sensitive.review(_title(incoming.title), base.sensitive)[0]
-    title = _title(incoming.title or "") or _title(PurePath(filename).stem) or filename
     if document is None:
         document = Document(
             organization_id=base.organization_id,
@@ -152,12 +239,15 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
             source_uri=incoming.source_uri,
             attributes=incoming.attributes,
             allowed_principals=principals,
+            source_version=incoming.source_version,
         )
         session.add(document)
         session.flush()
         audit.record(session, actor, "document.create", document.id, source=incoming.source)
     else:
         _apply(document, incoming, principals)
+        if incoming.title:
+            document.title = title
         document.status = "processing"
         audit.record(session, actor, "document.replace", document.id, source=incoming.source)
     number = session.scalar(
@@ -176,8 +266,10 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
         filename=filename,
         media_type=kind,
         storage_key=files.key_for(base.organization_id, version_id),
-        # Sin título explícito, se usará el del propio documento.
-        info={"titled": bool(incoming.title)},
+        # Sin título explícito, se usará el del propio documento. Si no lo tiene, el que ya
+        # había; con versión, el del archivo: lo de antes pudo no llegar todavía.
+        info={"titled": bool(incoming.title)}
+        | ({"name": title} if incoming.source_version is not None else {}),
     )
     session.add(version)
     session.flush()
@@ -187,11 +279,23 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
     return Accepted(document, version, _process(session, document, version))
 
 
+def _reads_differently(
+    document: Document, version: DocumentVersion, incoming: Incoming, title: str, filename: str
+) -> bool:
+    """El mismo contenido, pero con otro título, que se indexa, u otro nombre o formato."""
+    if incoming.title and title != document.title:
+        return True
+    return incoming.source_version is not None and (
+        bool(incoming.title) != version.info.get("titled") or filename != version.filename
+    )
+
+
 def _apply(document: Document, incoming: Incoming, principals: list[str] | None) -> None:
-    if incoming.title:
-        document.title = _title(incoming.title)
+    whole = incoming.source_version is not None
+    if whole:
+        document.source_version = incoming.source_version
     # Con otra forma de carga, la dirección de antes ya no es de donde viene.
-    if "source_uri" in incoming.sent or document.source != incoming.source:
+    if whole or "source_uri" in incoming.sent or document.source != incoming.source:
         document.source_uri = incoming.source_uri
     document.source = incoming.source
     if "attributes" in incoming.sent:
@@ -253,7 +357,35 @@ def retry(session: Session, actor: Actor, document_id: uuid.UUID) -> Job:
 
 def remove(session: Session, actor: Actor, document_id: uuid.UUID) -> None:
     """Fragmentos y vectores desaparecen con esta transacción; el archivo, después."""
-    document = get(session, actor, document_id, lock=True)
+    _remove(session, actor, get(session, actor, document_id, lock=True))
+
+
+def remove_in_order(
+    session: Session, actor: Actor, base_id: uuid.UUID, external_id: str, version: int
+) -> None:
+    """Una baja que puede llegar antes que la carga a la que sustituye, y repetirse."""
+    base = bases.get(session, actor, base_id)
+    _lock(session, base.id, external_id)
+    document = _by_external_id(session, base.id, external_id)
+    if document is not None:
+        if document.source_version is not None and version <= document.source_version:
+            raise _stale(document.source_version)
+        _remove(session, actor, document)
+    removal = _removal(session, base.id, external_id)
+    if removal is None:
+        removal = DocumentRemoval(
+            organization_id=base.organization_id,
+            knowledge_base_id=base.id,
+            external_hash=_hash(external_id),
+            source_version=version,
+        )
+        session.add(removal)
+    if version < removal.source_version:
+        raise _stale(removal.source_version)
+    removal.source_version = version
+
+
+def _remove(session: Session, actor: Actor, document: Document) -> None:
     keys = list(
         session.scalars(
             select(DocumentVersion.storage_key).where(DocumentVersion.document_id == document.id)

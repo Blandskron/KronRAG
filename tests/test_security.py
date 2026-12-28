@@ -96,6 +96,8 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
                 options = {"json": body}
         if path.endswith("/documents") and method == "POST":
             options = {"files": {"file": ("a.txt", b"intruso")}}
+        if path.endswith("/documents") and method == "DELETE":
+            options = {"params": {"external_id": "x", "source_version": 1}}
         if path.endswith("/comparison"):
             options = {"params": {"baseline": run}}
         attacker(method, concrete.removeprefix("/api/v1"), 404, **options)

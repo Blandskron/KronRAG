@@ -25,7 +25,32 @@ curl http://localhost:8060/api/v1/search \
 - **Pon tu propio `external_id`.** Cargar otra vez el mismo crea una versión; si el contenido no cambió, `duplicate` es `true` y no se gasta nada.
 - **Al cargarlo otra vez, lo que no mandes se conserva:** título, `attributes`, `allowed_principals` y `source_uri`. Para quitarlos, dilo: `"attributes": {}` y `"allowed_principals": null`, que deja el documento a la vista de toda la base. En un formulario es el texto `null`; un campo vacío no cambia nada. **Hasta la 0.3.0 era al revés:** lo que no se repetía se quitaba.
 
-**Una carpeta entera** se carga con `kronrag load`, desde la propia imagen y con una clave que lea y escriba documentos. Repetirlo sube solo lo nuevo y lo cambiado, y conserva permisos y atributos:
+### Cargas en orden
+
+Con colas, reintentos o varios procesos, un cambio viejo puede llegar después que uno nuevo y pisarlo. Para evitarlo, envía `source_version`: un número entero tuyo que crece con cada cambio de esa fila, como un contador o la hora de modificación en milisegundos. Desde la 0.4.0.
+
+```json
+{"external_id": "articulo-7", "source_version": 42, "text": "…", "attributes": {}, "allowed_principals": null}
+```
+
+Una baja en orden va por tu identificador, y vale aunque llegue antes que la carga: `DELETE /knowledge-bases/{id}/documents?external_id=articulo-7&source_version=43`.
+
+| Llega | Pasa |
+|---|---|
+| Una versión mayor | Se aplica |
+| La misma, igual | Nada: `200` con `duplicate`, o `204` si es una baja |
+| Una menor, o la misma con otro contenido, permisos o atributos | `409 stale_version`. **Descártala:** ya hay algo más nuevo |
+| Una carga sin versión, si el documento o su baja la tienen | `409 version_required` |
+| Una carga con versión a la que le falta `external_id`, `attributes` o `allowed_principals` | `422 incomplete_version` |
+
+- **Con versión, la carga dice el estado entero.** Nada se conserva de antes: `title` y `source_uri`, si faltan, se quitan. Los permisos y atributos son obligatorios, aunque sean `null` y `{}`: si pudieran callarse, una carga que se adelantara a la que restringe dejaría el documento abierto.
+- Un documento cargado sin versión la adopta con la primera que llegue.
+- `DELETE /documents/{id}` no lleva versión y olvida la que había: después se acepta cualquiera. Tampoco la recuerda un documento borrado por su plazo.
+- `PATCH` no cambia la versión. La siguiente carga manda sobre lo editado.
+
+### Una carpeta entera
+
+Se carga con `kronrag load`, desde la propia imagen y con una clave que lea y escriba documentos. Repetirlo sube solo lo nuevo y lo cambiado, y conserva permisos y atributos:
 
 ```bash
 docker run --rm -v "$PWD/docs:/docs:ro" -e KRONRAG_API_KEY \

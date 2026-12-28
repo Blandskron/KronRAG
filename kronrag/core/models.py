@@ -273,10 +273,26 @@ class Document(_Owned):
     attributes: Mapped[Json] = mapped_column(default=dict)
     # Nulo: lo ve quien pueda consultar la base. Con valor: hace falta presentar uno.
     allowed_principals: Mapped[list[str] | None]
+    # La de la aplicación, si la manda: una carga con otra menor o igual llega tarde.
+    source_version: Mapped[int | None] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(16), default="processing")
     # La que se consulta. Mientras se procesa otra, sigue siendo la anterior.
     current_version_id: Mapped[uuid.UUID | None]
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+class DocumentRemoval(_Owned):
+    """Una baja con versión, para que una carga más vieja que llegue después no la deshaga."""
+
+    __tablename__ = "document_removal"
+    __table_args__ = (UniqueConstraint("knowledge_base_id", "external_hash"),)
+
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("knowledge_base.id", ondelete="CASCADE")
+    )
+    # La huella del ``external_id``: lo borrado no deja escrito cómo se llamaba.
+    external_hash: Mapped[str] = mapped_column(String(64))
+    source_version: Mapped[int] = mapped_column(BigInteger)
 
 
 class DocumentVersion(_Owned):
