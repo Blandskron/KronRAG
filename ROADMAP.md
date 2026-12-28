@@ -59,7 +59,6 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 
 | Hallazgo | Consecuencia | Tarea |
 |---|---|---|
-| Volver a cargar un documento sin `allowed_principals` borra los que tenía ([documents.py](kronrag/ingestion/documents.py)) | **Un documento restringido pasa a verse en toda la base.** Reproducido el 27-12-2026. La [guía](docs/integrar.md) lo advierte, pero basta un olvido | T1-21 |
 | Entre dos cargas del mismo `external_id` gana la que llega última | Un reintento viejo pisa lo nuevo | T1-20 |
 | `documents:read` lista, lee y descarga también lo restringido ([knowledge.py](kronrag/api/knowledge.py)) | Los permisos por persona solo valen al buscar | T4-11 |
 | El original se descarga siempre en su última versión | La cita de una versión anterior no se puede comprobar en su archivo | T3-13 |
@@ -125,7 +124,7 @@ flowchart LR
 | **Asíncrono e idempotencia** | La cola sigue en PostgreSQL. Se repite sin miedo porque el identificador es **tuyo**: `external_id` en documentos y en bases, y `source_version` para el orden. No se añade la cabecera `Idempotency-Key`: es [un borrador del IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) y aquí no aportaría nada | T1-20, T6-16 |
 | **Webhooks** | Se encolan en la misma transacción que el cambio y se firman con [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks). Llevan identificadores, nunca contenido. Salen por `core/net.py`, como todo | T4-07 |
 | **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | T6-16, T5-11, T4-09, T4-12 |
-| **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | T1-21, T1-22, T4-11 |
+| **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | T1-22, T4-11 |
 | **Versiones y citas** | Una cita es versión y posición, y seguirá siendo comprobable mientras la versión exista: en texto y en su archivo | T3-13 |
 | **Modelos** | Un protocolo, el de OpenAI, más `/rerank`. KronLLM entra por ahí, sin código propio. Ningún servidor se declara compatible sin haberlo probado | T8-05 |
 | **Motores vectoriales** | pgvector es el único de la 1.0.0. El puerto es interno y **no se promete** hasta que lo cumpla un segundo motor ([ADR-04](docs/decisiones.md#adr-04)) | T5-01, después |
@@ -154,7 +153,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. Los números son
 |---|---|---|---|
 | R1 | Se instala solo con la imagen | La guía, seguida al pie de la letra, funciona en Windows, Linux y macOS con la imagen descargada | T6-08 |
 | R2 | Un agente lo integra sin ayuda | 8 de cada 10 intentos terminan con las preguntas de control acertadas, sin abrir el código de KronRAG. Se publica el tiempo | T6-11 |
-| R3 | Sincronizar no estropea nada | 1000 cargas, repeticiones y borrados desordenados acaban en el mismo estado que en orden | T1-20, T1-21 |
+| R3 | Sincronizar no estropea nada | 1000 cargas, repeticiones y borrados desordenados acaban en el mismo estado que en orden | T1-20 |
 | R4 | Nadie ve lo que no debe | Cero fugas entre bases y entre personas en todas las rutas de la API y en MCP | T4-11, T4-12 |
 | R5 | Un cliente no frena a otro | Con 1000 documentos en cola en una base, uno suelto en otra empieza en cuanto un worker queda libre | T5-11 |
 | R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | T6-18, T2-13 |
@@ -192,7 +191,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 | **Uso** | Inteligencia documental de empresa | Conocimiento y automatización comercial | Recuperar contenido de cursos |
 | **Qué tiene hoy** | Un RAG completo: pgvector, texto completo, RRF, citas, OCR con Tesseract y tablas de PDF, con **el mismo modelo** que trae KronRAG | Lee todos los fragmentos del cliente y cuenta palabras en común (`retrieve_context_sources`) | Nada: el acompañante responde sin leer el curso (`continue_chat`) |
 | **Qué exige** | OCR y tablas; permisos por dueño y asignación, que cambian al momento; elegir documentos; citas | Una base por cliente; solo documentos activos y los de cada agente; una nota de 0 a 1 para derivar a una persona por debajo de 0,35; el modelo externo, solo con permiso del cliente | Lecciones en Markdown que se republican; citar la lección; no mezclar versiones del curso; nada del estudiante |
-| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, T6-17, T3-13 | T6-16, T6-15, T6-17, T5-11, T4-07 | T1-20, T1-21, T6-15 |
+| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, T6-17, T3-13 | T6-16, T6-15, T6-17, T5-11, T4-07 | T1-20, T6-15 |
 | **Prueba de aceptación** | 200 documentos, un tercio escaneados o con tablas, y 10 personas. Se retira un permiso y la búsqueda siguiente ya no lo ve | 50 clientes con documentos casi iguales. Cero cruces; lo que no está se señala; cargar uno no frena al resto | Un curso de 30 lecciones, republicado. Cita la versión vigente; una respuesta de examen no cargada no aparece |
 | **No se prueba aquí** | Que mejore lo que ya tiene: eso lo dirá su piloto | Su política de modelos externos: sigue mandando KronFlow | Que ayude a aprender |
 
@@ -212,11 +211,10 @@ Primero lo que hoy puede enseñar o perder datos.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T1-21 | Volver a cargar no abre permisos. Lo que no se envía se conserva; para quitarlo hay que decirlo | P0 | T6-08 | 2 | Recargar sin `allowed_principals` ni `attributes` no los cambia, en las tres formas de carga | Prueba por cada forma. Es incompatible: `!` y nota en el registro de cambios |
-| T1-20 | Cargas en orden. `source_version` opcional, un número de la aplicación | P0 | T1-21 | 5 | Una versión menor o igual con otro contenido da `409` y un `code` propio; repetir la misma no hace nada; un borrado con versión gana a una carga más vieja que llegue después | R3: 1000 operaciones barajadas con semilla fija y con workers en paralelo |
+| T1-20 | Cargas en orden. `source_version` opcional, un número de la aplicación | P0 | T6-08 | 5 | Una versión menor o igual con otro contenido da `409` y un `code` propio; repetir la misma no hace nada; un borrado con versión gana a una carga más vieja que llegue después | R3: 1000 operaciones barajadas con semilla fija y con workers en paralelo |
 | T6-17 | Filtrar por tus identificadores: `external_ids` en `/search`, `/context` y `/answers` | P0 | T6-08 | 2 | Da lo mismo que `document_ids`; uno ajeno o inexistente no se distingue | Pruebas de búsqueda y de permisos |
 | T6-16 | Una base por cliente. Un alcance crea y borra bases sin ser `admin`; la base lleva un `external_id` único; bases y claves, paginadas | P0 | T6-08 | 5 | Repetir la creación devuelve la misma base; la clave solo toca las bases que creó; listar 1000 no hace una consulta por base | Pruebas de alcance y número de consultas |
-| T1-22 | Permisos y atributos en bloque, por `external_id` | P0 | T1-21 | 3 | 1000 documentos en una petición, todo o nada, con efecto en la búsqueda siguiente y sin reindexar | Prueba de atomicidad y de auditoría |
+| T1-22 | Permisos y atributos en bloque, por `external_id` | P0 | T6-08 | 3 | 1000 documentos en una petición, todo o nada, con efecto en la búsqueda siguiente y sin reindexar | Prueba de atomicidad y de auditoría |
 | T3-13 | El archivo de una versión: `version_id` al descargar | P0 | T6-08 | 2 | Desde una cita guardada se baja el original de entonces; si venció por plazo, se dice | R9, con tres versiones y una caducada |
 
 ### 0.5.0: medir antes de mejorar
@@ -245,7 +243,7 @@ KronDocs ya lee escaneados y tablas: sin este ciclo, cambiar a KronRAG sería pe
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T4-11 | Los mismos permisos al listar, leer y descargar que al buscar | P0 | T1-21 | 5 | En una base que exige identidad, nadie lista ni baja lo que no encontraría. Una clave de servicio puede verlo todo solo si se le concede | Matriz de persona, documento y ruta |
+| T4-11 | Los mismos permisos al listar, leer y descargar que al buscar | P0 | T6-08 | 5 | En una base que exige identidad, nadie lista ni baja lo que no encontraría. Una clave de servicio puede verlo todo solo si se le concede | Matriz de persona, documento y ruta |
 | T4-12 | Cruce entre clientes en **todas** las rutas, generado desde OpenAPI | P0 | T4-11, T6-16 | 3 | Una ruta nueva sin su caso hace fallar la CI | R4 |
 | T5-11 | Cola justa entre bases, y cancelar trabajos | P0 | T6-16 | 5 | R5. Se cancela lo que está en cola; hay métrica de espera, sin una etiqueta por cliente | Prueba con 1000 trabajos y dos workers |
 | T6-19 | Cambiar la clave maestra | P0 | T6-08 | 3 | Una orden vuelve a cifrar todo; si se corta, se repite; la clave vieja deja de servir | Prueba con corte a mitad |

@@ -57,7 +57,7 @@ def test_repeating_it_only_loads_what_changed(api, sync, folder):
 
 
 def test_a_changed_file_keeps_its_permissions_and_attributes(api, sync, folder):
-    """La API quita lo que no se repite: un documento restringido quedaría a la vista de todos."""
+    """También con una API anterior a la 0.4.0, que quitaba lo que no se repetía."""
     base = api.base()
     sync(base)
     document = _documents(api, base)["envíos.md"]

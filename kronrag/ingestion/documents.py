@@ -2,6 +2,7 @@
 
 import hashlib
 import uuid
+from collections.abc import Set
 from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Any
@@ -35,6 +36,8 @@ class Incoming:
     source_uri: str | None = None
     attributes: dict[str, Any] = field(default_factory=dict)
     allowed_principals: list[str] | None = None
+    # Lo que dijo quien carga. Lo demás se conserva: un olvido no abre un documento restringido.
+    sent: Set[str] = frozenset()
 
 
 @dataclass(slots=True)
@@ -123,7 +126,8 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
         same = _same_content(session, base.id, sha256, document)
         if same:
             found, version = same
-            if external_id is None and (found.allowed_principals != principals):
+            other = "allowed_principals" in incoming.sent and found.allowed_principals != principals
+            if external_id is None and other:
                 # Devolver el que hay diría que está protegido como se pidió, y no es así.
                 raise Conflict(
                     f"El mismo contenido ya está en el documento {found.id} con otros permisos.",
@@ -186,9 +190,14 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
 def _apply(document: Document, incoming: Incoming, principals: list[str] | None) -> None:
     if incoming.title:
         document.title = _title(incoming.title)
-    document.source, document.source_uri = incoming.source, incoming.source_uri
-    document.attributes = incoming.attributes
-    document.allowed_principals = principals
+    # Con otra forma de carga, la dirección de antes ya no es de donde viene.
+    if "source_uri" in incoming.sent or document.source != incoming.source:
+        document.source_uri = incoming.source_uri
+    document.source = incoming.source
+    if "attributes" in incoming.sent:
+        document.attributes = incoming.attributes
+    if "allowed_principals" in incoming.sent:
+        document.allowed_principals = principals
     document.updated_at = now()
 
 
@@ -286,6 +295,7 @@ def download(address: str) -> Incoming:
                         source="url",
                         declared_type=response.headers.get("content-type"),
                         source_uri=str(url),
+                        sent={"source_uri"},
                     )
     except httpx.InvalidURL as error:
         raise Invalid("La dirección no es válida.") from error

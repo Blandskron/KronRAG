@@ -298,11 +298,16 @@ class DocumentFields(In):
     external_id: Annotated[str, StringConstraints(min_length=1, max_length=500)] | None = Field(
         default=None, description="Tu identificador. Repetirlo crea una versión nueva."
     )
-    attributes: Attributes = Field(default_factory=dict, description="Para filtrar.")
+    attributes: Attributes = Field(
+        default_factory=dict, description="Para filtrar. Al recargar, `{}` los quita."
+    )
     allowed_principals: list[Principal] | None = Field(
         default=None,
         max_length=1000,
-        description="Solo lo recupera una consulta que presente alguno. Sin él, no se restringe.",
+        description=(
+            "Solo lo recupera una consulta que presente alguno. Un documento nuevo sin él no se "
+            "restringe. Al recargar, `null` quita la restricción."
+        ),
     )
 
 
