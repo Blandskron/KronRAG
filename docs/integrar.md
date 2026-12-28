@@ -23,6 +23,17 @@ curl http://localhost:8060/api/v1/search \
 - **Texto:** `…/documents/text`. **Página web:** `…/documents/url`, una sola, sin seguir enlaces.
 - Responde `202` y se procesa después. Consulta `GET /documents/{id}` hasta que `status` sea `ready` o `failed`.
 - **Pon tu propio `external_id`.** Cargar otra vez el mismo crea una versión; si el contenido no cambió, `duplicate` es `true` y no se gasta nada.
+- **Al cargarlo otra vez, repite `attributes` y `allowed_principals`.** Lo que no mandes se quita: sin `allowed_principals`, un documento restringido queda a la vista de todos.
+
+**Una carpeta entera** se carga con `kronrag load`, desde la propia imagen y con una clave que lea y escriba documentos. Repetirlo sube solo lo nuevo y lo cambiado, y conserva permisos y atributos:
+
+```bash
+docker run --rm -v "$PWD/docs:/docs:ro" -e KRONRAG_API_KEY \
+  blandskron/kronrag:<versión> load /docs --url https://kronrag.example.org \
+  --knowledge-base <id> --prefix docs
+```
+
+El `external_id` es `docs/` y la ruta del archivo. Con `--delete` borra los documentos de ese prefijo, cargados como archivo, que ya no estén en la carpeta: usa un prefijo distinto para cada una. `--dry-run` dice qué haría. Sale con error si algún archivo falló, para tu CI. Desde la 0.3.0.
 
 ## Filtrar
 

@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import shutil
 import socket
 import subprocess
 import sys
@@ -195,8 +194,10 @@ def test_upgrade_from_the_previous_version(stack):
 def test_agent_kit(tmp_path):
     """Lo que manda docs/agente.md: copiar los archivos, arrancar y usar ``app.env``."""
     kit = tmp_path / "mi proyecto" / "kronrag"
-    shutil.copytree(ROOT / "deploy" / "local", kit)
-    shutil.copy(ROOT / "compose.yaml", kit)
+    given = run("docker", "run", "--rm", IMAGE, "init")
+    kit.parent.mkdir()
+    # Con el tar del sistema, como la guía: en Windows no es el mismo programa.
+    subprocess.run(["tar", "-xf", "-"], input=given, cwd=kit.parent, check=True)
     override = f"services: {{kronrag: {{image: '{IMAGE}'}}}}\n"
     (kit / "compose.override.yaml").write_text(override, "utf-8")
     with socket.socket() as free:
@@ -204,17 +205,22 @@ def test_agent_kit(tmp_path):
         port = free.getsockname()[1]
     name = f"kit-{uuid.uuid4().hex[:8]}"
 
-    def start(*arguments: str) -> tuple[dict[str, str], str]:
+    def script(*arguments: str) -> str:
         done = subprocess.run(
             ["sh", kit / "kronrag.sh", *arguments],
             env=CLEAN | {"KRONRAG_PORT": str(port)},
+            cwd=kit.parent,
             capture_output=True,
             encoding="utf-8",
             timeout=150,
         )
         assert done.returncode == 0, done.stderr
+        return done.stdout + done.stderr
+
+    def start(*arguments: str) -> tuple[dict[str, str], str]:
+        shown = script(*arguments)
         lines = (kit / "app.env").read_text("utf-8").splitlines()
-        return dict(line.split("=", 1) for line in lines[1:]), done.stdout + done.stderr
+        return dict(line.split("=", 1) for line in lines[1:]), shown
 
     try:
         settings, shown = start(name, "ada@example.com")
@@ -235,6 +241,15 @@ def test_agent_kit(tmp_path):
         # La red para las aplicaciones no enseña la base de datos.
         network = json.loads(run("docker", "network", "inspect", f"{name}-kronrag_apps"))[0]
         assert [c["Name"] for c in network["Containers"].values()] == [f"{name}-kronrag-kronrag-1"]
+        # Una carpeta, con la clave de la aplicación. Solo la lee quien la carga.
+        folder = kit.parent / "mis guías"
+        folder.mkdir()
+        (folder / "envíos.md").write_text("Los envíos tardan tres días.", "utf-8")
+        (folder / "pagos.txt").write_text("Se paga con tarjeta.", "utf-8")
+        (folder / "pagos.txt").chmod(0o600)
+        assert "Hecho: nuevo 2." in script("cargar", "mis guías")
+        (folder / "pagos.txt").unlink()
+        assert "Hecho: borrado 1, igual 1." in script("cargar", "mis guías", "--delete")
         # Repetirlo no crea otra clave ni otra base.
         assert start()[0] == settings
     finally:

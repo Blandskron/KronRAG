@@ -43,6 +43,8 @@ Las líneas de puntos son opcionales: sin modelos hay búsqueda por palabras, y 
 | [retrieval](../kronrag/retrieval) | Señales, fusión, filtros y contexto |
 | [generation](../kronrag/generation) | Respuesta y comprobación de citas |
 | [evaluation](../kronrag/evaluation) | Conjuntos, ejecuciones, comparación, métricas y juez de respuestas |
+| [kit.py](../kronrag/kit.py) | `kronrag init`: lo que se copia a un proyecto |
+| [load.py](../kronrag/load.py) | `kronrag load`: una carpeta, por la API y desde fuera del servicio |
 | [api](../kronrag/api) | HTTP. Compone lo demás; nadie lo importa |
 | [console](../kronrag/console) | Consola: un cliente de la API |
 

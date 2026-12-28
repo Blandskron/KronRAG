@@ -37,7 +37,7 @@ Abre el enlace que aparece y crea tu cuenta. No hay usuario ni contraseña por d
 
 | Etiqueta | Para qué |
 |---|---|
-| Un número, como `0.2.0` | Instalar. No se sobrescribe |
+| Un número, como `0.3.0` | Instalar. No se sobrescribe |
 | `latest` | Probar. Es la última versión publicada |
 
 Las dos sirven para `linux/amd64` y `linux/arm64`. Las que acaban en `-amd64` y `-arm64` son sus piezas.
@@ -49,7 +49,7 @@ Las dos sirven para `linux/amd64` y `linux/arm64`. Las que acaban en `-amd64` y 
 - Se publica exactamente la imagen que pasó las pruebas, con la procedencia firmada:
 
 ```bash
-gh attestation verify oci://docker.io/blandskron/kronrag:0.2.0 --owner Blandskron
+gh attestation verify oci://docker.io/blandskron/kronrag:0.3.0 --owner Blandskron
 ```
 
 Licencia [Apache-2.0](https://github.com/Blandskron/KronRAG/blob/main/LICENSE).

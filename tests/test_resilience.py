@@ -259,3 +259,20 @@ def test_a_deleted_index_is_not_built(api, provider):
     with transaction() as session:
         names = "SELECT count(*) FROM pg_indexes WHERE indexname = :name"
         assert session.scalar(text(names), {"name": f"hnsw_{index.hex}"}) == 0
+
+
+def test_jobs_due_at_the_same_time_run_in_order(api):
+    from kronrag.core.db import transaction
+    from kronrag.ingestion import jobs
+
+    base = api.base()
+    for n in range(6):
+        api.text(base, f"Ficha {n}.")
+    with transaction() as session:
+        expected = list(session.scalars(text("SELECT id FROM job ORDER BY id")))
+        # Reescribirlos al revés cambia el orden en que PostgreSQL los encuentra.
+        for job in reversed(expected):
+            change = "UPDATE job SET run_after = '2020-01-01Z' WHERE id = :id"
+            session.execute(text(change), {"id": job})
+    claimed = [jobs.claim() for _ in expected]
+    assert [job.id for job in claimed if job] == expected

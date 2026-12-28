@@ -80,7 +80,7 @@ jobs:
     env:
       KRONRAG_TEST_IMAGE: kronrag:ci
       # La última publicada: se actualiza desde ella.
-      KRONRAG_TEST_PREVIOUS: blandskron/kronrag:0.1.0
+      KRONRAG_TEST_PREVIOUS: blandskron/kronrag:0.2.0
     steps:
       - *checkout
       - *uv

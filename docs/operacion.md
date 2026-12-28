@@ -118,6 +118,8 @@ Una sola medición en un portátil con Windows y Docker Desktop, con otras tarea
 
 Haz una copia y lee el [registro de cambios](../CHANGELOG.md): alguna versión pide reindexar. Después, `git pull` y `docker compose up -d --wait`: las migraciones se aplican al arrancar. Volver atrás es restaurar la copia.
 
+**Con el kit**, desde la raíz del proyecto: `docker run --rm --pull always blandskron/kronrag init | tar -xf -` y `sh kronrag/kronrag.sh`. Sobrescribe `compose.yaml`, los guiones y la guía. No toca `.env`, `app.env` ni `compose.override.yaml`.
+
 ## Vigilar
 
 - `/health/live`: el proceso responde. `/health/ready`: la base de datos y los workers también. Un modelo caído no cuenta: reiniciar no lo arregla.
@@ -152,7 +154,7 @@ Separa los papeles: los contenedores que quieras con `KRONRAG_ROLE=api` y con `w
 
 ## Kubernetes
 
-[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.** Necesita la 0.2.0 o posterior.
+[deploy/kubernetes](../deploy/kubernetes) tiene la API y los workers por separado, sin disco propio. **PostgreSQL con pgvector y el S3 los pones tú.**
 
 ```bash
 kubectl create namespace kronrag

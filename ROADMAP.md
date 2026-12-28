@@ -2,11 +2,11 @@
 
 **Adónde va:** quien necesita un RAG se lo pide a su agente de código y en segundos lo tiene funcionando en su proyecto, sea cual sea. Quien prefiere hacerlo a mano descarga la imagen y tiene una consola y una API.
 
-Aquí está lo que falta y en qué orden. Lo terminado sale de aquí: está en el [registro de cambios](CHANGELOG.md).
+Aquí está **todo lo que falta**, y solo eso. Lo terminado sale de aquí y queda en el [registro de cambios](CHANGELOG.md).
 
 | Orden | Paquete | Al terminar se puede… |
 |---|---|---|
-| 1 | [Publicar lo hecho](#publicar-lo-hecho) | Descargar una imagen que haga lo que dice el README |
+| 1 | [Publicar la 0.3.0](#publicar-la-030) | Instalarlo solo con la imagen, siguiendo la guía |
 | 2 | [Integrar en segundos](#integrar-en-segundos) | Pedírselo a un agente y no tocar nada más |
 | 3 | [Pilotos](#pilotos) | Saber que sirve en proyectos reales: KronFlow, KronLearn y KronDocs |
 | 4 | [Fuentes](#fuentes) | Mantener una base al día con lo que cambia fuera |
@@ -16,10 +16,18 @@ Aquí está lo que falta y en qué orden. Lo terminado sale de aquí: está en e
 | 8 | [Versión 1.0](#versión-10) | Depender de él: contrato congelado |
 | — | [Después de la 1.0](#después-de-la-10) | Más estrategias, conectores, motores, grafos e imágenes |
 
-- **Un paquete es una versión menor**, y se publica entero. Dentro, las tareas van en el orden de la tabla.
-- Los tres primeros van en ese orden. Del 4 al 7 se reordenan por demanda, si se respetan las dependencias.
-- El identificador de una tarea no cambia aunque cambie de paquete.
-- No hay fechas: no hay velocidad medida. El tamaño (S, M, L) es relativo, no un compromiso.
+- **Un paquete es una versión menor**, y se publica entero. Los tres primeros van en ese orden; del 4 al 7, por demanda. Dentro, las tareas van en el orden de la tabla.
+- El identificador de una tarea no cambia. El tamaño (S, M, L) es relativo: no hay fechas, porque no hay velocidad medida.
+- Lo mantiene una persona: si un paquete crece más de la mitad, se recorta; no se baja un gate.
+- Lo que sirve a un solo proyecto se resuelve en ese proyecto, no aquí.
+
+## Decisiones del propietario
+
+| ID | Decisión | Hace falta para |
+|---|---|---|
+| P-03 | Activar en GitHub los avisos privados de seguridad, y proteger `main` y `develop` | **Que el formulario de [SECURITY.md](SECURITY.md) funcione:** hoy está apagado |
+| P-01 | Confirmar Apache-2.0 ([ADR-16](docs/decisiones.md#adr-16)) | Aceptar contribuciones |
+| P-02 | Color de KronRAG, y registrar su marca en KronDesignSystem | Que la consola tenga identidad propia. Mientras, usa la marca `blandskron` |
 
 ## Listo para cerrar un paquete
 
@@ -37,33 +45,28 @@ Un fallo se arregla o se escribe como límite; no se omite.
 | G8 Interfaz | Teclado, contraste y axe en claro y oscuro, móvil y escritorio |
 | G9 Documentación | Enlaces válidos; guías ejecutadas contra la imagen; `CHANGELOG` al día |
 
-Las pruebas usan modelos **simulados** o vectores grabados de uno real. Lo medido con modelos reales está en [evaluación](docs/evaluacion.md#medido-con-modelos-reales) y se repite con `deploy/benchmark.py`.
+## Publicar la 0.3.0
 
-## Publicar lo hecho
-
-La 0.2.0 está preparada en el código y Docker Hub sigue en la 0.1.0, que no trae modelo incluido, ni reordenado, ni datos sensibles, ni plazos, ni S3. Nada de lo demás importa hasta que esto salga.
+La 0.3.0 trae `kronrag init` y `kronrag load`, y se publica al llegar a `main`. Falta comprobarla como la recibirá la gente: hasta ahora se ha probado construida en local y en la CI.
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T6-08 | Publicar la 0.2.0 | — | En Docker Hub, para las dos arquitecturas; la [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con esa imagen. Se publica al llevarla a `main`: requiere autorización del propietario | S |
+| T6-08 | Comprobar la 0.3.0 publicada | Fusionar en `main` | La [guía para agentes](docs/agente.md), seguida desde un proyecto vacío con la imagen descargada, funciona en Windows, Linux y macOS. Ninguna versión se ha probado aún así | S |
 
 ## Integrar en segundos
 
-Ya existe el camino: una [guía](docs/agente.md), un [kit](deploy/local) y [llms.txt](llms.txt). Falta que necesite menos pasos, que cubra lo que hoy exige la consola y saber cuánto acierta un agente de verdad.
+Falta que necesite menos pasos, que cubra lo que hoy exige la consola y saber cuánto acierta un agente de verdad.
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
-| T6-09 | El kit sale de la imagen | T6-08 | `docker run … blandskron/kronrag init miapp` escribe la carpeta en Linux, macOS y Windows. Con la imagen basta: ni clonar ni descargar archivos sueltos, y la guía va dentro, en su versión | S |
-| T6-10 | Configuración declarativa | T6-09 | `kronrag apply` lee un archivo con conexiones, bases, búsqueda y claves; repetirlo no duplica, y dice qué cambiaría antes de cambiarlo. Los secretos van aparte. Sustituye a `preparar.py` | M |
-| T6-12 | Cargar una carpeta | — | `kronrag load` con `external_id` por ruta: sube lo nuevo y lo cambiado, borra lo que ya no está si se pide, espera y falla si algo falló | S |
+| T6-10 | Configuración declarativa | — | `kronrag apply` lee un archivo con conexiones, bases, búsqueda y claves; repetirlo no duplica, y dice qué cambiaría antes de cambiarlo. Los secretos van aparte. Sustituye a `preparar.py` | M |
 | T4-08 | Servidor MCP | — | Buscar y leer con los permisos de la clave; solo lectura. Un agente lo usa sin escribir código | M |
 | T6-02 | Ejemplos por lenguaje y framework | — | Django, FastAPI, Express, Next.js, Spring, .NET y Go; LangChain y LlamaIndex. Mínimos y ejecutados en CI | M |
 | T6-13 | Perfiles por uso | T6-10 | Atención al cliente, normas internas, documentación técnica y cursos: chunking, búsqueda e instrucciones de partida, cada uno comparado con el de fábrica en preguntas de su tipo. Si no mejora, no se incluye | M |
 | T6-14 | En inglés | — | Guía para agentes, README y mensajes de la API. `code` no cambia. Calidad medida también con documentos en inglés | M |
 | T6-11 | Medir la integración con agentes | T6-10 | Varios agentes, sin ayuda, contra proyectos de ejemplo distintos: cuántos terminan, en cuánto tiempo y si sus preguntas aciertan. Se publica también lo que falla | M |
 
-- **T4-08** ya no espera a los roles: la clave tiene hoy alcances y bases, y con eso basta para leer.
-- **Hasta T6-11, «en segundos» es una meta.** Lo medido, en un portátil y con las imágenes ya descargadas: el kit tarda entre 25 y 35 segundos en dejar la instancia, la base y la clave. Descargarlas y conectar la aplicación va aparte.
+**Hasta T6-11, «en segundos» es una meta.** Lo medido, en un portátil y con las imágenes ya descargadas: entre 25 y 35 segundos en dejar la instancia, la base y la clave. Descargarlas y conectar la aplicación va aparte.
 
 ## Pilotos
 
@@ -75,7 +78,7 @@ Revisados el 26-12-2026, leyendo su código. Van de menos a más riesgo. **Cambi
 | **KronLearn** | Ninguno. El acompañante responde sin leer el curso (`continue_chat`, en `coaching`) | Una función nueva: responder con el material del curso y citarlo |
 | **KronDocs** | Uno completo: pgvector, texto completo, RRF, citas y reordenado opcional, con **el mismo modelo** que trae KronRAG | Poco en calidad. Sí, dejar de mantener su propia ingestión y búsqueda |
 
-Lo que piden y sirve a cualquiera:
+Primero, lo que piden y sirve a cualquiera; después, los pilotos:
 
 | ID | Tarea | Depende | Está hecho cuando | Tamaño |
 |---|---|---|---|---|
@@ -83,11 +86,6 @@ Lo que piden y sirve a cualquiera:
 | T6-16 | Una base por cliente | — | Un alcance crea y borra bases sin ser `admin`; la base lleva un identificador tuyo, único; listar 1000 bases va paginado y sin una consulta por base | M |
 | T6-17 | Filtrar por tus identificadores | — | Las consultas admiten `external_ids`, y no solo los `document_ids` de KronRAG | S |
 | T4-07 | Webhooks | — | Firmados, con reintento y registro: avisan de que un documento está listo o falló, sin preguntar en bucle | M |
-
-Y los pilotos:
-
-| ID | Tarea | Depende | Está hecho cuando | Tamaño |
-|---|---|---|---|---|
 | T6-03 | KronFlow | T6-15, T6-16, T6-17 | Sus pruebas pasan; calidad comparada con su búsqueda actual | L |
 | T6-05 | KronLearn | T6-16 | El acompañante cita la lección; sin KronRAG, responde como hoy | M |
 | T6-04 | KronDocs | T6-03, T4-07 | Permisos por persona, de punta a punta, y una comparación con las mismas preguntas. **Si no gana, no se hace** | L |
@@ -150,7 +148,7 @@ Necesita los paquetes 1 a 3 y lo que se haya publicado del 4 al 7.
 
 ## Después de la 1.0
 
-Se eligen por demanda. Las estrategias nuevas nacen apagadas y se comparan con el [conjunto de referencia](tests/reference).
+Se eligen por demanda. Las estrategias nuevas nacen apagadas y se comparan con el [conjunto de referencia](tests/reference). Si un tercer conector copia código de otro, se corrige antes el contrato.
 
 | ID | Tarea | Está hecho cuando | Tamaño |
 |---|---|---|---|
@@ -179,15 +177,3 @@ Se eligen por demanda. Las estrategias nuevas nacen apagadas y se comparan con e
 | **Imágenes**, como experimentos | | | |
 | T10-01 | Embeddings de imagen y texto | Se sabe si encuentra gráficos que el texto extraído pierde | L |
 | T10-02 | Página como imagen | Se sabe si compensa su almacenamiento | L |
-
-## Riesgos del plan
-
-| Riesgo | Señal | Respuesta |
-|---|---|---|
-| Alcance excesivo para un solo mantenedor | Un paquete crece más de la mitad | Se recorta el paquete; no se baja un gate |
-| Los conectores crecen sin fin | Un tercer conector copia código de otro | Se corrige el contrato antes de seguir |
-| Calidad que no se generaliza | Mejora en el conjunto propio y empeora en otro | Se publican los dos; no cambia el valor por defecto |
-| BM25 en SQL no escala | p95 por encima de 200 ms en una base real; con datos sintéticos ya se supera a 20 000 fragmentos | Adaptador `pg_textsearch` ([ADR-06](docs/decisiones.md#adr-06)) |
-| KronDesignSystem es alfa | Cambio incompatible | Copia fijada con hash |
-| La guía se cumple, pero la integración es mala | Un agente termina y las preguntas de la persona no aciertan | T6-11 mide el resultado, no solo que arranque |
-| Los pilotos piden cosas solo suyas | Una tarea sirve a un proyecto y a ninguno más | Se resuelve en ese proyecto, no aquí |
