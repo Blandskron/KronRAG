@@ -27,6 +27,10 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 - Al cargar el mismo contenido con otro título, se seguía encontrando por el anterior. Además, ese título no pasaba por las reglas de datos sensibles de la base.
 - Borrar un documento justo cuando empezaba a procesarse hacía fallar su trabajo, que se repetía sin necesidad.
 
+### Corregido
+
+- Los ejemplos con `curl` de la [guía para agentes](docs/agente.md) fallaban con `400` en Git Bash para Windows, por las tildes. Ahora valen igual en Windows, Linux y macOS.
+
 ## 0.3.0
 
 **Al actualizar desde la 0.2.0:** no hay migraciones ni hace falta reindexar. Si usas el kit, [repite `init`](docs/operacion.md#actualizar).

@@ -54,7 +54,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | Cargas en orden con `source_version`, y bajas por `external_id` | Sí | [Orden](tests/test_order.py), con 1000 operaciones barajadas | No |
 | OCR, tablas de PDF, MCP, webhooks, conectores, roles, cuotas, otro motor vectorial | No | — | — |
 
-**Nunca probado:** la guía con la imagen descargada, macOS, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
+**Nunca probado:** la guía completa en macOS, Amazon S3, OpenAI, Azure, Ollama y vLLM reales, más de 20 000 fragmentos, consultas simultáneas, documentos largos o de una empresa real, lector de pantalla y una revisión de seguridad externa.
 
 ### Deuda encontrada al leer el código
 
@@ -199,7 +199,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 
 ### 0.3.0: comprobar lo publicado
 
-Se publicó el 27-12-2026, para `amd64` y `arm64`. Falta probarla descargada.
+Se publicó el 27-12-2026, para `amd64` y `arm64`. [Comprobada](docs/operacion.md#comprobado-con-la-imagen-publicada) en Linux y, con salvedades, en Windows. En macOS está probada la actualización. Faltan ahí la guía completa, con [guide.yml](.github/workflows/guide.yml), y repetir Windows descargándola.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|

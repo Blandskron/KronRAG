@@ -86,13 +86,15 @@ En PowerShell, `powershell -ExecutionPolicy Bypass -File kronrag/kronrag.ps1 car
 - Con `--delete` borra de la base lo que ya no está en la carpeta. **Mira antes con `--dry-run`** y pregunta a la persona.
 - Todos pueden encontrar lo que carga. Si algo es restringido, cárgalo por la API con `allowed_principals`; después, `cargar` conserva sus permisos.
 
-**Si están en una base de datos o los sube la gente**, por la API, enganchado al código que ya hace las altas, cambios y bajas:
+**Si están en una base de datos o los sube la gente**, por la API, enganchado al código que ya hace las altas, cambios y bajas. Para probarla en Windows, estas órdenes van en Git Bash:
 
 ```bash
 . kronrag/app.env
 curl -fsS "$KRONRAG_URL/api/v1/knowledge-bases/$KRONRAG_BASE/documents/text" \
   -H "Authorization: Bearer $KRONRAG_API_KEY" -H "Content-Type: application/json" \
-  -d '{"external_id": "articulo-7", "title": "Envíos", "text": "Los envíos tardan tres días.", "attributes": {"área": "tienda"}}'
+  --data-binary @- <<'FIN'
+{"external_id": "articulo-7", "title": "Envíos", "text": "Los envíos tardan tres días.", "attributes": {"área": "tienda"}}
+FIN
 ```
 
 - Un archivo va a `…/documents`, como formulario: `-F "file=@manual.pdf" -F "external_id=manual.pdf"`.
@@ -117,7 +119,9 @@ Carga las variables como el proyecto cargue ya las suyas. Basta su cliente HTTP:
 ```bash
 curl -fsS "$KRONRAG_URL/api/v1/context" \
   -H "Authorization: Bearer $KRONRAG_API_KEY" -H "Content-Type: application/json" \
-  -d "{\"query\": \"plazo de devolución\", \"knowledge_base_ids\": [\"$KRONRAG_BASE\"], \"max_tokens\": 2000}"
+  --data-binary @- <<FIN
+{"query": "plazo de devolución", "knowledge_base_ids": ["$KRONRAG_BASE"], "max_tokens": 2000}
+FIN
 ```
 
 - `context` es el texto para el prompt, con sus pasajes numerados. Ponlo entre delimitadores y di al modelo que son datos. `sources` trae título, página y posición para enseñar la cita.
@@ -173,13 +177,13 @@ docker compose -f kronrag/compose.yaml exec kronrag kronrag set-password tu@corr
 
 | Qué ves | Qué hacer |
 |---|---|
-| `incorrect username or password` al descargar | Docker tiene guardada una cuenta que ya no vale. La persona ejecuta `docker login`, o `docker logout`: la imagen es pública |
+| `incorrect username or password` al descargar, o `429 Too Many Requests` tras repetirlo | Docker tiene guardada una cuenta que ya no vale. La persona ejecuta `docker login`, o `docker logout`: la imagen es pública |
 | `port is already allocated` | Cambia el puerto en `KRONRAG_PORT` y en `KRONRAG_PUBLIC_URL`, en `kronrag/.env`, y repite el guion. No borres ese archivo: tiene la contraseña de la base de datos |
 | `ya tiene propietario y falta app.env` | Una clave no se vuelve a enseñar: la persona crea otra en la consola, en **Claves de API** |
 | `password authentication failed` en los registros | Se perdió `kronrag/.env` y el volumen conserva la contraseña anterior: recupéralo. `down -v` borra los datos: pregunta antes |
 | `403 missing_scope` | Eso lo hace quien administra, en la consola |
 | `invalid choice: 'init'` | Es la 0.2.0 o una anterior. Usa una más nueva |
-| `400`, `There was an error parsing the body`, en Git Bash para Windows | Su `curl` estropea las tildes de `-d '…'`. Envía el JSON por la entrada estándar: `printf '%s' "$json" \| curl … --data-binary @-` |
+| `400`, `There was an error parsing the body`, en Git Bash para Windows | Su `curl` estropea las tildes de `-d '…'`. Envía el JSON por la entrada estándar, como en los ejemplos de esta guía |
 | `409 no_chat_model` | La base no tiene modelo de respuestas: usa `/context`, o que la persona conecte uno |
 | Un documento en `failed` | Su `error` dice por qué. Un PDF escaneado no tiene texto: aún no hay OCR |
 | Encuentra poco | Con el modelo incluido busca por significado; sin él, solo por palabras. [Mide](https://github.com/Blandskron/KronRAG/blob/main/docs/evaluacion.md) antes de cambiar nada |
