@@ -42,6 +42,7 @@ uv run python deploy/check_image.py kronrag:local
 KRONRAG_TEST_KUBERNETES=kronrag:local uv run pytest tests/test_kubernetes.py   # antes: docker pull versity/versitygw:v1.12.0
 KRONRAG_TEST_OBSERVABILITY=1 KRONRAG_TEST_S3=1 uv run pytest tests/test_observability.py tests/test_s3.py
 
+python deploy/check_guide.py new         # la guía con la imagen publicada; o upgrade
 uv run python deploy/openapi.py          # si cambia la API a propósito
 uv run python deploy/update_vendor.py    # KronDesignSystem, Swagger UI y ReDoc
 uv run --with numpy python deploy/measure.py   # rendimiento

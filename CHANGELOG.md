@@ -14,6 +14,10 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 - Cargar sin `external_id` un contenido que ya está en un documento restringido devuelve ese documento, sin tocarlo, si la petición no habla de permisos. Antes daba `409 duplicate_with_other_access`, que queda para cuando pide otros.
 
+### Corregido
+
+- Los ejemplos con `curl` de la [guía para agentes](docs/agente.md) fallaban con `400` en Git Bash para Windows, por las tildes. Ahora valen igual en Windows, Linux y macOS.
+
 ## 0.3.0
 
 **Al actualizar desde la 0.2.0:** no hay migraciones ni hace falta reindexar. Si usas el kit, [repite `init`](docs/operacion.md#actualizar).

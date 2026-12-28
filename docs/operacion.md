@@ -120,6 +120,24 @@ Haz una copia y lee el [registro de cambios](../CHANGELOG.md): alguna versión p
 
 **Con el kit**, desde la raíz del proyecto: `docker run --rm --pull always blandskron/kronrag init | tar -xf -` y `sh kronrag/kronrag.sh`. Sobrescribe `compose.yaml`, los guiones y la guía. No toca `.env`, `app.env` ni `compose.override.yaml`.
 
+### Comprobado con la imagen publicada
+
+El 28 de diciembre de 2026, siguiendo la [guía para agentes](agente.md) desde un proyecto vacío con [check_guide.py](../deploy/check_guide.py), que ejecuta las órdenes escritas en ella. Imagen `blandskron/kronrag:0.3.0`, `sha256:887c82cd32c5bdc921e412a4fa33acca0b5e502c3f4dc2521d4aff6bb923b858`.
+
+| Sistema | Guía completa | De la 0.2.0 a la 0.3.0 |
+|---|---|---|
+| Linux `amd64`: Debian 13 y Docker 29.10, en un contenedor aparte | Sí | Sí |
+| Windows 11, PowerShell 5.1 y Docker Desktop 29.9 | Con dos salvedades | Sí, con la primera |
+| Linux `amd64` y `arm64`, en los equipos de GitHub | Sí | Sí |
+| macOS 15 con Intel y Colima, en los de GitHub | Sin terminar: se acabó el tiempo | Sí |
+
+- **Primera salvedad:** Docker Desktop tenía una cuenta caducada. La imagen, con esa misma huella, se pasó desde el otro motor, y `init` se ejecutó sin `--pull always`.
+- **Segunda:** con la guía que trae la 0.3.0, cargar un texto por la API falla con `400` en Git Bash. Se probó con la corregida, que irá en la próxima versión.
+- Al actualizar se conservan `.env`, `app.env`, los documentos con sus identificadores, permisos y atributos, los originales y los resultados con su puntuación. `kronrag verify` termina bien.
+- Son cuatro documentos cortos. No dice nada de una instalación grande.
+
+Repítelo con `python deploy/check_guide.py new` y `python deploy/check_guide.py upgrade`. El flujo [guide.yml](../.github/workflows/guide.yml) hace lo mismo en Linux y macOS. Con Docker Desktop para Mac y con Apple Silicon no se ha probado.
+
 ## Vigilar
 
 - `/health/live`: el proceso responde. `/health/ready`: la base de datos y los workers también. Un modelo caído no cuenta: reiniciar no lo arregla.
