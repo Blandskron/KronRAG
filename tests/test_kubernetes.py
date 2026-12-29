@@ -168,15 +168,26 @@ def test_api_and_workers_run_and_scale_on_their_own(cluster):
         body = {"query": "expediente", "knowledge_base_ids": [base]}
         assert len(http.post("/api/v1/search", json=body).json()["results"]) == 6
 
-        # Se va una API de golpe y el servicio sigue: la otra responde.
-        gone = cluster.pods("api")[0]
-        cluster("delete", gone, "--wait=false")
-        answers = []
-        limit = time.monotonic() + 15
-        while time.monotonic() < limit:
-            answers.append(http.post("/api/v1/search", json=body).status_code)
-            time.sleep(0.1)
-        assert set(answers) == {200}
+        # Se va una API de golpe y las conexiones nuevas al servicio siguen funcionando.
+        # Un socket ya abierto queda ligado a su pod: Kubernetes no lo migra a otra API.
+        # No reutilizamos esos sockets; tampoco reintentamos una conexión nueva si falla.
+        with httpx.Client(
+            base_url=cluster.url,
+            headers={"Authorization": http.headers["Authorization"]},
+            limits=httpx.Limits(max_keepalive_connections=0),
+            timeout=30,
+        ) as probe:
+            gone = cluster.pods("api")[0]
+            cluster("delete", gone, "--wait=false")
+            answers = []
+            limit = time.monotonic() + 15
+            while time.monotonic() < limit:
+                response = probe.post("/api/v1/search", json=body)
+                answers.append(response.status_code)
+                response.raise_for_status()
+                assert len(response.json()["results"]) == 6
+                time.sleep(0.1)
+            assert set(answers) == {200}
         cluster.settle("kronrag-api")
 
     shown = cluster("exec", "deployment/kronrag-worker", "--", "kronrag", "verify")
