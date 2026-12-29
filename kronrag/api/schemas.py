@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from kronrag.access.actor import Scope
 from kronrag.chunking import ChunkingConfig
+from kronrag.evaluation.labels import PassageLabel, validate_labels
 from kronrag.ingestion.sensitive import SensitiveRules
 from kronrag.retrieval.config import RetrievalConfig
 
@@ -591,19 +592,6 @@ class AnswerOut(Out):
 # --- Evaluación ---
 
 
-class PassageLabel(In):
-    external_id: Annotated[str, StringConstraints(min_length=1, max_length=500)]
-    char_start: int = Field(ge=0)
-    char_end: int = Field(gt=0)
-    text: Annotated[str, StringConstraints(min_length=1, max_length=8000)]
-
-    @model_validator(mode="after")
-    def _span(self) -> Self:
-        if self.char_end - self.char_start != len(self.text):
-            raise ValueError("El texto literal debe ocupar el intervalo indicado.")
-        return self
-
-
 class CaseIn(In):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
     relevant: Annotated[
@@ -635,11 +623,7 @@ class CaseIn(In):
             raise ValueError("faltan los documentos de «relevant», o «answerable»: false")
         if not self.answerable and (self.relevant or self.facts or self.passages):
             raise ValueError("si no tiene respuesta, no lleva «relevant», «facts» ni «passages»")
-        spans = {(p.external_id, p.char_start, p.char_end) for p in self.passages}
-        if len(spans) != len(self.passages):
-            raise ValueError("Hay pasajes repetidos.")
-        if any(p.external_id not in self.relevant for p in self.passages):
-            raise ValueError("Los pasajes deben pertenecer a documentos de «relevant».")
+        validate_labels(self.passages, self.relevant)
         return self
 
 

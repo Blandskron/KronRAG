@@ -11,9 +11,10 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from pydantic import TypeAdapter
 
-from kronrag.api.schemas import CaseIn
 from kronrag.evaluation import metrics
+from kronrag.evaluation.labels import Labels, validate_labels
 
 
 def load(path: Path) -> list[dict[str, Any]]:
@@ -28,9 +29,8 @@ def load(path: Path) -> list[dict[str, Any]]:
                 continue
             valid = isinstance(case["query"], str) and bool(case["relevant"])
             if "passages" in case:
-                CaseIn.model_validate(
-                    {name: value for name, value in case.items() if name not in ("id", "split")}
-                )
+                labels = TypeAdapter(Labels).validate_python(case["passages"])
+                validate_labels(labels, case["relevant"])
         except (ValueError, KeyError, TypeError) as error:
             raise SystemExit(f"Línea {number}: no es un caso válido.") from error
         if not valid:
