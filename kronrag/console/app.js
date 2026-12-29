@@ -562,7 +562,14 @@ async function jobsPage() {
   if (items.some((j) => ["queued", "running"].includes(j.status))) again(3000);
   const kinds = { ingest: "Procesar documento", reindex: "Reindexar", purge: "Borrar archivos", evaluate: "Evaluar", retain: "Borrar lo vencido" };
   return h("div", { class: "app-stack" }, heading("Trabajos"),
-    table("Trabajos", ["Trabajo", "Estado", "Intentos", "Creado", "Detalle"], items.map((j) => [kinds[j.kind] ?? j.kind, state(j.status), j.attempts, date(j.created_at), j.error ?? (j.progress.documents ? `${number(j.progress.documents)} documentos` : "")]), "Todavía no hay ninguno."));
+    table("Trabajos", ["Trabajo", "Estado", "Intentos", "Creado", "Detalle", "Acción"], items.map((j) => [
+      kinds[j.kind] ?? j.kind, state(j.status), j.attempts, date(j.created_at),
+      j.error ?? (j.progress.documents ? `${number(j.progress.documents)} documentos` : ""),
+      j.status === "queued" && ["ingest", "reindex", "evaluate"].includes(j.kind) && !j.payload.reprocess
+        ? button("Cancelar", confirmed("¿Cancelar este trabajo?", "No se ejecutará; si ya empezó, no se puede interrumpir.", "Cancelar trabajo", async () => {
+          await post(`/jobs/${j.id}/cancel`); say("Trabajo cancelado."); route();
+        }), { "data-variant": "danger" }) : "—",
+    ]), "Todavía no hay ninguno."));
 }
 
 async function auditPage() {

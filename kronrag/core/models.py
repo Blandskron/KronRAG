@@ -374,7 +374,9 @@ class Job(_Owned):
     __tablename__ = "job"
     __table_args__ = (
         Index("ix_job_next", "run_after", postgresql_where=text("status IN ('queued', 'running')")),
-        CheckConstraint("status IN ('queued', 'running', 'succeeded', 'failed')", name="status"),
+        CheckConstraint(
+            "status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')", name="status"
+        ),
     )
 
     kind: Mapped[str] = mapped_column(String(32))
@@ -392,6 +394,22 @@ class Job(_Owned):
     error_code: Mapped[str | None] = mapped_column(String(64))
     error: Mapped[str | None] = mapped_column(Text)
     finished_at: Mapped[datetime | None]
+
+
+class JobDispatch(_Owned):
+    """Último turno concedido a cada base; los trabajos de sistema tienen su propio turno."""
+
+    __tablename__ = "job_dispatch"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "knowledge_base_id", postgresql_nulls_not_distinct=True
+        ),
+    )
+
+    knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("knowledge_base.id", ondelete="CASCADE"), index=True
+    )
+    last_claimed_at: Mapped[datetime]
 
 
 class EvaluationSet(_Owned):

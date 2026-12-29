@@ -6,13 +6,16 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from kronrag.access.actor import Actor
 from kronrag.core import metrics, tracing
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
-from kronrag.core.models import Job, now
+from kronrag.core.errors import Conflict, NotFound
+from kronrag.core.models import Job, JobDispatch, now
 
 
 class LeaseLost(Exception):
@@ -51,28 +54,104 @@ def enqueue(
 
 
 def claim() -> Claimed | None:
-    """El siguiente trabajo, o uno cuyo worker murió."""
+    """Turno menos ocupado, después el que lleva más tiempo sin recibir trabajo."""
     with transaction() as session:
+        # Serializa solo la elección, nunca la ejecución. Compartido por procesos y pods.
+        # La siguiente consulta ve el turno confirmado por el worker que salió del cerrojo.
+        session.execute(select(func.pg_advisory_xact_lock(7205759403792795)))
+        instant = now()
+        active = (
+            select(Job.organization_id, Job.knowledge_base_id, func.count().label("total"))
+            .where(Job.status == "running", Job.locked_until >= instant)
+            .group_by(Job.organization_id, Job.knowledge_base_id)
+            .subquery()
+        )
         job = session.scalar(
             select(Job)
+            .outerjoin(
+                active,
+                and_(
+                    Job.organization_id == active.c.organization_id,
+                    Job.knowledge_base_id.is_not_distinct_from(active.c.knowledge_base_id),
+                ),
+            )
+            .outerjoin(
+                JobDispatch,
+                and_(
+                    Job.organization_id == JobDispatch.organization_id,
+                    Job.knowledge_base_id.is_not_distinct_from(JobDispatch.knowledge_base_id),
+                ),
+            )
             .where(
                 or_(
-                    (Job.status == "queued") & (Job.run_after <= now()),
-                    (Job.status == "running") & (Job.locked_until < now()),
+                    (Job.status == "queued") & (Job.run_after <= instant),
+                    (Job.status == "running") & (Job.locked_until < instant),
                 )
             )
-            # A la misma hora, por orden de llegada: los identificadores son UUIDv7.
-            .order_by(Job.run_after, Job.id)
+            .order_by(
+                func.coalesce(active.c.total, 0),
+                JobDispatch.last_claimed_at.asc().nulls_first(),
+                Job.run_after,
+                Job.id,
+            )
             .limit(1)
-            .with_for_update(skip_locked=True)
+            .with_for_update(of=Job, skip_locked=True)
         )
         if job is None:
             return None
+        # Una espera de reintento empieza cuando vuelve a ser elegible; un arrendamiento
+        # vencido empieza al vencer. No se cuenta el tiempo de ejecución anterior.
+        eligible = job.locked_until if job.status == "running" else job.run_after
+        if eligible is None:
+            raise RuntimeError("Trabajo elegible sin fecha.")
+        seconds = max(0.0, (instant - eligible).total_seconds())
         job.status = "running"
         job.attempts += 1
         job.lease = uuid.uuid4()
-        job.locked_until = now() + timedelta(seconds=settings().job_lease)
-        return Claimed(job.id, job.kind, job.payload, job.organization_id, job.attempts, job.lease)
+        job.locked_until = instant + timedelta(seconds=settings().job_lease)
+        session.execute(
+            insert(JobDispatch)
+            .values(
+                organization_id=job.organization_id,
+                knowledge_base_id=job.knowledge_base_id,
+                last_claimed_at=instant,
+            )
+            .on_conflict_do_update(
+                index_elements=[JobDispatch.organization_id, JobDispatch.knowledge_base_id],
+                set_={"last_claimed_at": instant},
+            )
+        )
+        claimed = Claimed(
+            job.id, job.kind, job.payload, job.organization_id, job.attempts, job.lease
+        )
+    metrics.JOB_WAIT_SECONDS.labels(claimed.kind).observe(seconds)
+    return claimed
+
+
+def cancel(session: Session, actor: Actor, job_id: uuid.UUID) -> tuple[Job, bool]:
+    """Cancela antes del arrendamiento. No se interrumpe un worker ni un borrado obligatorio."""
+    query = select(Job).where(Job.id == job_id, Job.organization_id == actor.organization_id)
+    if actor.knowledge_bases is not None:
+        query = query.where(Job.knowledge_base_id.in_(actor.knowledge_bases))
+    job = session.scalar(query.with_for_update())
+    if job is None:
+        raise NotFound("No existe ese trabajo.")
+    if job.kind == "ingest":
+        actor.require("documents:write")
+    else:
+        actor.require("admin")
+    if job.kind not in {"ingest", "reindex", "evaluate"} or job.payload.get("reprocess"):
+        raise Conflict(
+            "Este trabajo de mantenimiento no se puede cancelar.", code="job_not_cancellable"
+        )
+    if job.status == "cancelled":
+        return job, False
+    if job.status != "queued":
+        raise Conflict("Solo se puede cancelar un trabajo en cola.", code="job_not_queued")
+    job.status, job.finished_at = "cancelled", now()
+    job.error_code, job.error = "cancelled", "Cancelado antes de ejecutarse de nuevo."
+    job.lease = job.locked_until = None
+    return job, True
 
 
 def renew(claimed: Claimed) -> bool:

@@ -9,8 +9,9 @@ from fastapi import APIRouter, Header, Query, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import func, select, text
 
+from kronrag.access import audit as audit_log
 from kronrag.api import schemas
-from kronrag.api.deps import Admin, Reader
+from kronrag.api.deps import Admin, JobCanceller, Reader
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
 from kronrag.core.errors import NotFound, Unauthorized
@@ -24,7 +25,8 @@ from kronrag.core.models import (
     QueryRecord,
     now,
 )
-from kronrag.ingestion import jobs, retention
+from kronrag.evaluation import runs
+from kronrag.ingestion import jobs, pipeline, retention
 
 router = APIRouter()
 probes = APIRouter(include_in_schema=False)
@@ -70,6 +72,22 @@ def get_job(job_id: uuid.UUID, actor: Reader) -> schemas.JobOut:
             actor.knowledge_bases is not None and job.knowledge_base_id not in actor.knowledge_bases
         ):
             raise NotFound("No existe ese trabajo.")
+        return _job(job)
+
+
+@router.post("/jobs/{job_id}/cancel", tags=["Trabajos"], summary="Cancelar un trabajo en cola")
+def cancel_job(job_id: uuid.UUID, actor: JobCanceller) -> schemas.JobOut:
+    """No interrumpe trabajos en curso. Repetir una cancelación devuelve el mismo estado."""
+    with transaction() as session:
+        job, changed = jobs.cancel(session, actor, job_id)
+        if changed:
+            if job.kind == "ingest":
+                pipeline.cancel_ingest(session, job)
+            elif job.kind == "reindex":
+                pipeline.reindex_failed(session, job, "cancelled", job.error or "Cancelado.")
+            else:
+                runs.failed(session, job, "cancelled", job.error or "Cancelado.")
+            audit_log.record(session, actor, "job.cancel", job.id)
         return _job(job)
 
 

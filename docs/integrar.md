@@ -39,6 +39,25 @@ Envía ese cuerpo a `POST /api/v1/knowledge-bases`. La primera vez responde `201
 - **Pon tu propio `external_id`.** Cargar otra vez el mismo crea una versión; si el contenido no cambió, `duplicate` es `true` y no se gasta nada.
 - **Al cargarlo otra vez, lo que no mandes se conserva:** título, `attributes`, `allowed_principals` y `source_uri`. Para quitarlos, dilo: `"attributes": {}` y `"allowed_principals": null`, que deja el documento a la vista de toda la base. En un formulario es el texto `null`; un campo vacío no cambia nada. **Hasta la 0.3.0 era al revés:** lo que no se repetía se quitaba.
 
+### Cancelar un trabajo en cola
+
+La carga devuelve `job_id`. Consulta `GET /jobs/{job_id}`; si está en cola,
+`POST /jobs/{job_id}/cancel` devuelve el trabajo con `status: cancelled`.
+Repetir la llamada no provoca otro cambio. Si ya está en curso o terminó, la API
+devuelve 409 (`job_not_queued`). El borrado obligatorio de archivos, el mantenimiento
+de plazos y la reprocesación por reglas de datos sensibles no se pueden cancelar
+(`job_not_cancellable`). No se detiene la ejecución activa.
+
+- Ingesta: clave con `documents:write`, dentro de sus bases autorizadas. Una versión
+  nueva cancelada queda `failed` con `error_code: cancelled`; si era la última,
+  puede reintentarse por `POST /documents/{id}/retry`. La versión anterior publicada
+  permanece accesible; otro trabajo de la misma versión no se cancela.
+- Reindexado o evaluación: `admin`, dentro de sus bases autorizadas. El índice
+  anterior sigue activo y se puede pedir otro reindexado; la evaluación queda fallida
+  sin métricas nuevas. No equivale a borrar documentos ni resultados previos.
+- Los trabajos de otra organización o base no permitida devuelven 404. Se registra
+  `job.cancel` una vez en la auditoría, dentro de la misma transacción.
+
 ### Cambiar permisos y atributos en bloque
 
 `PATCH /knowledge-bases/{id}/documents`, con una clave `documents:write` autorizada en esa base:

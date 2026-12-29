@@ -22,6 +22,12 @@ JOB_SECONDS = Histogram(
     ["kind"],
     buckets=(0.1, 0.5, 1, 5, 15, 60, 300, 1800),
 )
+JOB_WAIT_SECONDS = Histogram(
+    "kronrag_job_wait_seconds",
+    "Tiempo elegible en cola antes de recibir un turno",
+    ["kind"],
+    buckets=(0.1, 0.5, 1, 5, 15, 60, 300, 1800, 7200),
+)
 QUEUE = Gauge("kronrag_jobs_waiting", "Trabajos por estado", ["status"])
 CHUNKS = Counter("kronrag_chunks_indexed_total", "Fragmentos indexados")
 PROVIDER = Counter("kronrag_provider_calls_total", "Llamadas a modelos", ["operation", "result"])
@@ -29,6 +35,7 @@ TOKENS = Counter("kronrag_provider_tokens_total", "Tokens que informa el proveed
 
 # A cero desde el principio: Prometheus no ve crecer un contador que nace ya con su primer fallo.
 for _kind in ("ingest", "reindex", "purge", "evaluate", "retain"):
+    JOB_WAIT_SECONDS.labels(_kind)
     for _result in ("ok", "retry", "failed", "lost"):
         JOBS.labels(_kind, _result)
 for _operation in ("embeddings", "rerank", "chat"):

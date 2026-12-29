@@ -19,6 +19,7 @@ from kronrag.core.models import (
     Document,
     EvaluationRun,
     EvaluationSetVersion,
+    Job,
     KnowledgeBase,
     KnowledgeIndex,
     now,
@@ -339,7 +340,7 @@ def execute(claimed: Claimed) -> None:
         finished.metrics = metrics.summarize(progress.results)
 
 
-def failed(session: Session, claimed: Claimed, _code: str, detail: str) -> None:
+def failed(session: Session, claimed: Claimed | Job, _code: str, detail: str) -> None:
     run = session.get(EvaluationRun, uuid.UUID(claimed.payload["run_id"]))
     if run is not None:
         run.status, run.error, run.finished_at = "failed", detail, now()

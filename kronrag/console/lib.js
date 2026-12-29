@@ -56,7 +56,7 @@ const STATES = {
   ready: ["Listo", "success"], active: ["Activo", "success"], succeeded: ["Hecho", "success"],
   grounded: ["Con citas", "success"], processing: ["En proceso", null], queued: ["En cola", null],
   running: ["En curso", null], building: ["Construyendo", null], superseded: ["Sustituida", null],
-  failed: ["Falló", "error"], unverified: ["Sin citas", "warning"], no_evidence: ["Sin evidencia", "warning"],
+  cancelled: ["Cancelado", "warning"], failed: ["Falló", "error"], unverified: ["Sin citas", "warning"], no_evidence: ["Sin evidencia", "warning"],
 };
 export function state(name) {
   const [label, status] = STATES[name] ?? [name, null];
