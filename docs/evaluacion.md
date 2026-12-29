@@ -349,7 +349,7 @@ y las medidas no son representativas de documentos escaneados de clientes.
 | Tabla | 12 | 0,00 % | 11,40 % | 976,84 ms | 6016,97 ms |
 | Todas | 40 | 0,00 % | 14,32 % | 1366,62 ms | 4034,68 ms |
 
-| Medida | Tesseract 5.5.0 + spa | Docling Serve 1.21.0 CPU + EasyOCR es |
+| Medida | Tesseract 5.5.0 + spa | Docling Serve 1.21.0 CPU (OCR solicitado) |
 |---|---:|---:|
 | Páginas procesadas sin fallo | 40/40 | 40/40 |
 | Tablas con forma correcta | 0/12 | 12/12 |
@@ -364,7 +364,9 @@ no equivale a RSS. Los tiempos de página incluyen transporte y arranque en frí
 del modelo en la primera petición, no la construcción o descarga de imágenes.
 Tesseract se ejecutó con `spa` (paquete 1:4.1.0-2), PSM 3 y Poppler 25.03.0-5+deb13u4,
 sin red. Docling usó el digest fijado en el guion, OCR forzado, estructura de tabla
-en modo accurate y salida textual/HTML. Que el texto corrido de Tesseract sea exacto
+en modo accurate y salida textual/HTML. La opción anterior `ocr_engine=easyocr`
+está obsoleta en esta versión; esa prueba no verificó qué motor se ejecutó.
+No se atribuyen sus resultados a EasyOCR. Que el texto corrido de Tesseract sea exacto
 no significa que entregue las celdas ni su procedencia.
 
 ### Licencias y decisión de OCR
@@ -400,6 +402,63 @@ de producción ni se desbloquean T3-07 y T3-15 hasta elegir con evidencia.
 
 ~~~bash
 uv run --locked python deploy/compare_ocr.py carpeta
+~~~
+
+## Segunda comparación de OCR y estructura (29-12-2026)
+
+[CI real, PR #40](https://github.com/Blandskron/KronRAG/actions/runs/52598996770/job/162759695107)
+y [patrón e informe por página](https://github.com/Blandskron/KronRAG/actions/runs/52598996770/artifacts/18179420836),
+SHA-256 del ZIP
+`8c174f46b6cc2205bc092d8f8297dc0fafd6406f37d352fb20f33a90d4b764f8`
+(retención de 30 días). El [guion](../deploy/compare_ocr_structure.py) reserva otras 40
+páginas: 12 simples, 12 a dos columnas, 8 tablas con cuadrícula completa, 4 con
+líneas horizontales y 4 sin bordes. Varían tamaños, tipografía, posición y filas/columnas.
+Se mide el mismo CER, forma exacta y celdas exactas, sin corregir la verdad de referencia
+después de observar resultados. Un motor que no reconstruye la forma no recibe crédito
+por sus celdas. Los cuatro procesaron 40/40 páginas, sin falsos positivos de tablas.
+
+| Medida | Tesseract texto | Tesseract + geometría | Docling preset EasyOCR | Docling preset Tesseract |
+|---|---:|---:|---:|---:|
+| CER global | 11,1278 % | 11,1278 % | 4,9195 % | 9,4466 % |
+| CER simple | 0,2328 % | 0,2328 % | 4,9606 % | 1,3610 % |
+| CER columnas | 16,5531 % | 16,5531 % | 4,5640 % | 2,1287 % |
+| CER tablas | 18,6945 % | 18,6945 % | 5,4047 % | 32,4543 % |
+| Forma de tabla completa | 0/16 | 8/16 | 15/16 | 7/16 |
+| Tablas exactas | 0/16 | 1/16 | 14/16 | 4/16 |
+| Celdas exactas | 0/372 | 160/372 | 353/372 | 175/372 |
+| p50 por página (ms) | 928,59 | 1153,18 | 14018,56 | 4026,56 |
+| Tiempo acumulado (s) | 37,18 | 45,47 | 545,09 | 158,92 |
+| Pico memoria (bytes) | 89 665 536 | 108 351 488 | 7 229 779 968 | 1 736 577 024 |
+
+| Forma por estilo | Tesseract texto | Tesseract + geometría | Docling preset EasyOCR | Docling preset Tesseract |
+|---|---:|---:|---:|---:|
+| Cuadrícula | 0/8 | 8/8 | 8/8 | 0/8 |
+| Horizontales | 0/4 | 0/4 | 4/4 | 4/4 |
+| Sin bordes | 0/4 | 0/4 | 3/4 | 3/4 |
+
+Linux amd64, 4 CPU, 8 GiB por contenedor; imagen base 557 334 246 bytes,
+variante Tesseract 679 863 679 bytes, Docling 8 843 728 864 bytes y
+datos de idioma adicionales 16 974 361 bytes. Tesseract 5.5.0, spa 1:4.1.0-2,
+Poppler 25.03.0-5+deb13u4; Docling Serve 1.21.0 (digest fijado), Docling 2.96.1.
+Se solicitó el preset `easyocr` con `es`, sin traza externa de ese motor.
+Para `tesseract` con `spa`, la traza verificó 40 llamadas CLI con spa, una por página.
+La geometría lee líneas y posiciones de palabras, no valores esperados del patrón.
+No se comparan tamaños de descarga ni se extrapola a producción.
+
+**R8 sigue sin cumplirse.** El preset EasyOCR es el más próximo: supera el umbral de
+precisión global, pero una tabla sin bordes tiene forma incorrecta y la categoría
+tablas supera 5 % de CER. El coste de memoria y tiempo es alto para una opción
+predeterminada. La geometría acierta la forma de las ocho cuadrículas y falla
+en todas las demás; no es suficiente por sí sola. El preset Tesseract empeora
+la lectura de tablas con cuadrícula. No se elige ni distribuye ningún extractor.
+La siguiente prueba debe separar la detección de estructura y la lectura, sin
+asumir que las tablas tienen bordes: probar la reconstrucción flexible por
+alineación de cajas y la extracción por regiones con evidencia, en un tercer
+corpus independiente y con los mismos umbrales. Antes de redistribuir, auditar
+licencias de las imágenes y revisiones de pesos concretas. T3-07 y T3-15 siguen bloqueadas.
+
+~~~bash
+uv run --locked python deploy/compare_ocr_structure.py carpeta
 ~~~
 
 ## En cada cambio

@@ -476,7 +476,15 @@ celdas; Docling estructura las tablas, con coste y errores de lectura mayores.
 No se elige todavía un extractor de producción: ninguna opción satisface R8.
 Se conserva OCR opcional y se medirá una combinación con detección estructural
 en un patrón independiente, con revisión de licencias de los artefactos concretos.
-T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso a la imagen base.
+La [segunda comparación independiente](evaluacion.md#segunda-comparación-de-ocr-y-estructura-29-12-2026)
+confirma que ningún candidato cumple ambas condiciones: Docling con preset EasyOCR
+tiene CER global 4,9195 %, pero forma 15/16, y su CER de tablas es 5,4047 %.
+Tesseract con geometría recupera 8/8 cuadrículas, no las otras ocho tablas.
+El preset Tesseract de Docling se verificó con 40 llamadas CLI spa, pero pierde
+la forma en nueve tablas. Se probará estructura flexible por alineación y OCR
+por regiones en un tercer corpus independiente; se mantienen los umbrales y
+la revisión de licencias. T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso
+a la imagen base.
 
 ### ADR-39
 
