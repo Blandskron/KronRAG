@@ -251,7 +251,7 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
 | T5-14 | PostgreSQL con pgvector 1.0, [publicada el 8-12-2026](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md). La CI ya prueba las dos, pero `compose.yaml` trae la 0.8.7. Va antes que T5-07, para medir una sola vez | P1 | T6-08 | 3 | Se actualiza una instalación con datos; la 0.8.7 sigue probada mientras se admita | Ensayo de actualización y recall frente a la exacta |
-| T5-07 | Carga y límites publicados: 20 000, 100 000 y un millón de fragmentos; 1000 bases; 1, 10 y 50 consultas a la vez | P0 | — | 8 | Método, equipo, p50, p95, memoria, tiempo de carga y recall frente a la exacta | Guion repetible y tabla en [operación](docs/operacion.md#rendimiento-medido) |
+| T5-07 | Carga y límites publicados: 20 000, 100 000 y un millón de fragmentos; 1000 bases; 1, 10 y 50 consultas a la vez | P0 | — | 8 | Método, equipo, p50, p95, memoria, tiempo de carga y recall frente a la exacta | [Guion reproducible](deploy/measure_scale.py); resultados pendientes en [operación](docs/operacion.md#medición-de-carga-en-ci-t5-07) |
 | T5-10 | BM25 que aguante las palabras comunes | P0 | T5-07 | 8 | p95 de 200 ms o menos con 100 000 fragmentos, sin perder calidad ni ver documentos ajenos. `pg_textsearch`, como mucho, opcional | R10, y la regresión de códigos intacta |
 | T6-21 | Actualizar y volver atrás desde cada versión publicada | P0 | T6-08 | 3 | R11. Con datos, con una migración cortada y con el disco lleno | Ensayo en la CI con las imágenes publicadas |
 

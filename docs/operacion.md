@@ -257,3 +257,39 @@ El 23 de diciembre de 2026, en un portátil con Intel Core i7-1165G7, Windows 11
 - No se ha medido con consultas simultáneas ni con más de 20 000 fragmentos.
 
 Repítelo con `uv run --with numpy python deploy/measure.py 20000 768`.
+
+
+### Medición de carga en CI (T5-07)
+
+[Guion reproducible](../deploy/measure_scale.py), [CI de escala](../.github/workflows/scale.yml).
+Usa PostgreSQL 18 y pgvector 1.0.0 en Linux; no cambia la versión de
+la imagen de producto (T5-14 sigue pendiente). Cada ejecución crea y borra su
+propia base de datos. Se cargan 20 000, 100 000 o un millón de fragmentos
+en una base principal, y otras 999 bases con 20 fragmentos cada una.
+Vectores sintéticos normalizados de 384 dimensiones, 180 palabras por fragmento
+con distribución de Zipf, y uno de cada diez documentos de la base principal
+restringido. Se mide la carga de datos preparados, no la ingesta ni la extracción.
+
+El cliente ASGI emite peticiones reales a `POST /api/v1/search`: autenticación,
+autorización, consulta, fusión, auditoría y serialización. No incluye un proxy
+ni transporte TCP del cliente. El proveedor de embeddings simulado en loopback
+devuelve vectores fijos; la prueba no estima latencia de un modelo real ni
+calidad semántica. Se compara Recall@10 de HNSW con la vectorial exacta para
+diez consultas y se mide HNSW, BM25 e híbrida en lotes de 50 peticiones,
+con uno, diez y cincuenta clientes simultáneos, en la base principal y
+distribuidas entre bases secundarias. Se registran estados HTTP y fallos,
+percentiles, tasa de peticiones, memoria, tamaño y tiempo de carga/índice.
+Se comprueba que no aparezcan documentos restringidos ni de otra base.
+Las 999 bases tienen datos; no se afirma que todas reciban consultas en cada
+lote de 50. El índice HNSW solo se construye para la base principal.
+La CI usa `maintenance_work_mem=2GB` y dos workers de mantenimiento en PostgreSQL.
+
+~~~bash
+uv run --locked python -m deploy.measure_scale 20000 scale-report.json
+uv run --locked python -m deploy.measure_scale 100000 scale-report.json
+uv run --locked python -m deploy.measure_scale 1000000 scale-report.json
+~~~
+
+**Sin resultados todavía:** R10 y T5-07 permanecen abiertos hasta medir los tres
+tamaños. Superar 500 ms a 100 000 fragmentos y diez clientes será un fallo
+experimental de R10, no un motivo para cambiar el umbral ni ocultar la medición.
