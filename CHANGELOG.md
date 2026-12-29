@@ -18,7 +18,7 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 - **T5-11:** cola justa entre bases, turnos con PostgreSQL, métrica de espera sin etiquetas de cliente y cancelación transaccional de trabajos antes de ejecutarse. [Contrato](docs/integrar.md#cancelar-un-trabajo-en-cola); [pruebas](tests/test_jobs.py). La migración 0009 añade los turnos y el estado `cancelled`.
 
-- **T3-14 (medición, no cierre):** [comparación real de OCR](docs/evaluacion.md#comparación-de-ocr-29-12-2026) en 40 páginas sintéticas. Tesseract tiene CER 0 % sin estructura de tablas; Docling conserva la forma de las 12 tablas con CER global 14,32 %. R8 sigue pendiente.
+- **T3-14 (medición, no cierre):** [comparación real de OCR](docs/evaluacion.md#comparación-de-ocr-29-12-2026) en 40 páginas sintéticas. Tesseract tiene CER 0 % sin estructura de tablas; Docling conserva la forma de las 12 tablas con CER global 14,32 % (motor OCR no verificado en esa medición). [Segunda comparación](docs/evaluacion.md#segunda-comparación-de-ocr-y-estructura-29-12-2026): el preset EasyOCR de Docling baja a 4,92 % de CER global, pero conserva 15/16 formas; ningún candidato cumple R8. R8 sigue pendiente.
 
 - **T6-24 (medición, no cierre):** [calibración con reordenador real](docs/evaluacion.md#calibración-con-reordenador-real-29-12-2026), 300 consultas y curvas reproducibles. El Recall@10 de prueba llega a 1,0 en los tres conjuntos, pero ninguno supera R7; continúa `unknown` sin calibración.
 
