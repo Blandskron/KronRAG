@@ -16,6 +16,7 @@ class Visibility:
     # Ya validados por ``retrieval.filters``.
     filters: dict[str, Any] = field(default_factory=dict)
     document_ids: tuple[uuid.UUID, ...] = ()
+    external_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

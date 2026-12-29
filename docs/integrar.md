@@ -70,6 +70,14 @@ Los `attributes` del documento se filtran en la consulta:
 
 Operadores: `in`, `ne`, `gt`, `gte`, `lt` y `lte`. Un valor suelto significa «igual».
 
+Desde la 0.4.0, `/search`, `/context` y `/answers` (también en streaming) permiten filtrar por tus identificadores, sin traducirlos a UUID:
+
+```json
+{"query": "plazo de devolución", "knowledge_base_ids": ["…"], "external_ids": ["articulo-7", "docs/manual.pdf"]}
+```
+
+Son coincidencias exactas, dentro de las bases pedidas. Si además envías `document_ids` o `filters`, se aplican todos los filtros a la vez. Cada lista admite hasta 1000 identificadores; omitirla o enviarla vacía no filtra. Un identificador ajeno, restringido o inexistente no devuelve pasajes ni un error que revele que existe.
+
 ## Documentos restringidos
 
 1. Al cargar, di quién puede verlo: `"allowed_principals": ["grupo:ventas", "ana"]`.

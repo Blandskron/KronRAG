@@ -6231,6 +6231,18 @@
             "maxItems": 1000,
             "title": "Document Ids"
           },
+          "external_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "^[^\\x00]+$"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "External Ids",
+            "description": "Tus identificadores de documentos, exactos. Se cruza con document_ids, los atributos, las bases solicitadas y los permisos. Una lista vacía no filtra."
+          },
           "retrieval": {
             "$ref": "#/components/schemas/Overrides",
             "default": {}
@@ -7476,6 +7488,18 @@
             "type": "array",
             "maxItems": 1000,
             "title": "Document Ids"
+          },
+          "external_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "^[^\\x00]+$"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "External Ids",
+            "description": "Tus identificadores de documentos, exactos. Se cruza con document_ids, los atributos, las bases solicitadas y los permisos. Una lista vacía no filtra."
           },
           "retrieval": {
             "$ref": "#/components/schemas/Overrides",
@@ -10181,6 +10205,18 @@
             "type": "array",
             "maxItems": 1000,
             "title": "Document Ids"
+          },
+          "external_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1,
+              "pattern": "^[^\\x00]+$"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "External Ids",
+            "description": "Tus identificadores de documentos, exactos. Se cruza con document_ids, los atributos, las bases solicitadas y los permisos. Una lista vacía no filtra."
           },
           "retrieval": {
             "$ref": "#/components/schemas/Overrides",

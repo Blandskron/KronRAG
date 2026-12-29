@@ -2,14 +2,14 @@
 
 **Adónde va:** quien necesita un RAG se lo pide a su agente de código y en segundos lo tiene funcionando en su proyecto, sin clonar KronRAG ni conocer su código. La **1.0.0** es la primera versión candidata a integrarse en KronDocs, KronFlow y KronLearn.
 
-Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este archivo y queda en el [registro de cambios](CHANGELOG.md). Revisado el 28-12-2026.
+Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este archivo y queda en el [registro de cambios](CHANGELOG.md). Revisado el 29-12-2026.
 
 [Estado](#estado) · [Investigación](#qué-hacen-los-demás) · [Arquitectura](#arquitectura-objetivo) · [Requisitos de la 1.0.0](#requisitos-obligatorios-de-la-100) · [Los tres proyectos](#krondocs-kronflow-y-kronlearn) · [Ciclos](#ciclos) · [Después](#después-de-la-100)
 
 | Ciclo | Versión | Al terminar se puede… | Puntos que faltan |
 |---|---|---|---|
 | 0 | [0.3.0](#030-comprobar-lo-publicado) | Fiarse de la imagen que se descarga | 1 |
-| 1 | [0.4.0](#040-cargar-sin-sorpresas) | Sincronizar desde una aplicación sin perder permisos ni el orden | 12 |
+| 1 | [0.4.0](#040-cargar-sin-sorpresas) | Sincronizar desde una aplicación sin perder permisos ni el orden | 10 |
 | 2 | [0.5.0](#050-medir-antes-de-mejorar) | Saber cuánto acierta en cada tipo de proyecto, y cuándo no sabe | 24 |
 | 3 | [0.6.0](#060-documentos-reales) | Leer escaneados y tablas | 23 |
 | 4 | [0.7.0](#070-muchos-clientes-a-la-vez) | Dar servicio a muchos clientes sin que uno moleste a otro | 27 |
@@ -191,7 +191,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 | **Uso** | Inteligencia documental de empresa | Conocimiento y automatización comercial | Recuperar contenido de cursos |
 | **Qué tiene hoy** | Un RAG completo: pgvector, texto completo, RRF, citas, OCR con Tesseract y tablas de PDF, con **el mismo modelo** que trae KronRAG | Lee todos los fragmentos del cliente y cuenta palabras en común (`retrieve_context_sources`) | Nada: el acompañante responde sin leer el curso (`continue_chat`) |
 | **Qué exige** | OCR y tablas; permisos por dueño y asignación, que cambian al momento; elegir documentos; citas | Una base por cliente; solo documentos activos y los de cada agente; una nota de 0 a 1 para derivar a una persona por debajo de 0,35; el modelo externo, solo con permiso del cliente | Lecciones en Markdown que se republican; citar la lección; no mezclar versiones del curso; nada del estudiante |
-| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, T6-17, T3-13 | T6-16, T6-15, T6-17, T5-11, T4-07 | T6-15 |
+| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, [filtro por identificadores](docs/integrar.md#filtrar), T3-13 | T6-16, T6-15, [filtro por identificadores](docs/integrar.md#filtrar), T5-11, T4-07 | T6-15 |
 | **Prueba de aceptación** | 200 documentos, un tercio escaneados o con tablas, y 10 personas. Se retira un permiso y la búsqueda siguiente ya no lo ve | 50 clientes con documentos casi iguales. Cero cruces; lo que no está se señala; cargar uno no frena al resto | Un curso de 30 lecciones, republicado. Cita la versión vigente; una respuesta de examen no cargada no aparece |
 | **No se prueba aquí** | Que mejore lo que ya tiene: eso lo dirá su piloto | Su política de modelos externos: sigue mandando KronFlow | Que ayude a aprender |
 
@@ -207,11 +207,10 @@ Se publicó el 27-12-2026, para `amd64` y `arm64`. [Comprobada](docs/operacion.m
 
 ### 0.4.0: cargar sin sorpresas
 
-Primero lo que hoy puede enseñar o perder datos.
+Primero lo que hoy puede enseñar o perder datos. El propietario autorizó el 29-12-2026 adelantar T6-17; T6-08 sigue abierta y no se da por comprobada en Windows.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-17 | Filtrar por tus identificadores: `external_ids` en `/search`, `/context` y `/answers` | P0 | T6-08 | 2 | Da lo mismo que `document_ids`; uno ajeno o inexistente no se distingue | Pruebas de búsqueda y de permisos |
 | T6-16 | Una base por cliente. Un alcance crea y borra bases sin ser `admin`; la base lleva un `external_id` único; bases y claves, paginadas | P0 | T6-08 | 5 | Repetir la creación devuelve la misma base; la clave solo toca las bases que creó; listar 1000 no hace una consulta por base | Pruebas de alcance y número de consultas |
 | T1-22 | Permisos y atributos en bloque, por `external_id` | P0 | T6-08 | 3 | 1000 documentos en una petición, todo o nada, con efecto en la búsqueda siguiente y sin reindexar | Prueba de atomicidad y de auditoría |
 | T3-13 | El archivo de una versión: `version_id` al descargar | P0 | T6-08 | 2 | Desde una cita guardada se baja el original de entonces; si venció por plazo, se dice | R9, con tres versiones y una caducada |
@@ -282,7 +281,7 @@ Se publica antes una `1.0.0-rc.1`, con autorización del propietario. Desde ella
 | T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T4-07, T4-08, T6-10, T6-15, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
 | T6-06 | Revisión de seguridad, mejor si la hace otra persona | P0 | P-03, T4-12, T4-08, T4-07, T3-07 | 5 | R12. Si no hubo revisor externo, se dice | Informe con cada amenaza y su prueba |
 | T1-19 | Teclado y lector de pantalla | P1 | T5-11 | 2 | Una persona completa el recorrido de la consola | Notas de la sesión |
-| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-15, T6-17, T1-22, T3-13, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10, T8-05 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
+| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-15, T1-22, T3-13, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10, T8-05 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
 | T6-07 | Publicar la 1.0.0 | P0 | T6-01, T6-06, T6-22, T6-11, T6-21, T6-19, T4-13, P-01 | 3 | Los catorce requisitos, con su enlace. Imagen firmada, SBOM y notas. Una candidata no mueve `latest` | R1 repetido con la imagen descargada |
 
 ## Después de la 1.0.0
