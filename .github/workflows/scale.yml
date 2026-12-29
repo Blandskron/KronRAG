@@ -26,6 +26,7 @@ jobs:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports: ["5432:5432"]
         options: >-
+          --shm-size=3g
           --health-cmd "pg_isready -U postgres -h 127.0.0.1"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
@@ -40,6 +41,7 @@ jobs:
           lscpu
           free -h
           df -h
+          docker exec "$KRONRAG_SCALE_PG_CONTAINER" df -h /dev/shm
           uv run --locked python -m deploy.measure_scale ${{ matrix.fragments }} scale-report.json
         env:
           KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432

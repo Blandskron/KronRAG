@@ -420,7 +420,8 @@ def run(
             )
             report["hnsw_scans"] = conn.scalar(
                 text(
-                    "SELECT sum(idx_scan) FROM pg_stat_user_indexes WHERE indexrelname LIKE 'hnsw%'"
+                    "SELECT coalesce(sum(idx_scan), 0)::bigint FROM pg_stat_user_indexes "
+                    "WHERE indexrelname LIKE 'hnsw%'"
                 )
             )
             report["chunk_count_verified"] = conn.scalar(text("SELECT count(*) FROM chunk"))

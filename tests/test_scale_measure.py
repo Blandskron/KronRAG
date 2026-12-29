@@ -1,5 +1,6 @@
 """Pruebas pequeñas del formato binario, de las métricas y de la ruta medida."""
 
+import json
 import struct
 import uuid
 
@@ -39,6 +40,8 @@ def test_pattern_dimensions_and_determinism():
 
 def test_real_small_scale(database, tmp_path):
     report = run(40, 2, tmp_path / "report.json", workers=(1, 2), query_count=4)
+    assert json.loads((tmp_path / "report.json").read_text()) == report
+    assert isinstance(report["hnsw_scans"], int)
     assert report["chunk_count_verified"] == 60
     assert report["bases"] == 2
     assert report["recall_at_10"] >= 0.9
