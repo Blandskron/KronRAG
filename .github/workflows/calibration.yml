@@ -1,0 +1,44 @@
+name: Calibración de evidencia
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/calibrate_reranker.py'
+      - 'deploy/benchmark.py'
+      - 'kronrag/evaluation/calibration.py'
+      - 'kronrag/retrieval/evidence.py'
+      - 'tests/acceptance/**'
+      - '.github/workflows/calibration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reranker-calibration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.12.8"
+      - run: uv run --locked python deploy/calibrate_reranker.py calibration-models
+        env:
+          KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: reranker-calibration
+          path: calibration-models/reranker-calibration.json
+          retention-days: 30
