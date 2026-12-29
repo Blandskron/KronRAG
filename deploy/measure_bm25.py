@@ -15,13 +15,14 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from deploy.bm25_compact import TABLES, prepare_compact, search_compact
+from deploy.bm25_vectorized import PACKED_TABLE, prepare_packed, search_vectorized
 from deploy.measure_scale import SERVER, Pattern, concurrent_load, pg_memory, seed
 from kronrag.core.text import codes
 from kronrag.retrieval import lexical
 from kronrag.stores import Hit, Visibility
 from kronrag.stores.visibility import condition
 
-METHODS = ("actual", "ventana", "postings", "compacto")
+METHODS = ("actual", "ventana", "postings", "compacto", "vectorizado")
 
 
 def prepare(session: Session, *, compact: bool = True) -> None:
@@ -44,6 +45,7 @@ def prepare(session: Session, *, compact: bool = True) -> None:
     session.execute(text("ANALYZE experiment_bm25"))
     if compact:
         prepare_compact(session)
+        prepare_packed(session)
 
 
 def candidate(
@@ -60,6 +62,8 @@ def candidate(
         return lexical.search(session, index, language, query, limit=limit, visibility=visibility)
     if method == "compacto":
         return search_compact(session, index, query, visibility, language=language, limit=limit)
+    if method == "vectorizado":
+        return search_vectorized(session, index, query, visibility, language=language, limit=limit)
     visible, values = condition(visibility)
     if method == "ventana":
         matches = """
@@ -111,15 +115,19 @@ def candidate(
 class Explain:
     """Presenta la misma sentencia y parámetros de la función al EXPLAIN."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, *, run: bool = False) -> None:
         self.session = session
+        self.run = run
+        self.plans: list[Any] = []
         self.plan: Any = None
 
     def execute(self, statement: Any, params: dict[str, Any]) -> list[Any]:
-        self.plan = self.session.scalar(
+        plan = self.session.scalar(
             text("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + statement.text), params
         )
-        return []
+        self.plans.append(plan)
+        self.plan = self.plans[0]
+        return list(self.session.execute(statement, params)) if self.run else []
 
 
 def equivalent(reference: list[Hit], found: list[Hit]) -> bool:
@@ -168,15 +176,23 @@ def measure(
             )
             for table in TABLES
         )
+        report["packed_bytes"] = sum(
+            session.scalar(
+                text("SELECT pg_total_relation_size(CAST(:table AS regclass))"), {"table": table}
+            )
+            for table in (PACKED_TABLE, *TABLES[1:])
+        )
         report["compact_blocks"] = session.scalar(
             text("SELECT count(*) FROM experiment_bm25_blocks")
         )
     with transaction() as session:
         for method in METHODS:
             for kind, query in (("comun", questions[0]), ("rara", questions[1])):
-                proxy = Explain(session)
+                proxy = Explain(session, run=method == "vectorizado")
                 candidate(cast(Session, proxy), method, index, query, visibilities["publica"])
-                report["plans"][f"{method}/{kind}"] = proxy.plan
+                report["plans"][f"{method}/{kind}"] = (
+                    proxy.plans if method == "vectorizado" else proxy.plan
+                )
 
     def caller(method: str, kind: str) -> Callable[[int], dict[str, Any]]:
         selected = questions[::2] if kind == "comun" else questions[1::2]
@@ -221,6 +237,12 @@ def measure(
                 print("BM25_CARGA", json.dumps(result), flush=True)
                 output.write_text(json.dumps(report, indent=2) + "\n")
     report["postgres_peak_cgroup_bytes"] = pg_memory()
+    try:
+        import resource
+
+        report["python_peak_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+    except ImportError:
+        report["python_peak_rss_bytes"] = None
     output.write_text(json.dumps(report, indent=2) + "\n")
     # Los planes completos están en el artefacto, no en la salida del job.
     print(
@@ -280,9 +302,13 @@ def run(corpus: str, output: Path) -> None:
     with transaction() as session:
         prepare_compact(session)
     compact_build_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    with transaction() as session:
+        prepare_packed(session)
+    packed_build_seconds = time.perf_counter() - started
     with engine().connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
         conn.execute(text("VACUUM ANALYZE experiment_bm25"))
-        for table in TABLES:
+        for table in (*TABLES, PACKED_TABLE):
             conn.execute(text(f"VACUUM ANALYZE {table}"))
         chunks = conn.scalar(text("SELECT count(*) FROM chunk"))
         db_bytes = conn.scalar(text("SELECT pg_database_size(current_database())"))
@@ -304,6 +330,7 @@ def run(corpus: str, output: Path) -> None:
             "load_seconds": round(load_seconds, 2),
             "postings_build_seconds": round(postings_build_seconds, 2),
             "compact_build_seconds": round(compact_build_seconds, 2),
+            "packed_build_seconds": round(packed_build_seconds, 2),
             "db_bytes": db_bytes,
             "cpu": os.cpu_count(),
         },

@@ -1,10 +1,14 @@
 """El candidato experimental debe conservar puntuación, orden y visibilidad."""
 
+import math
+import struct
 import uuid
 
+import pytest
 from sqlalchemy import text
 
 from deploy.bm25_compact import TABLES
+from deploy.bm25_vectorized import PACKED_TABLE, Block, score_candidates
 from deploy.measure_bm25 import METHODS, Explain, candidate, equivalent, prepare
 from kronrag.core.db import transaction
 from kronrag.stores import Hit, Visibility
@@ -73,7 +77,7 @@ def test_candidates_with_current_permissions(api, organization, work):
                         first = candidate(session, method, index, q, visible, limit=1)
                         assert equivalent(reference[:1], first)
             for method in METHODS:
-                proxy = Explain(session)
+                proxy = Explain(session, run=method == "vectorizado")
                 candidate(proxy, method, index, "gato", choices[0])
                 assert proxy.plan[0]["Execution Time"] >= 0
 
@@ -83,6 +87,26 @@ def test_candidates_with_current_permissions(api, organization, work):
         check()
     finally:
         with transaction() as session:
-            for table in TABLES:
+            for table in (*TABLES, PACKED_TABLE):
                 session.execute(text(f"DROP TABLE {table}"))
             session.execute(text("DROP TABLE experiment_bm25"))
+
+
+def test_vectorized_scores_and_ties():
+    # 3 visibles, un término en dos documentos de longitud igual y otro aislado.
+    data = struct.pack(">iiiiii", 2, 100, 2, 4, 100, 2)
+    one = Block(n=3, mean=100.0, df=2, data=data)
+    assert score_candidates([], 10) == []
+    ranked = score_candidates([one], 1)
+    assert [n for n, _ in ranked] == [2, 4]  # ambos deben llegar al desempate SQL
+    expected = math.log(1 + (3 - 2 + 0.5) / (2 + 0.5)) * 2 * 2.2 / (2 + 1.2)
+    assert all(abs(score - expected) < 1e-12 for _, score in ranked)
+    extra = Block(n=3, mean=100.0, df=1, data=struct.pack(">iii", 4, 100, 3))
+    assert [n for n, _ in score_candidates([one, extra], 1)] == [4]
+
+
+def test_vectorized_rejects_inconsistent_blocks():
+    with pytest.raises(ValueError, match="inconsistente"):
+        score_candidates([Block(n=2, mean=10.0, df=2, data=struct.pack(">iii", 1, 2, 3))], 1)
+    with pytest.raises(ValueError, match="inválidos"):
+        score_candidates([Block(n=2, mean=10.0, df=1, data=struct.pack(">iii", -1, 2, 3))], 1)
