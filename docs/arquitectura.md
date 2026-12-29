@@ -499,3 +499,27 @@ T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso a la imagen base.
   permisos; reintento; protección del índice activo; histograma sin identificadores.
 - Se medirá el coste del despacho en la prueba de carga T5-07. No se promete una
   latencia máxima de cola ni se expropia a un worker que ya tomó un trabajo.
+
+### ADR-40
+
+**Cuotas configurables, compartidas por los procesos de API, sobre recursos lógicos.**
+
+- Política opcional por clave y por base. La ventana de consultas y cargas se
+  guarda en PostgreSQL por recurso y operación, sin contenido de peticiones.
+  Tanto la clave como cada base de la consulta deben tener cupo; cualquier
+  rechazo revierte los demás consumos de esa admisión. La API responde 429
+  con `Retry-After` y código estable.
+- Las admisiones comparten un cerrojo de política y solo las cuotas configuradas
+  serializan la contabilidad de ritmo o capacidad, por recurso y en orden fijo.
+  El cambio administrativo espera a las admisiones anteriores. No se usa un
+  contador distribuido en memoria ni se retiene el cerrojo durante la llamada al
+  modelo. Las cuotas no conceden permisos.
+- La capacidad usa recuentos de documentos y suma de tamaños de las versiones
+  retenidas en la misma transacción en que se admite una versión nueva.
+  Los cerrojos se obtienen antes de bloquear el documento y antes de guardar su
+  original. Se atribuyen los documentos y versiones nuevos a su clave real, sin
+  inferir atribución histórica. Las bajas liberan cupo sin un contador a corregir;
+  no se pretende medir el tamaño físico de PostgreSQL o S3.
+- [Contrato](integrar.md#cuotas-y-ritmo) y [pruebas](../tests/test_quotas.py)
+  con dos procesos HTTP separados, la misma base PostgreSQL, rechazo y
+  `Retry-After`, límites compartidos, deduplicación y aislamiento.

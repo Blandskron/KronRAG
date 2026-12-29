@@ -20,6 +20,7 @@ class Actor:
     knowledge_bases: frozenset[uuid.UUID] | None = None
     name: str = ""
     manager_key_id: uuid.UUID | None = None
+    api_key_id: uuid.UUID | None = None
 
     def require(self, scope: Scope) -> None:
         if scope not in self.scopes:

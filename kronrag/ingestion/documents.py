@@ -12,7 +12,7 @@ import httpx
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from kronrag.access import audit
+from kronrag.access import audit, quotas
 from kronrag.access.actor import Actor
 from kronrag.core import net
 from kronrag.core.config import settings
@@ -202,6 +202,8 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
         incoming.title = sensitive.review(_title(incoming.title), base.sensitive)[0]
     title = _title(incoming.title or "") or _title(PurePath(filename).stem) or filename
 
+    # Cuotas de capacidad antes del cerrojo del documento; el orden evita interbloqueos.
+    guards = quotas.storage_guards(session, actor, base)
     # Dos cargas simultáneas de lo mismo no crean dos documentos.
     _lock(session, base.id, external_id or sha256)
     document, repeated = None, False
@@ -229,9 +231,13 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
                 _apply(found, incoming, principals)
             return Accepted(found, version, None, duplicate=True)
 
+    quotas.check_storage(
+        session, guards, new_document=document is None, original_bytes=len(incoming.data)
+    )
     if document is None:
         document = Document(
             organization_id=base.organization_id,
+            created_by_key_id=actor.api_key_id,
             knowledge_base_id=base.id,
             external_id=external_id,
             title=title,
@@ -259,6 +265,7 @@ def accept(session: Session, actor: Actor, base_id: uuid.UUID, incoming: Incomin
     version = DocumentVersion(
         id=version_id,
         organization_id=base.organization_id,
+        created_by_key_id=actor.api_key_id,
         document_id=document.id,
         number=(number or 0) + 1,
         sha256=sha256,

@@ -7,13 +7,13 @@ from fastapi import APIRouter, Cookie, Depends, Query, Request, Response
 from sqlalchemy import func, select
 
 from kronrag import __version__
-from kronrag.access import services
+from kronrag.access import quotas, services
 from kronrag.access.actor import Actor
 from kronrag.api import schemas
 from kronrag.api.deps import COOKIE, Admin, current_actor
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
-from kronrag.core.errors import Unauthorized
+from kronrag.core.errors import NotFound, Unauthorized
 from kronrag.core.models import ApiKey, Organization
 
 router = APIRouter()
@@ -111,3 +111,19 @@ def create_key(body: schemas.ApiKeyIn, actor: Admin) -> schemas.ApiKeyCreated:
 def revoke_key(key_id: uuid.UUID, actor: Admin) -> None:
     with transaction() as session:
         services.revoke_key(session, actor, key_id)
+
+
+@router.put(
+    "/api-keys/{key_id}/quota", tags=["Claves de API"], summary="Configurar cuotas de una clave"
+)
+def configure_key_quota(key_id: uuid.UUID, body: quotas.Limits, actor: Admin) -> quotas.Limits:
+    actor.require_all_bases()
+    with transaction() as session:
+        key = session.scalar(
+            select(ApiKey).where(
+                ApiKey.id == key_id, ApiKey.organization_id == actor.organization_id
+            )
+        )
+        if key is None:
+            raise NotFound("No existe esa clave.")
+        return quotas.configure(session, actor, key, body)

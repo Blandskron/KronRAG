@@ -130,6 +130,7 @@ class ApiKey(_Owned):
     expires_at: Mapped[datetime | None]
     revoked_at: Mapped[datetime | None]
     last_used_at: Mapped[datetime | None]
+    quota: Mapped[Json] = mapped_column(default=dict)
 
 
 class Connection(_Owned):
@@ -208,6 +209,34 @@ class KnowledgeBase(_Owned):
     # Días que se guardan los documentos y las versiones sustituidas. Nulo: siempre.
     documents_days: Mapped[int | None]
     versions_days: Mapped[int | None]
+    quota: Mapped[Json] = mapped_column(default=dict)
+
+
+class QuotaWindow(_Owned):
+    """Una ventana de ritmo por operación y recurso, sin datos de las peticiones."""
+
+    __tablename__ = "quota_window"
+    __table_args__ = (
+        CheckConstraint("(api_key_id IS NULL) <> (knowledge_base_id IS NULL)", name="resource"),
+        CheckConstraint("operation IN ('queries', 'uploads')", name="operation"),
+        UniqueConstraint(
+            "organization_id",
+            "api_key_id",
+            "knowledge_base_id",
+            "operation",
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
+
+    api_key_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("api_key.id", ondelete="CASCADE"), index=True
+    )
+    knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("knowledge_base.id", ondelete="CASCADE"), index=True
+    )
+    operation: Mapped[str] = mapped_column(String(16))
+    count: Mapped[int]
+    expires_at: Mapped[datetime]
 
 
 class RetrievalVersion(_Owned):
@@ -273,6 +302,9 @@ class Document(_Owned):
     knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("knowledge_base.id", ondelete="CASCADE"), index=True
     )
+    created_by_key_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("api_key.id", ondelete="SET NULL"), index=True
+    )
     external_id: Mapped[str | None] = mapped_column(String(500))
     title: Mapped[str] = mapped_column(String(500))
     source: Mapped[str] = mapped_column(String(16))
@@ -310,6 +342,9 @@ class DocumentVersion(_Owned):
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("document.id", ondelete="CASCADE"))
+    created_by_key_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("api_key.id", ondelete="SET NULL"), index=True
+    )
     number: Mapped[int]
     sha256: Mapped[str] = mapped_column(String(64))
     size: Mapped[int] = mapped_column(BigInteger)

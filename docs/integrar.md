@@ -31,6 +31,49 @@ Envía ese cuerpo a `POST /api/v1/knowledge-bases`. La primera vez responde `201
 - Para borrar: `DELETE /api/v1/knowledge-bases/{id}`. La clave gestora no puede borrar una base ajena.
 - Si revocas una clave gestora, sus bases quedan intactas y solo el propietario podrá administrarlas. No concedas `admin` a la clave gestora; emitir la clave corresponde al propietario.
 
+## Cuotas y ritmo
+
+Por defecto no hay cuotas de cliente. Un administrador puede configurar o
+sustituir la política completa con `PUT /knowledge-bases/{id}/quota` para una
+base autorizada, y `PUT /api-keys/{id}/quota` para una clave de su organización
+(solo administrador sin restricción de bases). Una respuesta de base o clave
+incluye su política `quota`. Un campo omitido o `null` queda sin límite; `{}`
+elimina los cuatro límites. No se borran documentos al reducir una cuota.
+
+~~~json
+{
+  "queries_per_minute": 120,
+  "uploads_per_minute": 30,
+  "max_documents": 10000,
+  "max_original_bytes": 10737418240
+}
+~~~
+
+- Las cuotas de clave y base se aplican juntas. `/search`, `/context` y
+  `/answers` cuentan una consulta por clave y por cada base distinta de la
+  petición. Las cargas de archivo, texto o URL cuentan una petición de carga,
+  incluso un duplicado o un intento admitido que luego falla. No se abre una
+  transacción durante la llamada al modelo o la descarga de URL.
+- La ventana dura 60 segundos desde su primera admisión. Los dos niveles
+  se comprueban en una sola transacción: si uno rechaza, no se consume el otro.
+  Recibirás 429, código `rate_limited`, y `Retry-After` en segundos.
+- El límite de documentos cuenta las filas actuales, incluidas las que aún no
+  acabaron de procesarse; una clave cuenta documentos creados por ella aunque
+  luego otro cliente los actualice. Los duplicados de contenido que no añaden
+  versión no consumen capacidad.
+- El espacio es **bytes de originales lógicos** (todas las versiones retenidas,
+  incluso pendientes o fallidas). Para una base se suman todas sus versiones,
+  y para una clave solo las versiones que ella cargó. No es una medida de
+  espacio físico del índice, vectores ni copias. La migración no atribuye a
+  una clave los documentos antiguos sin evidencia: sí cuentan en la base.
+  Borrar documentos o versiones libera su cuota lógica al confirmar la baja;
+  el archivo físico se borra según el mantenimiento.
+- Si no cabe una nueva carga, 429 con `document_quota` o `storage_quota` y
+  `Retry-After: 60`, que invita a comprobar de nuevo, no garantiza que se libere
+  capacidad. Una sesión administrativa sin clave respeta las cuotas de base.
+  La evaluación administrativa, reintentos de trabajos y reconstrucción de
+  índices no son peticiones de carga nuevas ni consultas de cliente.
+
 ## Cargar documentos
 
 - **Archivo:** `POST /knowledge-bases/{id}/documents`, como `multipart/form-data`.

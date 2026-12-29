@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, undefer
 from starlette.background import BackgroundTask
 
-from kronrag.access import identity
+from kronrag.access import identity, quotas
 from kronrag.access.actor import Actor
 from kronrag.api import schemas
 from kronrag.api.deps import Admin, BaseManager, BaseReader, Reader, Writer
@@ -287,6 +287,15 @@ def get_base(base_id: uuid.UUID, actor: BaseReader) -> schemas.KnowledgeBaseOut:
         return _base(session, bases.get(session, actor, base_id))
 
 
+@router.put(
+    "/knowledge-bases/{base_id}/quota", tags=["Bases de conocimiento"], summary="Configurar cuotas"
+)
+def configure_base_quota(base_id: uuid.UUID, body: quotas.Limits, actor: Admin) -> quotas.Limits:
+    with transaction() as session:
+        base = bases.get(session, actor, base_id)
+        return quotas.configure(session, actor, base, body)
+
+
 @router.patch("/knowledge-bases/{base_id}", tags=["Bases de conocimiento"], summary="Cambiar")
 def update_base(
     base_id: uuid.UUID, body: schemas.KnowledgeBasePatch, actor: Admin
@@ -476,6 +485,8 @@ def upload(
         source_version=source_version,
     )
     with transaction() as session:
+        quotas.admit_rate(session, actor, [base_id], "uploads")
+    with transaction() as session:
         return _accepted(documents.accept(session, actor, base_id, incoming), response)
 
 
@@ -499,6 +510,8 @@ def add_text(
         sent=body.model_fields_set,
     )
     with transaction() as session:
+        quotas.admit_rate(session, actor, [base_id], "uploads")
+    with transaction() as session:
         return _accepted(documents.accept(session, actor, base_id, incoming), response)
 
 
@@ -517,7 +530,7 @@ def add_url(
     Si ya estaba cargada, lo que no se envía se conserva.
     """
     with transaction() as session:
-        bases.get(session, actor, base_id)
+        quotas.admit_rate(session, actor, [base_id], "uploads")
     incoming = documents.download(body.url)
     for name, value in body.model_dump(exclude={"url"}).items():
         setattr(incoming, name, value)

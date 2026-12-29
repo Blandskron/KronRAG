@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from kronrag import generation
-from kronrag.access import identity
+from kronrag.access import identity, quotas
 from kronrag.access.actor import Actor
 from kronrag.api import schemas
 from kronrag.api.deps import Answerer, Searcher, UserToken
@@ -28,6 +28,7 @@ def _query(body: schemas.SearchIn, actor: Actor, token: str | None) -> service.Q
     """Quién pregunta lo dice KronIAM si la base lo exige; si no, quien tiene la clave."""
     with transaction() as session:
         source = service.identity_for(session, actor, body.knowledge_base_ids)
+        quotas.admit_rate(session, actor, body.knowledge_base_ids, "queries")
     principals = body.principals
     if source is None:
         if token is not None:

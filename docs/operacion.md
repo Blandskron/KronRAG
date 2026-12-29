@@ -228,6 +228,15 @@ kubectl -n kronrag exec deployment/kronrag-api -- kronrag setup-code
 | `kronrag verify` dice que hay algo vencido sin borrar | ¿Hay un `worker` en marcha? Mira en **Trabajos** si falló «Borrar lo vencido» |
 | Sospechas que algo no cuadra | `docker compose exec kronrag kronrag verify` |
 
+## Cuotas de cliente
+
+Los límites por clave y base se administran desde la [API](integrar.md#cuotas-y-ritmo).
+Si una carga devuelve 429 por capacidad, revisa documentos y versiones retenidas o
+cambia el límite; `Retry-After` no asegura que la capacidad se libere sola. Si es un
+límite de ritmo, espera el intervalo indicado. No uses las cuotas de originales
+como medida del disco y no confundas estos límites con los del proveedor de modelos.
+Los 429 aparecen en las métricas HTTP por ruta y estado, sin etiquetas por cliente.
+
 ## Rendimiento medido
 
 El 23 de diciembre de 2026, en un portátil con Intel Core i7-1165G7, Windows 11, Docker Desktop y PostgreSQL 18 con su configuración de fábrica. Datos **sintéticos**: fragmentos de 180 palabras y vectores de 768 dimensiones, con una décima parte de los documentos restringida. 40 consultas, de una en una. Mediana y p95, en milisegundos.

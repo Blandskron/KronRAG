@@ -18,7 +18,7 @@ from kronrag.api import access, evaluation, knowledge, operations, retrieval
 from kronrag.api.middleware import Envelope
 from kronrag.api.schemas import Problem
 from kronrag.core.config import settings
-from kronrag.core.errors import KronRAGError
+from kronrag.core.errors import KronRAGError, QuotaExceeded
 from kronrag.core.logs import request_id
 from kronrag.worker import Worker
 
@@ -56,7 +56,10 @@ def _problem(
 def _handlers(app: FastAPI) -> None:
     @app.exception_handler(KronRAGError)
     def expected(_: Request, error: KronRAGError) -> JSONResponse:
-        return _problem(error.status, error.code, error.detail)
+        response = _problem(error.status, error.code, error.detail)
+        if isinstance(error, QuotaExceeded):
+            response.headers["Retry-After"] = str(error.retry_after)
+        return response
 
     @app.exception_handler(RequestValidationError)
     def invalid(_: Request, error: RequestValidationError) -> JSONResponse:
