@@ -9,6 +9,8 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
+    Identity,
     Index,
     Integer,
     LargeBinary,
@@ -369,6 +371,7 @@ class Chunk(_Owned):
     __tablename__ = "chunk"
     __table_args__ = (
         UniqueConstraint("index_id", "version_id", "ordinal"),
+        UniqueConstraint("lexical_number"),
         Index("ix_chunk_terms", "terms", postgresql_using="gin"),
     )
 
@@ -391,6 +394,55 @@ class Chunk(_Owned):
     page_end: Mapped[int | None]
     terms: Mapped[str] = mapped_column(TSVECTOR)
     length: Mapped[int]
+    lexical_number: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
+
+
+class LexicalDocument(Base):
+    """Estado derivado por documento e índice; no guarda una copia de la ACL."""
+
+    __tablename__ = "lexical_document"
+    __table_args__ = (
+        Index("ix_lexical_document_document", "document_id"),
+        Index("ix_lexical_document_index", "index_id"),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organization.id", ondelete="CASCADE"), primary_key=True
+    )
+    index_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("knowledge_index.id", ondelete="CASCADE"), primary_key=True
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("document.id", ondelete="CASCADE"), primary_key=True
+    )
+    ready: Mapped[bool]
+    n: Mapped[int] = mapped_column(BigInteger)
+    total_length: Mapped[int] = mapped_column(BigInteger)
+
+
+class LexicalPosting(Base):
+    """Bloque de números (int64), longitudes y frecuencias (int32), en big-endian."""
+
+    __tablename__ = "lexical_posting"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ("organization_id", "index_id", "document_id"),
+            (
+                "lexical_document.organization_id",
+                "lexical_document.index_id",
+                "lexical_document.document_id",
+            ),
+            ondelete="CASCADE",
+        ),
+        Index("ix_lexical_posting_document", "organization_id", "index_id", "document_id"),
+        CheckConstraint("df > 0 AND octet_length(data) = df * 16", name="packed_size"),
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    index_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    lexeme: Mapped[str] = mapped_column(Text, primary_key=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    df: Mapped[int] = mapped_column(BigInteger)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class ChunkVector(Base):

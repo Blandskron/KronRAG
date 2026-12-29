@@ -148,6 +148,7 @@ def seed(
                 cursor.execute(
                     "CREATE TEMP TABLE scale_chunk (LIKE chunk INCLUDING DEFAULTS) ON COMMIT DROP"
                 )
+                cursor.execute("ALTER TABLE scale_chunk DROP COLUMN lexical_number")
                 with cursor.copy(
                     "COPY scale_chunk (id, organization_id, index_id, document_id, "
                     "version_id, ordinal, text, context, headings, char_start, char_end, "
@@ -174,7 +175,18 @@ def seed(
                             )
                         )
                 cursor.execute(f"UPDATE scale_chunk SET terms = {terms}")  # noqa: S608
-                cursor.execute("INSERT INTO chunk SELECT * FROM scale_chunk")
+                cursor.execute(
+                    "INSERT INTO chunk (id, organization_id, index_id, document_id, version_id, "
+                    "ordinal, text, context, headings, char_start, char_end, page_start, page_end, "
+                    "terms, length, created_at) SELECT id, organization_id, index_id, document_id, "
+                    "version_id, ordinal, text, context, headings, char_start, char_end, "
+                    "page_start, page_end, terms, length, created_at FROM scale_chunk"
+                )
+                cursor.execute(
+                    "SELECT kronrag_lexical_refresh(organization_id, index_id, document_id) "
+                    "FROM (SELECT DISTINCT organization_id, index_id, document_id "
+                    "FROM scale_chunk) s"
+                )
                 with cursor.copy(
                     "COPY chunk_vector (chunk_id, index_id, embedding) "
                     "FROM STDIN WITH (FORMAT BINARY)"

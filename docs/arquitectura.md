@@ -559,3 +559,13 @@ a la imagen base.
 - [Contrato de uso](agente.md#configuración-declarativa-varios-recursos) y
   [pruebas](../tests/test_apply.py): plan sin escrituras, dos aplicaciones,
   una revisión de búsqueda al cambiarla, casos de conflicto y secreto separado.
+
+
+### ADR-39
+
+**Transición hacia BM25 de bloques binarios, sin cambiar el contrato aún.**
+
+- La [tercera comparación T5-10](operacion.md#comparación-de-alternativas-bm25-t5-10) mostró el potencial de calcular las aportaciones con NumPy sobre bloques autorizados en SQL. El IDF y la media deben seguir siendo exclusivamente visibles (ADR-06); no se cachean resultados ni ACL.
+- El UUID sigue siendo la identidad y el desempate. El número int64 de fragmento es interno y no cambia durante su vida; los números pueden ser dispersos, por lo que el algoritmo debe acotar memoria por número de ocurrencias, no por máximo ID.
+- PostgreSQL conserva la fuente de verdad (ADR-04). El estado por organización/índice/documento y los bloques son derivados. La migración los reconstruye, las modificaciones los invalidan y eliminan en la misma transacción, la publicación los recompone; los borrados en cascada no dejan bloques. Si hay un documento visible sin estado listo, la ruta nueva deberá usar la consulta exacta de ADR-06.
+- No se habilita el motor nuevo hasta comprobar permisos en una instantánea coherente, invalidación, ranking y rendimiento de API. La transición no implica publicación ni cambio de los requisitos R10/T5-10.

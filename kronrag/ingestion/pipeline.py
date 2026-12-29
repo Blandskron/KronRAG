@@ -37,6 +37,7 @@ from kronrag.providers import Target
 from kronrag.providers.embeddings import embeddings
 from kronrag.retrieval.lexical import terms_sql
 from kronrag.stores import IndexRef
+from kronrag.stores.lexical import refresh
 from kronrag.stores.pgvector import STORE
 
 
@@ -162,6 +163,7 @@ def _write(
             )
         ],
     )
+    refresh(session, document.organization_id, plan.id, document.id)
     if prepared.vectors:
         reference = IndexRef(plan.id, plan.dimensions or 0, plan.approximate)
         STORE.add(session, reference, list(zip(identifiers, prepared.vectors, strict=True)))
