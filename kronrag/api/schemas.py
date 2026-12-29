@@ -348,6 +348,34 @@ class DocumentPatch(In):
     allowed_principals: list[Principal] | None = Field(default=None, max_length=1000)
 
 
+class DocumentMetadataPatch(In):
+    external_id: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    attributes: Attributes | None = None
+    allowed_principals: list[Principal] | None = Field(default=None, min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def changes_metadata(self) -> Self:
+        if "attributes" in self.model_fields_set and self.attributes is None:
+            raise ValueError("Usa {} para quitar atributos.")
+        if not self.model_fields_set.intersection({"attributes", "allowed_principals"}):
+            raise ValueError("Envía permisos, atributos o ambos.")
+        return self
+
+
+class DocumentMetadataBatch(In):
+    items: list[DocumentMetadataPatch] = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def unique_ids(self) -> Self:
+        if len({item.external_id for item in self.items}) != len(self.items):
+            raise ValueError("Cada identificador externo debe aparecer una vez.")
+        return self
+
+
+class DocumentMetadataBatchOut(Out):
+    updated: int
+
+
 class VersionOut(Out):
     id: uuid.UUID
     number: int

@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **T1-22:** cambios atómicos de permisos y atributos de hasta 1000 documentos por identificador externo, sin reindexar. [Contrato](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque); [pruebas](tests/test_document_batch.py).
+
 - **Cargas en orden.** Con `source_version`, un número tuyo, una carga vieja que llega tarde ya no pisa a la nueva: da `409 stale_version`. `DELETE /knowledge-bases/{id}/documents?external_id=…&source_version=…` borra en orden, aunque llegue antes que la carga. [Cómo usarlo](docs/integrar.md#cargas-en-orden).
 
 - **T6-16:** una clave `bases:manage` sin `admin` crea y borra sus propias bases. Alta idempotente por `external_id`, paginación de bases y claves, y recuentos por página sin consultas por base. [Cómo usarlo](docs/integrar.md#una-base-por-cliente); [pruebas](tests/test_bases.py).

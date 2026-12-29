@@ -421,3 +421,16 @@ Todavía no hay complementos externos: el contrato de conectores es la tarea T3-
 - Listar bases o claves va por `limit` y `offset`; se cuentan las filas autorizadas. Los recuentos de documentos, índices y fragmentos se reúnen por página, sin una consulta por base.
 - Las bases existentes no cambian de propietario al migrar. Revocar una clave no destruye las bases que creó: sus datos quedan bajo control del administrador.
 - [Pruebas](../tests/test_bases.py) de propiedad, reintentos concurrentes y paginación de 1000 bases.
+
+### ADR-34
+
+**Actualizar metadatos por lote en la misma base.**
+
+- El PATCH exige `documents:write`, comprueba la base y selecciona solo los documentos de esa
+  organización y base. Un identificador ausente cancela el lote completo.
+- Se bloquean las filas en orden de identificador interno en una única transacción.
+  Solo se cambian los atributos y permisos indicados, sin tocar el índice ni las versiones.
+- Se registra `document.update` por documento en la misma transacción, sin valores ni identificadores
+  externos en la auditoría. Comparte la semántica de edición directa del PATCH individual.
+- [Pruebas](../tests/test_document_batch.py) de 1000 documentos, atomicidad, aislamiento,
+  auditoría y búsqueda inmediata.

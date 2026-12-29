@@ -554,6 +554,25 @@ def list_documents(
     return schemas.Page(items=items, total=total or 0)
 
 
+@router.patch(
+    "/knowledge-bases/{base_id}/documents",
+    tags=["Documentos"],
+    summary="Cambiar permisos y atributos por lote",
+)
+def update_documents_metadata(
+    base_id: uuid.UUID, body: schemas.DocumentMetadataBatch, actor: Writer
+) -> schemas.DocumentMetadataBatchOut:
+    """Hasta 1000 identificadores externos de la misma base. Todo o nada, sin reindexar."""
+    changes = {
+        item.external_id: item.model_dump(exclude_unset=True, exclude={"external_id"})
+        for item in body.items
+    }
+    with transaction() as session:
+        return schemas.DocumentMetadataBatchOut(
+            updated=documents.update_metadata_batch(session, actor, base_id, changes)
+        )
+
+
 @router.delete(
     "/knowledge-bases/{base_id}/documents",
     tags=["Documentos"],

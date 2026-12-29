@@ -39,6 +39,29 @@ Envía ese cuerpo a `POST /api/v1/knowledge-bases`. La primera vez responde `201
 - **Pon tu propio `external_id`.** Cargar otra vez el mismo crea una versión; si el contenido no cambió, `duplicate` es `true` y no se gasta nada.
 - **Al cargarlo otra vez, lo que no mandes se conserva:** título, `attributes`, `allowed_principals` y `source_uri`. Para quitarlos, dilo: `"attributes": {}` y `"allowed_principals": null`, que deja el documento a la vista de toda la base. En un formulario es el texto `null`; un campo vacío no cambia nada. **Hasta la 0.3.0 era al revés:** lo que no se repetía se quitaba.
 
+### Cambiar permisos y atributos en bloque
+
+`PATCH /knowledge-bases/{id}/documents`, con una clave `documents:write` autorizada en esa base:
+
+```json
+{"items": [
+  {"external_id": "articulo-7", "allowed_principals": ["grupo:ventas"]},
+  {"external_id": "articulo-8", "attributes": {"area": "legal"}}
+]}
+```
+
+De 1 a 1000 documentos existentes, sin repetir identificadores. Cada elemento debe indicar
+permisos, atributos o ambos. Se reemplaza el campo indicado; el omitido se conserva. Para
+vaciar atributos usa `{}`; para quitar la restricción usa `null`, nunca una lista vacía.
+Devuelve `{"updated": 2}`. Si falta un documento de la base, devuelve `404` y no cambia ninguno;
+si el lote es inválido, `422`. No crea versiones ni trabajos de indexación: la próxima búsqueda
+ya aplica los cambios. La auditoría registra por documento su identificador interno y campos,
+no los valores.
+
+Como el PATCH individual, es una edición directa; no modifica `source_version`.
+Si usas [cargas en orden](#cargas-en-orden), coordina el lote con tus cargas pendientes:
+una carga posterior de versión mayor declara de nuevo sus permisos y atributos completos.
+
 ### Cargas en orden
 
 Con colas, reintentos o varios procesos, un cambio viejo puede llegar después que uno nuevo y pisarlo. Para evitarlo, envía `source_version`: un número entero tuyo que crece con cada cambio de esa fila, como un contador o la hora de modificación en milisegundos. Desde la 0.4.0.
