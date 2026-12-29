@@ -132,6 +132,27 @@ la referencia, SQAC, las pruebas adversariales y el piloto de cada integración.
 
 El recall por documento del corte reservado supera 0,85 en los tres conjuntos y ambas arquitecturas; hay casos fallidos de empresa y comercial (2 de 48 por conjunto), que se conservan. Estos conjuntos tienen documentos breves y no prueban rendimiento a escala (R10), abstención (R7), calidad de respuesta ni la aceptación de las integraciones reales (R14). Esta primera medición era por documento; el guion ahora permite medir por pasaje, sin modificar esos resultados. Nunca se ajustó con el corte de prueba.
 
+## Cuándo falta evidencia
+
+Para R7 se necesita detectar al menos el 80 % de las preguntas sin respuesta sin descartar más
+del 5 % de las que sí la tienen. El guion de aceptación registra la puntuación de evidencia del
+modelo incluido en cada consulta. Elige el umbral exclusivamente con las de ajuste: maximiza
+la detección de preguntas sin respuesta entre los umbrales con falsos rechazos no superiores
+al 5 %. En empate prefiere menos falsos rechazos y el umbral menor.
+Luego comprueba ese umbral fijo en las 60 preguntas de prueba de cada conjunto. El artefacto
+reporta la curva por umbral y ambos cortes; la prueba no participa en la selección.
+La puntuación semántica se usa tal como llega, no como probabilidad; `unknown` no cuenta como
+detección acertada. La calibración de un conjunto pequeño no se transfiere automáticamente a
+una base de producción.
+
+Si las puntuaciones del modelo incluido no separan ambas clases con el objetivo de R7,
+se mantiene `unknown` al encontrar fragmentos sin perfil calibrado. La alternativa que se
+debe medir es un reordenador transversal pregunta-pasaje con notas comparables, por ejemplo
+`bge-reranker-v2-m3`: ya tiene resultados de ranking en el conjunto de referencia, pero no
+hay todavía prueba de que cumpla R7 en estos tres corpus. No se inventa una calibración.
+
+**Resultado de la primera calibración:** pendiente de la CI con el modelo real.
+
 ## Medido con modelos reales
 
 El 24 de diciembre de 2026, en un portátil con Intel Core i7-1165G7 (4 núcleos), sin tarjeta gráfica. Los modelos corren ahí mismo, con llama.cpp o dentro de KronRAG. La configuración es la de fábrica. Entre corchetes, el intervalo del 95 % de la diferencia con la búsqueda híbrida.

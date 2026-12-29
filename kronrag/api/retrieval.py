@@ -17,7 +17,7 @@ from kronrag.core.errors import Invalid, KronRAGError, Unauthorized
 from kronrag.core.text import estimate_tokens
 from kronrag.generation import Event, Result
 from kronrag.retrieval import context as contexts
-from kronrag.retrieval import service
+from kronrag.retrieval import evidence, service
 from kronrag.retrieval.context import Source
 
 router = APIRouter(tags=["Consultas"])
@@ -84,6 +84,7 @@ def search(body: schemas.SearchIn, actor: Searcher, token: UserToken = None) -> 
     status = "ok" if outcome.passages else "no_evidence"
     service.note(actor, "search", query, outcome, status, outcome.milliseconds)
     return schemas.SearchOut(
+        evidence=schemas.EvidenceOut.model_validate(outcome.evidence),
         results=[schemas.PassageOut.model_validate(passage) for passage in outcome.passages],
         mode=outcome.mode,
         configurations=_used(outcome.configurations),
@@ -103,7 +104,13 @@ def context(
     status = "ok" if sources else "no_evidence"
     service.note(actor, "context", query, outcome, status, outcome.milliseconds)
     joined = "\n\n".join(f"[{s.number}] {s.location}\n{s.text}" for s in sources)
+    # La nota de búsqueda no certifica un contexto al que le faltan fragmentos.
+    delivered = {chunk for source in sources for chunk in source.chunk_ids}
+    estimate = outcome.evidence
+    if truncated or delivered != {passage.chunk_id for passage in outcome.passages}:
+        estimate = evidence.Evidence(reason="incomplete_context")
     return schemas.ContextOut(
+        evidence=schemas.EvidenceOut.model_validate(estimate),
         context=joined,
         sources=[_source(source) for source in sources],
         estimated_tokens=estimate_tokens(joined),

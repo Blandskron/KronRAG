@@ -278,6 +278,10 @@ async function tryPage(id) {
   const searching = async (body, options) => {
     const found = await request("POST", "/search", body, options);
     output.replaceChildren(...notes(found.warnings), h("h2", {}, `${found.results.length} resultados en ${number(found.milliseconds)} ms`), h("p", { class: "app-muted" }, usedText(found.configurations)), ...found.results.map((r) => passage(r)));
+    if (found.evidence) {
+      const labels = { sufficient: "Evidencia suficiente según el umbral", insufficient: "Evidencia insuficiente", unknown: "Evidencia no determinada" };
+      output.prepend(h("p", { class: "k-alert", "data-status": found.evidence.status === "sufficient" ? "success" : "warning" }, labels[found.evidence.status]));
+    }
     if (!found.results.length) output.append(h("p", {}, "Nada coincide con esa consulta."));
   };
   return h("div", { class: "app-stack" }, heading(base.name), tabs(base, "/try"),

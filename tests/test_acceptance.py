@@ -11,6 +11,7 @@ import pytest
 from test_image import IMAGE, address, key, run
 from test_image import stack as stack
 
+from kronrag.evaluation.calibration import calibration
 from kronrag.evaluation.metrics import by_document, passage_score, score, summarize
 
 ROOT = Path(__file__).parent / "acceptance"
@@ -88,7 +89,9 @@ def measure(client, name, connection):
             "retrieval": {"mode": "hybrid", "top_k": 10},
         }
         started = time.monotonic()
-        results = request(client, "POST", "/search", json=body)["results"]
+        response = request(client, "POST", "/search", json=body)
+        assert not response["warnings"]
+        results = response["results"]
         milliseconds = round((time.monotonic() - started) * 1000, 3)
         relevant = set(case["relevant"])
         ranked = by_document(
@@ -100,6 +103,7 @@ def measure(client, name, connection):
                 "split": case["split"],
                 "answerable": case["answerable"],
                 "found": ranked,
+                "evidence": response["evidence"],
                 "milliseconds": milliseconds,
                 **score(relevant, ranked, 10),
                 **passage_score(case["passages"], results, 10),
@@ -113,7 +117,12 @@ def measure(client, name, connection):
             "answerable": sum(row["answerable"] for row in selection),
             **summarize(selection),
         }
-    return {"documents": len(documents), "summaries": summaries, "results": rows}
+    return {
+        "documents": len(documents),
+        "summaries": summaries,
+        "results": rows,
+        "calibration": calibration(rows),
+    }
 
 
 @pytest.mark.image
@@ -147,3 +156,12 @@ def test_acceptance_baseline(stack, tmp_path):
     output = Path(os.environ.get("KRONRAG_ACCEPTANCE_REPORT", tmp_path / "baseline.json"))
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf-8")
     print("BASELINE_ACEPTACION", json.dumps({name: r["summaries"] for name, r in results.items()}))
+    print(
+        "CALIBRACION_EVIDENCIA",
+        json.dumps(
+            {
+                name: {key: value for key, value in result["calibration"].items() if key != "curve"}
+                for name, result in results.items()
+            }
+        ),
+    )
