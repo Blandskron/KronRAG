@@ -3,8 +3,8 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response
-from sqlalchemy import select
+from fastapi import APIRouter, Cookie, Depends, Query, Request, Response
+from sqlalchemy import func, select
 
 from kronrag import __version__
 from kronrag.access import services
@@ -80,16 +80,20 @@ def me(actor: Annotated[Actor, Depends(current_actor)]) -> schemas.Me:
 
 
 @router.get("/api-keys", tags=["Claves de API"], summary="Listar claves")
-def list_keys(actor: Admin) -> schemas.Page[schemas.ApiKeyOut]:
+def list_keys(
+    actor: Admin,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> schemas.Page[schemas.ApiKeyOut]:
     actor.require_all_bases()
     with transaction() as session:
+        query = select(ApiKey).where(ApiKey.organization_id == actor.organization_id)
+        total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
         keys = session.scalars(
-            select(ApiKey)
-            .where(ApiKey.organization_id == actor.organization_id)
-            .order_by(ApiKey.created_at.desc())
-        ).all()
+            query.order_by(ApiKey.created_at.desc(), ApiKey.id.desc()).limit(limit).offset(offset)
+        )
         items = [schemas.ApiKeyOut.model_validate(key) for key in keys]
-    return schemas.Page(items=items, total=len(items))
+    return schemas.Page(items=items, total=total)
 
 
 @router.post("/api-keys", tags=["Claves de API"], status_code=201, summary="Crear una clave")

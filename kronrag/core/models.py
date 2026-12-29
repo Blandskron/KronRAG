@@ -173,9 +173,16 @@ class IdentitySource(_Owned):
 
 class KnowledgeBase(_Owned):
     __tablename__ = "knowledge_base"
-    __table_args__ = (UniqueConstraint("organization_id", "name"),)
+    __table_args__ = (
+        UniqueConstraint("organization_id", "name"),
+        UniqueConstraint("organization_id", "external_id"),
+    )
 
     name: Mapped[str] = mapped_column(String(120))
+    external_id: Mapped[str | None] = mapped_column(String(500))
+    manager_key_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("api_key.id", ondelete="SET NULL"), index=True
+    )
     description: Mapped[str] = mapped_column(Text, default="")
     language: Mapped[str] = mapped_column(String(32))
     embedding_id: Mapped[uuid.UUID | None] = mapped_column(

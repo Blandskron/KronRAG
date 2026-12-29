@@ -6,7 +6,7 @@ from typing import Literal, get_args
 
 from kronrag.core.errors import Forbidden, NotFound
 
-Scope = Literal["search", "answers", "documents:read", "documents:write", "admin"]
+Scope = Literal["search", "answers", "documents:read", "documents:write", "bases:manage", "admin"]
 SCOPES: frozenset[str] = frozenset(get_args(Scope))
 
 
@@ -19,6 +19,7 @@ class Actor:
     # None: todas las bases de su organización.
     knowledge_bases: frozenset[uuid.UUID] | None = None
     name: str = ""
+    manager_key_id: uuid.UUID | None = None
 
     def require(self, scope: Scope) -> None:
         if scope not in self.scopes:

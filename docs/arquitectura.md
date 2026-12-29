@@ -411,3 +411,13 @@ Todavía no hay complementos externos: el contrato de conectores es la tarea T3-
 - **Una baja deja una marca,** con la huella SHA-256 del `external_id` y no su texto. Un identificador fácil de adivinar se puede comprobar contra ella. No caduca: se va con la base o con una carga más nueva.
 - **Sin versión no se puede pisar lo que la tiene.** Un olvido en un solo sitio desharía el orden de los demás.
 - **Descartado:** una versión por campo, que admitiría cargas parciales en cualquier orden, a cambio de un estado difícil de explicar; y rechazar por fecha de modificación, que depende de relojes distintos.
+
+### ADR-33
+
+**Una base por cliente, con propiedad de una clave gestora y un identificador externo inmutable.**
+
+- `bases:manage` sin `admin` deriva sus bases de la clave que las creó, incluso si tiene otros alcances. El propietario sigue pudiendo administrar todas las bases de la organización; la clave gestora no puede cambiar configuración ni crear otras claves.
+- El identificador de la base es único dentro de la organización. La creación se serializa por organización: repetir `external_id` devuelve la fila existente sin modificarla, incluso con reintentos concurrentes. Otra clave no recibe una base ajena.
+- Listar bases o claves va por `limit` y `offset`; se cuentan las filas autorizadas. Los recuentos de documentos, índices y fragmentos se reúnen por página, sin una consulta por base.
+- Las bases existentes no cambian de propietario al migrar. Revocar una clave no destruye las bases que creó: sus datos quedan bajo control del administrador.
+- [Pruebas](../tests/test_bases.py) de propiedad, reintentos concurrentes y paginación de 1000 bases.

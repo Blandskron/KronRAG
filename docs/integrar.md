@@ -17,6 +17,20 @@ curl http://localhost:8060/api/v1/search \
   -d '{"query": "plazo de devolución", "knowledge_base_ids": ["…"]}'
 ```
 
+## Una base por cliente
+
+Desde la 0.4.0, el propietario puede crear una clave con el alcance `bases:manage` sin `admin`, y sin elegir bases existentes. Permite crear, listar, leer la configuración y eliminar las bases creadas por esa misma clave. Los demás alcances que se le concedan también quedan limitados a esas bases. No crea claves, administra modelos ni cambia configuración; esas operaciones siguen reservadas a `admin`.
+
+```json
+{"name": "Cliente A", "external_id": "cliente/a"}
+```
+
+Envía ese cuerpo a `POST /api/v1/knowledge-bases`. La primera vez responde `201`; repetir el identificador responde `200` con la misma base, sin cambiarla. Es único e inmutable dentro de la organización; obligatorio con la clave gestora y opcional con una clave administrativa. Si otra clave es dueña del identificador, responde `409` sin entregar la base. Un nombre en uso también da conflicto.
+
+- `GET /api/v1/knowledge-bases?limit=50&offset=0` y `GET /api/v1/api-keys?limit=50&offset=0` devuelven `items` y `total` de las filas autorizadas; `limit` admite 1–200. **Ya no se devuelve la lista completa sin paginar**.
+- Para borrar: `DELETE /api/v1/knowledge-bases/{id}`. La clave gestora no puede borrar una base ajena.
+- Si revocas una clave gestora, sus bases quedan intactas y solo el propietario podrá administrarlas. No concedas `admin` a la clave gestora; emitir la clave corresponde al propietario.
+
 ## Cargar documentos
 
 - **Archivo:** `POST /knowledge-bases/{id}/documents`, como `multipart/form-data`.

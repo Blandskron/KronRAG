@@ -9,7 +9,7 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | Ciclo | Versión | Al terminar se puede… | Puntos que faltan |
 |---|---|---|---|
 | 0 | [0.3.0](#030-comprobar-lo-publicado) | Fiarse de la imagen que se descarga | 1 |
-| 1 | [0.4.0](#040-cargar-sin-sorpresas) | Sincronizar desde una aplicación sin perder permisos ni el orden | 10 |
+| 1 | [0.4.0](#040-cargar-sin-sorpresas) | Sincronizar desde una aplicación sin perder permisos ni el orden | 5 |
 | 2 | [0.5.0](#050-medir-antes-de-mejorar) | Saber cuánto acierta en cada tipo de proyecto, y cuándo no sabe | 24 |
 | 3 | [0.6.0](#060-documentos-reales) | Leer escaneados y tablas | 23 |
 | 4 | [0.7.0](#070-muchos-clientes-a-la-vez) | Dar servicio a muchos clientes sin que uno moleste a otro | 27 |
@@ -63,7 +63,6 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | `documents:read` lista, lee y descarga también lo restringido ([knowledge.py](kronrag/api/knowledge.py)) | Los permisos por persona solo valen al buscar | T4-11 |
 | El original se descarga siempre en su última versión | La cita de una versión anterior no se puede comprobar en su archivo | T3-13 |
 | Una sola cola por orden de llegada ([jobs.py](kronrag/ingestion/jobs.py)) | La carga grande de un cliente retrasa a los demás | T5-11 |
-| Crear y borrar bases exige `admin`; listar bases y claves no pagina | Una aplicación con muchos clientes necesita la clave más poderosa | T6-16 |
 | `score` solo ordena | Nadie sabe si lo encontrado basta para responder | T6-15 |
 | La evaluación cuenta documentos, no pasajes | No distingue un fragmento bueno de uno malo del mismo documento | T2-13 |
 | Los PDF se leen como texto corrido, sin tablas ni imágenes | Un escaneado se rechaza | T3-07, T3-15 |
@@ -121,9 +120,9 @@ flowchart LR
 |---|---|---|
 | **Integración** | La API REST es el contrato. MCP y la línea de órdenes son dos formas de usarla, con las mismas claves y sin lógica propia. Todo lo que necesita un agente sale de la imagen | T4-08, T6-10, T6-11 |
 | **MCP** | Dos herramientas, buscar y leer, en el puerto de la API. La [especificación vigente](https://modelcontextprotocol.io/specification/2026-07-28) no guarda estado entre peticiones, así que cabe en los procesos que ya hay. Convertir la API entera en herramientas es trabajo de KronMCP | T4-08 |
-| **Asíncrono e idempotencia** | La cola sigue en PostgreSQL. Se repite sin miedo porque el identificador es **tuyo**: `external_id` en documentos y en bases, y `source_version` para el orden. No se añade la cabecera `Idempotency-Key`: es [un borrador del IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) y aquí no aportaría nada | T6-16 |
+| **Asíncrono e idempotencia** | La cola sigue en PostgreSQL. Se repite sin miedo porque el identificador es **tuyo**: `external_id` en documentos y en bases, y `source_version` para el orden. No se añade la cabecera `Idempotency-Key`: es [un borrador del IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) y aquí no aportaría nada | [Hecho](tests/test_bases.py) |
 | **Webhooks** | Se encolan en la misma transacción que el cambio y se firman con [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks). Llevan identificadores, nunca contenido. Salen por `core/net.py`, como todo | T4-07 |
-| **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | T6-16, T5-11, T4-09, T4-12 |
+| **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | [bases por cliente](docs/integrar.md#una-base-por-cliente), T5-11, T4-09, T4-12 |
 | **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | T1-22, T4-11 |
 | **Versiones y citas** | Una cita es versión y posición, y seguirá siendo comprobable mientras la versión exista: en texto y en su archivo | T3-13 |
 | **Modelos** | Un protocolo, el de OpenAI, más `/rerank`. KronLLM entra por ahí, sin código propio. Ningún servidor se declara compatible sin haberlo probado | T8-05 |
@@ -191,7 +190,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 | **Uso** | Inteligencia documental de empresa | Conocimiento y automatización comercial | Recuperar contenido de cursos |
 | **Qué tiene hoy** | Un RAG completo: pgvector, texto completo, RRF, citas, OCR con Tesseract y tablas de PDF, con **el mismo modelo** que trae KronRAG | Lee todos los fragmentos del cliente y cuenta palabras en común (`retrieve_context_sources`) | Nada: el acompañante responde sin leer el curso (`continue_chat`) |
 | **Qué exige** | OCR y tablas; permisos por dueño y asignación, que cambian al momento; elegir documentos; citas | Una base por cliente; solo documentos activos y los de cada agente; una nota de 0 a 1 para derivar a una persona por debajo de 0,35; el modelo externo, solo con permiso del cliente | Lecciones en Markdown que se republican; citar la lección; no mezclar versiones del curso; nada del estudiante |
-| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, [filtro por identificadores](docs/integrar.md#filtrar), T3-13 | T6-16, T6-15, [filtro por identificadores](docs/integrar.md#filtrar), T5-11, T4-07 | T6-15 |
+| **Se resuelve con** | T3-07, T3-15, T4-11, T1-22, [filtro por identificadores](docs/integrar.md#filtrar), T3-13 | [bases por cliente](docs/integrar.md#una-base-por-cliente), T6-15, [filtro por identificadores](docs/integrar.md#filtrar), T5-11, T4-07 | T6-15 |
 | **Prueba de aceptación** | 200 documentos, un tercio escaneados o con tablas, y 10 personas. Se retira un permiso y la búsqueda siguiente ya no lo ve | 50 clientes con documentos casi iguales. Cero cruces; lo que no está se señala; cargar uno no frena al resto | Un curso de 30 lecciones, republicado. Cita la versión vigente; una respuesta de examen no cargada no aparece |
 | **No se prueba aquí** | Que mejore lo que ya tiene: eso lo dirá su piloto | Su política de modelos externos: sigue mandando KronFlow | Que ayude a aprender |
 
@@ -207,11 +206,10 @@ Se publicó el 27-12-2026, para `amd64` y `arm64`. [Comprobada](docs/operacion.m
 
 ### 0.4.0: cargar sin sorpresas
 
-Primero lo que hoy puede enseñar o perder datos. El propietario autorizó el 29-12-2026 adelantar T6-17; T6-08 sigue abierta y no se da por comprobada en Windows.
+Primero lo que hoy puede enseñar o perder datos. El propietario autorizó el 29-12-2026 continuar el roadmap en develop mientras T6-08 sigue abierta. No se da por comprobada en Windows ni se publican versiones hasta validarla.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-16 | Una base por cliente. Un alcance crea y borra bases sin ser `admin`; la base lleva un `external_id` único; bases y claves, paginadas | P0 | T6-08 | 5 | Repetir la creación devuelve la misma base; la clave solo toca las bases que creó; listar 1000 no hace una consulta por base | Pruebas de alcance y número de consultas |
 | T1-22 | Permisos y atributos en bloque, por `external_id` | P0 | T6-08 | 3 | 1000 documentos en una petición, todo o nada, con efecto en la búsqueda siguiente y sin reindexar | Prueba de atomicidad y de auditoría |
 | T3-13 | El archivo de una versión: `version_id` al descargar | P0 | T6-08 | 2 | Desde una cita guardada se baja el original de entonces; si venció por plazo, se dice | R9, con tres versiones y una caducada |
 
@@ -242,10 +240,10 @@ KronDocs ya lee escaneados y tablas: sin este ciclo, cambiar a KronRAG sería pe
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
 | T4-11 | Los mismos permisos al listar, leer y descargar que al buscar | P0 | T6-08 | 5 | En una base que exige identidad, nadie lista ni baja lo que no encontraría. Una clave de servicio puede verlo todo solo si se le concede | Matriz de persona, documento y ruta |
-| T4-12 | Cruce entre clientes en **todas** las rutas, generado desde OpenAPI | P0 | T4-11, T6-16 | 3 | Una ruta nueva sin su caso hace fallar la CI | R4 |
-| T5-11 | Cola justa entre bases, y cancelar trabajos | P0 | T6-16 | 5 | R5. Se cancela lo que está en cola; hay métrica de espera, sin una etiqueta por cliente | Prueba con 1000 trabajos y dos workers |
+| T4-12 | Cruce entre clientes en **todas** las rutas, generado desde OpenAPI | P0 | T4-11 | 3 | Una ruta nueva sin su caso hace fallar la CI | R4 |
+| T5-11 | Cola justa entre bases, y cancelar trabajos | P0 | — | 5 | R5. Se cancela lo que está en cola; hay métrica de espera, sin una etiqueta por cliente | Prueba con 1000 trabajos y dos workers |
 | T6-19 | Cambiar la clave maestra | P0 | T6-08 | 3 | Una orden vuelve a cifrar todo; si se corta, se repite; la clave vieja deja de servir | Prueba con corte a mitad |
-| T4-09 | Cuotas y ritmo, por clave y por base: consultas, documentos y espacio | P1 | T6-16 | 5 | `429` con `Retry-After`; sin configurarlas no cambia nada | Prueba con varios procesos de API |
+| T4-09 | Cuotas y ritmo, por clave y por base: consultas, documentos y espacio | P1 | — | 5 | `429` con `Retry-After`; sin configurarlas no cambia nada | Prueba con varios procesos de API |
 | T5-12 | Borrar una base grande por partes | P1 | T6-08 | 3 | 100 000 fragmentos sin bloquear al resto; deja de verse al momento; un corte se reanuda | Prueba de corte y `kronrag verify` limpio |
 | T4-10 | Consultar la auditoría: filtros, páginas y exportación | P1 | T6-08 | 3 | Por fecha, actor, acción y objeto; sin contenido | Prueba de contrato y de fuga |
 
@@ -255,7 +253,7 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-10 | Configuración declarativa. `kronrag apply` lee conexiones, bases, búsqueda y claves de un archivo. Sustituye a `preparar.py` | P0 | T6-16 | 5 | Repetirlo no duplica; enseña qué cambiaría antes de hacerlo; no borra sin pedirlo; los secretos van aparte | Dos aplicaciones seguidas, la segunda sin cambios |
+| T6-10 | Configuración declarativa. `kronrag apply` lee conexiones, bases, búsqueda y claves de un archivo. Sustituye a `preparar.py` | P0 | — | 5 | Repetirlo no duplica; enseña qué cambiaría antes de hacerlo; no borra sin pedirlo; los secretos van aparte | Dos aplicaciones seguidas, la segunda sin cambios |
 | T4-08 | Servidor MCP: buscar y leer, con los permisos de la clave | P0 | T4-11 | 5 | Un agente lo usa sin escribir código. No hay herramienta que escriba. Lo encontrado va marcado como no fiable. Si la base exige identidad, exige el token | Cliente oficial de MCP en la CI, y R4 |
 | T4-07 | Webhooks: documento listo o fallido, y reindexación terminada | P0 | T6-08 | 5 | Firmados; se reintentan con espera; el mismo `webhook-id` en cada intento; un `410` los apaga; no llegan a redes internas sin permiso | Receptor que falla, tarda y repite; firma comprobada con una biblioteca ajena |
 | T4-13 | Versiones de KronIAM probadas | P0 | T6-08 | 2 | La CI pasa con la 1.0.1 y con la última publicada | Trabajo de CI |

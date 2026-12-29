@@ -13,8 +13,9 @@ from sqlalchemy.orm import Session, undefer
 from starlette.background import BackgroundTask
 
 from kronrag.access import identity
+from kronrag.access.actor import Actor
 from kronrag.api import schemas
-from kronrag.api.deps import Admin, Reader, Writer
+from kronrag.api.deps import Admin, BaseManager, BaseReader, Reader, Writer
 from kronrag.catalog import connections
 from kronrag.core.config import settings
 from kronrag.core.db import transaction
@@ -158,6 +159,12 @@ def _base(session: Session, base: KnowledgeBase) -> schemas.KnowledgeBaseOut:
     chunks = session.scalar(
         select(func.count()).select_from(Chunk).where(Chunk.index_id == index.id)
     )
+    return _base_out(base, index, count or 0, chunks or 0, bases.needs_reprocess(session, base))
+
+
+def _base_out(
+    base: KnowledgeBase, index: KnowledgeIndex, documents: int, chunks: int, reprocess: bool
+) -> schemas.KnowledgeBaseOut:
     computed = {"documents", "chunks", "needs_reindex", "needs_reprocess"}
     fields = {
         name: getattr(base, name)
@@ -166,35 +173,115 @@ def _base(session: Session, base: KnowledgeBase) -> schemas.KnowledgeBaseOut:
     }
     return schemas.KnowledgeBaseOut(
         **fields,
-        documents=count or 0,
-        chunks=chunks or 0,
-        needs_reindex=bases.needs_reindex(session, base),
-        needs_reprocess=bases.needs_reprocess(session, base),
+        documents=documents,
+        chunks=chunks,
+        needs_reindex=(index.language, index.chunking, index.embedding_id)
+        != (base.language, base.chunking, base.embedding_id),
+        needs_reprocess=reprocess,
     )
 
 
+def _page_bases(
+    session: Session, actor: Actor, limit: int, offset: int
+) -> schemas.Page[schemas.KnowledgeBaseOut]:
+    org = actor.organization_id
+    query = select(KnowledgeBase).where(KnowledgeBase.organization_id == org)
+    if actor.knowledge_bases is not None:
+        query = query.where(KnowledgeBase.id.in_(actor.knowledge_bases))
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    page = list(
+        session.scalars(
+            query.order_by(KnowledgeBase.name, KnowledgeBase.id).limit(limit).offset(offset)
+        )
+    )
+    if not page:
+        return schemas.Page(items=[], total=total)
+    ids = [base.id for base in page]
+    active = {
+        i.knowledge_base_id: i
+        for i in session.scalars(
+            select(KnowledgeIndex).where(
+                KnowledgeIndex.organization_id == org,
+                KnowledgeIndex.knowledge_base_id.in_(ids),
+                KnowledgeIndex.status == "active",
+            )
+        )
+    }
+    documents = {
+        identifier: count
+        for identifier, count in session.execute(
+            select(Document.knowledge_base_id, func.count())
+            .where(Document.organization_id == org, Document.knowledge_base_id.in_(ids))
+            .group_by(Document.knowledge_base_id)
+        )
+    }
+    chunks = {
+        identifier: count
+        for identifier, count in session.execute(
+            select(Chunk.index_id, func.count())
+            .where(
+                Chunk.organization_id == org, Chunk.index_id.in_([i.id for i in active.values()])
+            )
+            .group_by(Chunk.index_id)
+        )
+    }
+    outdated = set(
+        session.scalars(
+            select(Document.knowledge_base_id)
+            .join(DocumentVersion, DocumentVersion.id == Document.current_version_id)
+            .join(KnowledgeBase, KnowledgeBase.id == Document.knowledge_base_id)
+            .where(
+                Document.organization_id == org,
+                DocumentVersion.organization_id == org,
+                KnowledgeBase.organization_id == org,
+                Document.knowledge_base_id.in_(ids),
+                DocumentVersion.rules != KnowledgeBase.sensitive,
+            )
+            .distinct()
+        )
+    )
+    items = [
+        _base_out(
+            base,
+            active[base.id],
+            documents.get(base.id, 0),
+            chunks.get(active[base.id].id, 0),
+            base.id in outdated,
+        )
+        for base in page
+    ]
+    return schemas.Page(items=items, total=total)
+
+
 @router.get("/knowledge-bases", tags=["Bases de conocimiento"], summary="Listar bases")
-def list_bases(actor: Reader) -> schemas.Page[schemas.KnowledgeBaseOut]:
+def list_bases(
+    actor: BaseReader, limit: Limit = 50, offset: Offset = 0
+) -> schemas.Page[schemas.KnowledgeBaseOut]:
     with transaction() as session:
-        query = select(KnowledgeBase).where(KnowledgeBase.organization_id == actor.organization_id)
-        if actor.knowledge_bases is not None:
-            query = query.where(KnowledgeBase.id.in_(actor.knowledge_bases))
-        items = [
-            _base(session, base) for base in session.scalars(query.order_by(KnowledgeBase.name))
-        ]
-    return schemas.Page(items=items, total=len(items))
+        # Los recuentos y el índice activo deben corresponder a la misma foto de la página.
+        session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        return _page_bases(session, actor, limit, offset)
 
 
 @router.post(
-    "/knowledge-bases", tags=["Bases de conocimiento"], status_code=201, summary="Crear una base"
+    "/knowledge-bases",
+    tags=["Bases de conocimiento"],
+    status_code=201,
+    summary="Crear una base",
+    responses={200: {"model": schemas.KnowledgeBaseOut, "description": "Base ya existente"}},
 )
-def create_base(body: schemas.KnowledgeBaseIn, actor: Admin) -> schemas.KnowledgeBaseOut:
+def create_base(
+    body: schemas.KnowledgeBaseIn, actor: BaseManager, response: Response
+) -> schemas.KnowledgeBaseOut:
     with transaction() as session:
-        return _base(session, bases.create(session, actor, body.model_dump()))
+        base, created = bases.create(session, actor, body.model_dump())
+        if not created:
+            response.status_code = 200
+        return _base(session, base)
 
 
 @router.get("/knowledge-bases/{base_id}", tags=["Bases de conocimiento"], summary="Ver una base")
-def get_base(base_id: uuid.UUID, actor: Reader) -> schemas.KnowledgeBaseOut:
+def get_base(base_id: uuid.UUID, actor: BaseReader) -> schemas.KnowledgeBaseOut:
     with transaction() as session:
         return _base(session, bases.get(session, actor, base_id))
 
@@ -232,7 +319,7 @@ def update_base(
     status_code=204,
     summary="Eliminar una base y todo su contenido",
 )
-def delete_base(base_id: uuid.UUID, actor: Admin) -> None:
+def delete_base(base_id: uuid.UUID, actor: BaseManager) -> None:
     with transaction() as session:
         bases.remove(session, actor, base_id)
 

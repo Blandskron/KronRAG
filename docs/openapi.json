@@ -426,6 +426,39 @@
         ],
         "summary": "Listar claves",
         "operationId": "list_keys_api_v1_api_keys_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -442,31 +475,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
                   "properties": {
                     "type": {
-                      "type": "string",
+                      "default": "about:blank",
                       "title": "Type",
-                      "default": "about:blank"
+                      "type": "string"
                     },
                     "title": {
-                      "type": "string",
-                      "title": "Title"
+                      "title": "Title",
+                      "type": "string"
                     },
                     "status": {
-                      "type": "integer",
-                      "title": "Status"
+                      "title": "Status",
+                      "type": "integer"
                     },
                     "detail": {
-                      "type": "string",
-                      "title": "Detail"
+                      "title": "Detail",
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "title": "Code"
+                      "title": "Code",
+                      "type": "string"
                     },
                     "request_id": {
-                      "type": "string",
-                      "title": "Request Id"
+                      "title": "Request Id",
+                      "type": "string"
                     },
                     "errors": {
                       "anyOf": [
@@ -484,7 +518,6 @@
                       "title": "Errors"
                     }
                   },
-                  "type": "object",
                   "required": [
                     "title",
                     "status",
@@ -493,20 +526,12 @@
                     "request_id"
                   ],
                   "title": "Problem",
-                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                  "type": "object"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
@@ -514,15 +539,23 @@
         ],
         "summary": "Crear una clave",
         "operationId": "create_key_api_v1_api_keys_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ApiKeyIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -540,31 +573,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
                   "properties": {
                     "type": {
-                      "type": "string",
+                      "default": "about:blank",
                       "title": "Type",
-                      "default": "about:blank"
+                      "type": "string"
                     },
                     "title": {
-                      "type": "string",
-                      "title": "Title"
+                      "title": "Title",
+                      "type": "string"
                     },
                     "status": {
-                      "type": "integer",
-                      "title": "Status"
+                      "title": "Status",
+                      "type": "integer"
                     },
                     "detail": {
-                      "type": "string",
-                      "title": "Detail"
+                      "title": "Detail",
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "title": "Code"
+                      "title": "Code",
+                      "type": "string"
                     },
                     "request_id": {
-                      "type": "string",
-                      "title": "Request Id"
+                      "title": "Request Id",
+                      "type": "string"
                     },
                     "errors": {
                       "anyOf": [
@@ -582,7 +616,6 @@
                       "title": "Errors"
                     }
                   },
-                  "type": "object",
                   "required": [
                     "title",
                     "status",
@@ -591,20 +624,12 @@
                     "request_id"
                   ],
                   "title": "Problem",
-                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                  "type": "object"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/api-keys/{key_id}": {
@@ -1693,6 +1718,39 @@
         ],
         "summary": "Listar bases",
         "operationId": "list_bases_api_v1_knowledge_bases_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1709,31 +1767,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
                   "properties": {
                     "type": {
-                      "type": "string",
+                      "default": "about:blank",
                       "title": "Type",
-                      "default": "about:blank"
+                      "type": "string"
                     },
                     "title": {
-                      "type": "string",
-                      "title": "Title"
+                      "title": "Title",
+                      "type": "string"
                     },
                     "status": {
-                      "type": "integer",
-                      "title": "Status"
+                      "title": "Status",
+                      "type": "integer"
                     },
                     "detail": {
-                      "type": "string",
-                      "title": "Detail"
+                      "title": "Detail",
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "title": "Code"
+                      "title": "Code",
+                      "type": "string"
                     },
                     "request_id": {
-                      "type": "string",
-                      "title": "Request Id"
+                      "title": "Request Id",
+                      "type": "string"
                     },
                     "errors": {
                       "anyOf": [
@@ -1751,7 +1810,6 @@
                       "title": "Errors"
                     }
                   },
-                  "type": "object",
                   "required": [
                     "title",
                     "status",
@@ -1760,20 +1818,12 @@
                     "request_id"
                   ],
                   "title": "Problem",
-                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                  "type": "object"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
@@ -1781,15 +1831,23 @@
         ],
         "summary": "Crear una base",
         "operationId": "create_base_api_v1_knowledge_bases_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/KnowledgeBaseIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -1807,31 +1865,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
                   "properties": {
                     "type": {
-                      "type": "string",
+                      "default": "about:blank",
                       "title": "Type",
-                      "default": "about:blank"
+                      "type": "string"
                     },
                     "title": {
-                      "type": "string",
-                      "title": "Title"
+                      "title": "Title",
+                      "type": "string"
                     },
                     "status": {
-                      "type": "integer",
-                      "title": "Status"
+                      "title": "Status",
+                      "type": "integer"
                     },
                     "detail": {
-                      "type": "string",
-                      "title": "Detail"
+                      "title": "Detail",
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "title": "Code"
+                      "title": "Code",
+                      "type": "string"
                     },
                     "request_id": {
-                      "type": "string",
-                      "title": "Request Id"
+                      "title": "Request Id",
+                      "type": "string"
                     },
                     "errors": {
                       "anyOf": [
@@ -1849,7 +1908,6 @@
                       "title": "Errors"
                     }
                   },
-                  "type": "object",
                   "required": [
                     "title",
                     "status",
@@ -1858,20 +1916,22 @@
                     "request_id"
                   ],
                   "title": "Problem",
-                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar."
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Base ya existente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeBaseOut"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          },
-          {
-            "APIKeyCookie": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/knowledge-bases/{base_id}": {
@@ -6516,6 +6576,7 @@
                 "answers",
                 "documents:read",
                 "documents:write",
+                "bases:manage",
                 "admin"
               ]
             },
@@ -6537,7 +6598,7 @@
               }
             ],
             "title": "Knowledge Base Ids",
-            "description": "Sin él, la clave ve todas las bases de la organización."
+            "description": "Sin él, la clave ve todas las bases de la organización, salvo bases:manage sin admin: solo las que cree."
           },
           "expires_at": {
             "anyOf": [
@@ -8875,6 +8936,21 @@
             "minLength": 1,
             "title": "Name"
           },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\x00]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id",
+            "description": "Identificador único en tu organización. Repetirlo devuelve la base sin cambiarla. Obligatorio para bases:manage sin admin."
+          },
           "description": {
             "type": "string",
             "maxLength": 2000,
@@ -9022,6 +9098,17 @@
             "type": "string",
             "title": "Name"
           },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -9149,6 +9236,7 @@
         "required": [
           "id",
           "name",
+          "external_id",
           "description",
           "language",
           "embedding_id",

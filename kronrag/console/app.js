@@ -7,7 +7,7 @@ const go = (path) => { if (location.hash === `#${path}`) route(); else location.
 const LANGUAGES = [["spanish", "Español"], ["english", "Inglés"], ["portuguese", "Portugués"], ["french", "Francés"], ["german", "Alemán"], ["italian", "Italiano"], ["dutch", "Neerlandés"], ["simple", "Otro o varios"]];
 const STRATEGIES = [["structure", "Por estructura (recomendado)"], ["recursive", "Recursivo"], ["fixed", "Tamaño fijo"]];
 const MODES = [["hybrid", "Híbrida"], ["semantic", "Semántica"], ["lexical", "Léxica"]];
-const SCOPES = [["search", "Buscar y obtener contexto"], ["answers", "Generar respuestas"], ["documents:read", "Leer documentos"], ["documents:write", "Cargar y eliminar documentos"], ["admin", "Administrar"]];
+const SCOPES = [["search", "Buscar y obtener contexto"], ["answers", "Generar respuestas"], ["documents:read", "Leer documentos"], ["documents:write", "Cargar y eliminar documentos"], ["bases:manage", "Crear y borrar sus propias bases"], ["admin", "Administrar"]];
 
 const KINDS = [["email", "Correos"], ["rut", "RUT"], ["card", "Tarjetas"], ["iban", "IBAN"]];
 const ACTIONS = [["off", "No buscar"], ["warn", "Avisar"], ["mask", "Enmascarar"], ["reject", "Rechazar el documento"]];
@@ -16,6 +16,20 @@ const days = (value) => (value === "" ? null : Number(value));
 const daysField = (label, name, value, hint) => field(label, name, { type: "number", min: 1, max: 36500, value: value ?? "", hint });
 const heading = (title, ...actions) => h("div", { class: "app-between" }, h("h1", { tabindex: "-1" }, title), actions.length > 0 && h("div", { class: "k-row" }, actions));
 const link = (href, text) => h("a", { href: `#${href}` }, text);
+const pageLinks = (path, offset, size, total) => total > size && h("div", { class: "k-row" },
+  offset > 0 && link(`${path}/page/${offset / size - 1}`, "Anteriores"),
+  offset + size < total && link(`${path}/page/${offset / size + 1}`, "Siguientes"));
+async function allPages(path) {
+  const size = 200, items = [];
+  let total;
+  do {
+    const page = await get(`${path}?limit=${size}&offset=${items.length}`);
+    total = page.total;
+    if (!page.items.length) break;
+    items.push(...page.items);
+  } while (items.length < total);
+  return { items, total };
+}
 
 // --- Entrar ------------------------------------------------------------------------------
 
@@ -44,7 +58,7 @@ async function loginPage() {
 // --- Inicio ------------------------------------------------------------------------------
 
 async function homePage() {
-  const [overview, bases, models, keys] = await Promise.all([get("/overview"), get("/knowledge-bases"), get("/connections"), get("/api-keys")]);
+  const [overview, bases, models, keys] = await Promise.all([get("/overview"), get("/knowledge-bases"), get("/connections"), allPages("/api-keys")]);
   const documents = Object.values(overview.documents).reduce((a, b) => a + b, 0);
   const steps = [
     [models.items.some((m) => m.kind === "embedding"), "/models", "Conecta un modelo de embeddings", "Opcional: sin él, la búsqueda es solo por palabras."],
@@ -68,13 +82,14 @@ async function homePage() {
 
 // --- Bases -------------------------------------------------------------------------------
 
-async function basesPage() {
-  const { items } = await get("/knowledge-bases");
+async function basesPage(page = "0") {
+  const size = 50, offset = Number(page) * size;
+  const { items, total } = await get(`/knowledge-bases?limit=${size}&offset=${offset}`);
   return h("div", { class: "app-stack" }, heading("Bases de conocimiento", h("a", { class: "k-button", href: "#/bases/new" }, "Crear base")),
     table("Bases de conocimiento", ["Nombre", "Documentos", "Fragmentos", "Búsqueda"], items.map((b) => [
       [link(`/bases/${b.id}`, b.name), b.identity_id && [" ", h("span", { class: "k-badge" }, "Con token")]], number(b.documents), number(b.chunks),
       [b.embedding_id ? "Híbrida" : "Léxica", b.needs_reindex && h("span", { class: "k-badge", "data-status": "warning" }, "Por reindexar")],
-    ]), "Todavía no hay ninguna."));
+    ]), "Todavía no hay ninguna."), pageLinks("/bases", offset, size, total));
 }
 
 async function baseFields(base = null) {
@@ -83,6 +98,7 @@ async function baseFields(base = null) {
   const chunking = base?.chunking ?? { strategy: "structure", size: 1200, overlap: 150 };
   return [
     field("Nombre", "name", { value: base?.name, required: true, maxlength: 120 }),
+    !base && field("Identificador propio", "external_id", { maxlength: 500, hint: "Opcional, único en la organización. No cambia al volver a crear." }),
     field("Descripción", "description", { value: base?.description, maxlength: 2000 }),
     h("div", { class: "k-grid" },
       field("Idioma", "language", { options: LANGUAGES, value: base?.language, hint: "Para la búsqueda por palabras." }),
@@ -101,6 +117,7 @@ function baseBody(data) {
   const text = (name) => (data.get(name) ?? "").trim();
   return {
     name: text("name"), description: text("description"), language: text("language"),
+    ...(data.has("external_id") ? { external_id: data.get("external_id") || null } : {}),
     embedding_id: text("embedding_id") || null, chat_id: text("chat_id") || null, rerank_id: text("rerank_id") || null, instructions: text("instructions"),
     chunking: { strategy: text("strategy"), size: Number(text("size")), overlap: Number(text("overlap")) },
   };
@@ -475,19 +492,20 @@ async function modelsPage() {
     })));
 }
 
-async function keysPage() {
-  const [keys, bases] = await Promise.all([get("/api-keys"), get("/knowledge-bases")]);
+async function keysPage(page = "0") {
+  const size = 50, offset = Number(page) * size;
+  const [keys, bases] = await Promise.all([get(`/api-keys?limit=${size}&offset=${offset}`), allPages("/knowledge-bases")]);
   const shown = h("div", { class: "app-stack" }), list = h("div", { class: "app-stack" });
-  const fill = ({ items }) => list.replaceChildren(table("Claves de API", ["Nombre", "Clave", "Alcances", "Bases", "Último uso", "Acciones"], items.map((k) => [
-      k.name, h("code", {}, `${k.prefix}_…`), k.scopes.join(", "), k.knowledge_base_ids ? k.knowledge_base_ids.length : "Todas", date(k.last_used_at),
+  const fill = ({ items, total }) => list.replaceChildren(table("Claves de API", ["Nombre", "Clave", "Alcances", "Bases", "Último uso", "Acciones"], items.map((k) => [
+      k.name, h("code", {}, `${k.prefix}_…`), k.scopes.join(", "), k.scopes.includes("bases:manage") && !k.scopes.includes("admin") ? "Propias" : k.knowledge_base_ids ? k.knowledge_base_ids.length : "Todas", date(k.last_used_at),
       k.revoked_at ? h("span", { class: "k-badge" }, "Revocada") : button("Revocar", confirmed(`¿Revocar «${k.name}»?`, "Las aplicaciones que la usan dejarán de funcionar al momento.", "Revocar clave", async () => { await request("DELETE", `/api-keys/${k.id}`); route(); }), { "data-variant": "danger" }),
-    ]), "Todavía no hay ninguna."));
+    ]), "Todavía no hay ninguna."), pageLinks("/keys", offset, size, total));
   fill(keys);
   return h("div", { class: "app-stack" }, heading("Claves de API"), shown, list,
     card("Crear una clave", form([
       field("Nombre", "name", { required: true, maxlength: 120, placeholder: "Web de soporte" }),
       h("fieldset", { class: "app-tight" }, h("legend", {}, "Puede"), SCOPES.map(([value, text]) => check(text, "scopes", value === "search", value))),
-      bases.total > 0 && h("fieldset", { class: "app-tight" }, h("legend", {}, "Solo en estas bases"), h("span", { class: "app-muted" }, "Ninguna marcada: todas, también las que se creen después."), bases.items.map((b) => check(b.name, "bases", false, b.id))),
+      bases.total > 0 && h("fieldset", { class: "app-tight" }, h("legend", {}, "Solo en estas bases"), h("span", { class: "app-muted" }, "Ninguna marcada: todas, también las que se creen después. Si tiene bases:manage sin admin, solo las que cree esa clave; no marques ninguna."), bases.items.map((b) => check(b.name, "bases", false, b.id))),
     ], "Crear clave", async (data, element) => {
       const limited = data.getAll("bases");
       const created = await post("/api-keys", { name: data.get("name"), scopes: data.getAll("scopes"), knowledge_base_ids: limited.length ? limited : null });
@@ -496,7 +514,7 @@ async function keysPage() {
       shown.replaceChildren(h("div", { class: "k-alert app-stack", "data-status": "success" }, h("p", {}, "Copia la clave ahora: no se vuelve a enseñar."), h("code", { class: "app-code" }, created.secret),
         h("div", {}, button("Copiar", async () => { await navigator.clipboard.writeText(created.secret); say("Copiada."); })), h("pre", { class: "app-code", tabindex: "0" }, example)));
       shown.scrollIntoView();
-      fill(await get("/api-keys"));
+      fill(await get(`/api-keys?limit=${size}&offset=${offset}`));
     })));
 }
 
@@ -553,10 +571,10 @@ async function auditPage() {
 
 const ROUTES = [
   [/^\/setup(?:\/([\w-]+))?$/, setupPage, true], [/^\/login$/, loginPage, true], [/^\/$/, homePage],
-  [/^\/bases$/, basesPage], [/^\/bases\/new$/, newBasePage], [/^\/bases\/([\w-]+)$/, documentsPage], [/^\/bases\/([\w-]+)\/page\/(\d+)$/, documentsPage],
+  [/^\/bases$/, basesPage], [/^\/bases\/page\/(\d+)$/, basesPage], [/^\/bases\/new$/, newBasePage], [/^\/bases\/([\w-]+)$/, documentsPage], [/^\/bases\/([\w-]+)\/page\/(\d+)$/, documentsPage],
   [/^\/bases\/([\w-]+)\/try$/, tryPage], [/^\/bases\/([\w-]+)\/settings$/, settingsPage], [/^\/bases\/([\w-]+)\/evaluate$/, evaluatePage], [/^\/runs\/([\w-]+)$/, runPage], [/^\/runs\/([\w-]+)\/vs\/([\w-]+)$/, comparisonPage],
   [/^\/documents\/([\w-]+)$/, documentPage], [/^\/documents\/([\w-]+)\/page\/(\d+)$/, documentPage],
-  [/^\/models$/, modelsPage], [/^\/keys$/, keysPage], [/^\/privacy$/, privacyPage], [/^\/jobs$/, jobsPage], [/^\/audit$/, auditPage],
+  [/^\/models$/, modelsPage], [/^\/keys$/, keysPage], [/^\/keys\/page\/(\d+)$/, keysPage], [/^\/privacy$/, privacyPage], [/^\/jobs$/, jobsPage], [/^\/audit$/, auditPage],
 ];
 const MENU = [["/", "Inicio"], ["/bases", "Bases"], ["/models", "Modelos"], ["/keys", "Claves de API"], ["/privacy", "Privacidad"], ["/jobs", "Trabajos"], ["/audit", "Actividad"]];
 

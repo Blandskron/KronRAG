@@ -97,6 +97,7 @@ Medido con [152 frases en español](../tests/sensitive/frases.jsonl), **escritas
 - **Los conjuntos de evaluación guardan sus preguntas**, con los `principals` que lleven, y las ejecuciones, las respuestas. El juez recibe los pasajes. Los ve quien administra la base.
 - **Los permisos por documento rigen al buscar, no al administrar:** una clave con `documents:read` lista y descarga también los restringidos de sus bases. No se la des a una aplicación de cara a personas. Tampoco le pide el token de nadie.
 - **Con token, una suspensión tarda hasta 60 segundos** en notarse: es lo que se recuerda la respuesta de KronIAM. Si KronIAM no responde, no se responde a nadie nuevo.
+- **Una clave con `bases:manage` y sin `admin`** puede crear y borrar sus propias bases, no las que otras claves crearon. Todos sus demás alcances se limitan a las bases que creó. La unicidad del identificador puede causar un conflicto sin revelar datos de otra base. Revocar la clave no borra sus bases; solo un administrador puede volver a gestionarlas.
 - **Quien administra puede dejar de exigir el token**, y al evaluar mide con los `principals` de cada pregunta. Lo primero queda en la actividad.
 - No hay antivirus, doble factor ni roles: toda cuenta de la consola administra su organización.
 - Las copias de seguridad conservan lo que borres después de hacerlas.
