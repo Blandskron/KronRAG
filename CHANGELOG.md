@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **T5-07:** [Medición reproducible de escala](docs/operacion.md#medición-de-carga-en-ci-t5-07) con 20 000, 100 000 y un millón de fragmentos, 1000 bases y 1/10/50 clientes. Recall HNSW frente a exacta: 1,00/0,99/0,86. R10 no cumple: híbrida principal p95 3478,84 ms a 100 000 y diez clientes; siete respuestas HTTP 500 a un millón y 50 clientes. T5-10 continúa pendiente.
+
 - **T6-10:** `kronrag apply` configura conexiones, bases, búsqueda, cuotas y claves de aplicación por manifiesto JSON, muestra un plan y no borra lo omitido. Secretos separados e identificador externo único de clave (migración 0011). El kit inicial usa el mismo motor. [Guía](docs/agente.md#configuración-declarativa-varios-recursos); [pruebas](tests/test_apply.py).
 
 - **T4-09:** cuotas opcionales por clave y base, ritmo compartido de consultas y cargas, capacidad de documentos y originales, `429` con `Retry-After`. [Contrato](docs/integrar.md#cuotas-y-ritmo); [pruebas con dos procesos](tests/test_quotas.py). La migración 0010 no atribuye documentos antiguos a claves.
