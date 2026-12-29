@@ -153,7 +153,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. El propietario c
 | R4 | Nadie ve lo que no debe | Cero fugas entre bases y entre personas en todas las rutas de la API y en MCP | T4-11, T4-12 |
 | R5 | Un cliente no frena a otro | Con 1000 documentos en cola en una base, uno suelto en otra empieza en cuanto un worker queda libre | T5-11 |
 | R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | [línea de partida](docs/evaluacion.md#línea-de-partida-29-12-2026) y [pasajes](docs/evaluacion.md#2-mide-y-compara) |
-| R7 | Dice cuándo no sabe | Detecta 8 de cada 10 preguntas sin respuesta y no descarta más de 1 de cada 20 que sí la tienen, en preguntas no usadas para ajustarlo | T6-24 ([medición inicial](docs/evaluacion.md#primera-calibración-29-12-2026)) |
+| R7 | Dice cuándo no sabe | Detecta 8 de cada 10 preguntas sin respuesta y no descarta más de 1 de cada 20 que sí la tienen, en preguntas no usadas para ajustarlo | T6-24 ([mediciones](docs/evaluacion.md#cuándo-falta-evidencia)) |
 | R8 | Lee documentos reales | Error de caracteres del 5 % o menos en escaneados nítidos en español; las tablas conservan fila y columna | T3-07, T3-15 |
 | R9 | Toda cita se comprueba | De cada cita se obtienen el texto exacto y el archivo de esa versión, aunque haya otra más nueva | [Prueba](tests/test_retention.py) |
 | R10 | Límites publicados | 100 000 fragmentos en una base, y 1000 bases, con 10 consultas a la vez: p95 de `/search` de 500 ms o menos. También lo medido con un millón, salga lo que salga | T5-07, T5-10 |
@@ -211,7 +211,7 @@ Sin esto no se puede defender ninguna mejora de los ciclos siguientes.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-24 | Validar abstención (R7) con reordenador real | P0 | — | 5 | En los tres conjuntos reservados: detección ≥80 %, falsos rechazos ≤5 %, umbral elegido solamente en ajuste. Si falla, seguir en unknown y mantener el gate R7 | Curvas por conjunto y revisión del modelo; coste y latencia publicados |
+| T6-24 | Validar abstención (R7) con señal de contestabilidad. El reordenador real no alcanzó R7 | P0 | — | 5 | En tres conjuntos nuevos reservados: detección ≥80 %, falsos rechazos ≤5 %, umbral elegido solamente en ajuste. Predefinir señal y corpus antes de medir; no ajustar con la prueba ya observada. Si falla, seguir en unknown y mantener el gate R7 | [Medición del reordenador](docs/evaluacion.md#calibración-con-reordenador-real-29-12-2026); curvas, coste y latencia de cada experimento |
 
 ### 0.6.0: documentos reales
 

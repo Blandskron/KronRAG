@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **T6-24 (medición, no cierre):** [calibración con reordenador real](docs/evaluacion.md#calibración-con-reordenador-real-29-12-2026), 300 consultas y curvas reproducibles. El Recall@10 de prueba llega a 1,0 en los tres conjuntos, pero ninguno supera R7; continúa `unknown` sin calibración.
+
 - **T8-05:** [compatibilidad probada](docs/evaluacion.md#compatibilidad-de-servidores-29-12-2026) con Ollama, Text Embeddings Inference y llama.cpp; guion reproducible y CI específica. No implica calidad de respuesta ni cumplimiento de R7.
 
 - **T6-15:** estado de evidencia explícito y calibrado en búsqueda y contexto. [Medición real](docs/evaluacion.md#primera-calibración-29-12-2026): el modelo incluido no cumple R7; no se habilita calibración de fábrica. T6-24 conserva el requisito de abstención obligatorio.
