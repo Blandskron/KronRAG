@@ -1,5 +1,5 @@
 @layer kron {
 .kron[data-brand=blandskron]{--kron-brand-base:#171717;--kron-brand-foreground:#171717;--kron-brand-hover:#131313;--kron-brand-active:#0f0f0f;--kron-brand-focus:#171717;--kron-brand-selected:#dfdfdf;--kron-brand-subtle:#ececec;--kron-brand-disabled:#a2a2a2;}
-.kron[data-theme=dark][data-brand=blandskron]{--kron-brand-base:#171717;--kron-brand-foreground:#8d8d8d;--kron-brand-hover:#a2a2a2;--kron-brand-active:#b5b5b5;--kron-brand-focus:#8d8d8d;--kron-brand-selected:#0e0e0e;--kron-brand-subtle:#0e0e0e;--kron-brand-disabled:#111111;}
-@media (prefers-color-scheme:dark){.kron[data-theme=system][data-brand=blandskron]{--kron-brand-base:#171717;--kron-brand-foreground:#8d8d8d;--kron-brand-hover:#a2a2a2;--kron-brand-active:#b5b5b5;--kron-brand-focus:#8d8d8d;--kron-brand-selected:#0e0e0e;--kron-brand-subtle:#0e0e0e;--kron-brand-disabled:#111111;}}
+.kron[data-theme=dark][data-brand=blandskron]{--kron-brand-base:#171717;--kron-brand-foreground:#f5f5f5;--kron-brand-hover:#f7f7f7;--kron-brand-active:#f9f9f9;--kron-brand-focus:#f5f5f5;--kron-brand-selected:#2d2d2d;--kron-brand-subtle:#202020;--kron-brand-disabled:#6a6a6a;}
+@media (prefers-color-scheme:dark){.kron[data-theme=system][data-brand=blandskron]{--kron-brand-base:#171717;--kron-brand-foreground:#f5f5f5;--kron-brand-hover:#f7f7f7;--kron-brand-active:#f9f9f9;--kron-brand-focus:#f5f5f5;--kron-brand-selected:#2d2d2d;--kron-brand-subtle:#202020;--kron-brand-disabled:#6a6a6a;}}
 }

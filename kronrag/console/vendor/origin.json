@@ -1,12 +1,12 @@
 [
   {
     "package": "@blandskron/design-system",
-    "version": "0.2.0",
-    "integrity": "sha512-PntbRT3Os0AI6nvj6gc4tWjbbccwjzI2bp+A38FTQxl8Rh197kqxLp1ZUBw3cpRoEKgrD3UbUedxUe1WfgFJTA==",
+    "version": "0.2.1",
+    "integrity": "sha512-84nRYHZYGPhwsfQytEpUefGnmEdfiE8zlLhAK+7VJmgrdCXWsjkSCy2JWUCZL5kzDVSJ4gjXHfqcon4CvMFUfA==",
     "sha256": {
       "kds/LICENSE": "6b488a29112c6eebc1f9324c86fbc6bcd83a2e2673f1984c024156288c06ad69",
-      "kds/core.css": "b2dabc03d92dc1737bb6b665d348dab351489a2f0b17157227dfad876b1e5340",
-      "kds/brands/blandskron.css": "1430f4a82b0787f90f3dc1852b1acac69f51049432e0bb0ead6981ec290dded5",
+      "kds/core.css": "28b960188f0c54d2679e0c49772688c60a11b0d1dc0120798c5c87161073fb17",
+      "kds/brands/blandskron.css": "4bfa518c064682f4abdc6a36f55058caead3de613b102d4f2bd68f2aa17b9b2a",
       "kds/assets/inter.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
       "kds/assets/inter.LICENSE": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
       "kds/assets/jetbrains-mono.woff2": "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e",
