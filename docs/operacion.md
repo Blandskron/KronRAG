@@ -254,7 +254,7 @@ El 23 de diciembre de 2026, en un portátil con Intel Core i7-1165G7, Windows 11
 - El recall compara HNSW con la búsqueda exacta. Los vectores forman grupos bien separados: con los de un modelo real puede ser menor.
 - «Muy comunes» son palabras presentes en casi todos los fragmentos. En español las habituales, como «el» o «de», no se indexan; con el idioma «Otro o varios», sí.
 - Con otras tareas en marcha, la mediana de la exacta a 20 000 fragmentos llegó a 606 ms; la de HNSW, a 23.
-- No se ha medido con consultas simultáneas ni con más de 20 000 fragmentos.
+- Esta primera medición no incluía consultas simultáneas ni más de 20 000 fragmentos; la siguiente amplía ambos límites.
 
 Repítelo con `uv run --with numpy python deploy/measure.py 20000 768`.
 
@@ -290,6 +290,45 @@ uv run --locked python -m deploy.measure_scale 100000 scale-report.json
 uv run --locked python -m deploy.measure_scale 1000000 scale-report.json
 ~~~
 
-**Sin resultados todavía:** R10 y T5-07 permanecen abiertos hasta medir los tres
-tamaños. Superar 500 ms a 100 000 fragmentos y diez clientes será un fallo
-experimental de R10, no un motivo para cambiar el umbral ni ocultar la medición.
+**Resultados del 29-12-2026.** [Ejecución de CI](https://github.com/Blandskron/KronRAG/actions/runs/52607671284), commit de prueba `376f39df0a39f0fd40873649c9b940c5742d954a` (PR #43), runners Ubuntu 24.04, x86-64, 4 CPU, 15 GiB de RAM, PostgreSQL 18.7/pgvector 1.0.0, contenedor con 3 GiB de memoria compartida.
+
+| Principal | Total verificado (1000 bases) | Carga (s) | HNSW (s) | BD (bytes) | Pico PostgreSQL (bytes) | Pico Python (bytes) | Recall@10 HNSW | Exacta p50/p95 (ms) | HNSW p50/p95 (ms) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 20000 | 39980 | 26,90 | 3,57 | 246281919 | 2992476160 | 227758080 | 1,00 | 57,60 / 90,20 | 20,06 / 21,69 |
+| 100000 | 119980 | 49,31 | 13,90 | 775460543 | 4280008704 | 228438016 | 0,99 | 118,93 / 153,81 | 17,08 / 21,45 |
+| 1000000 | 1019980 | 445,65 | 361,68 | 6745200319 | 13850365952 | 229339136 | 0,86 | 2233,40 / 3063,92 | 92,80 / 489,46 |
+
+La siguiente tabla muestra, en cada celda, **p50 (ms) / p95 (ms) / peticiones por segundo / respuestas correctas de 50**. Los percentiles incluyen los fallos; el tiempo se mide en la API ASGI.
+
+| Modo | Base | Clientes | 20 000 | 100 000 | 1 000 000 |
+|---|---|---:|---:|---:|---:|
+| Vectorial | Principal | 1 | 19,71 / 22,93 / 49,64 / 50/50 | 15,55 / 16,49 / 64,37 / 50/50 | 28,47 / 206,81 / 16,76 / 50/50 |
+| Vectorial | Principal | 10 | 181,20 / 204,72 / 54,37 / 50/50 | 140,62 / 164,41 / 68,46 / 50/50 | 178,03 / 301,36 / 49,32 / 50/50 |
+| Vectorial | Principal | 50 | 768,16 / 880,49 / 52,13 / 50/50 | 1455,75 / 1513,29 / 32,53 / 50/50 | 762,75 / 836,26 / 52,37 / 50/50 |
+| Vectorial | Distribuida | 1 | 18,40 / 19,84 / 53,90 / 50/50 | 14,74 / 17,03 / 59,74 / 50/50 | 17,25 / 54,72 / 50,31 / 50/50 |
+| Vectorial | Distribuida | 10 | 164,55 / 182,01 / 59,41 / 50/50 | 135,29 / 153,28 / 72,90 / 50/50 | 141,35 / 162,10 / 68,33 / 50/50 |
+| Vectorial | Distribuida | 50 | 679,03 / 774,18 / 55,58 / 50/50 | 576,18 / 671,62 / 64,91 / 50/50 | 629,59 / 741,60 / 58,48 / 50/50 |
+| BM25 | Principal | 1 | 131,61 / 209,44 / 7,84 / 50/50 | 750,02 / 1678,86 / 1,43 / 50/50 | 5040,08 / 8312,51 / 0,21 / 50/50 |
+| BM25 | Principal | 10 | 372,40 / 1071,83 / 18,58 / 50/50 | 1237,29 / 3304,19 / 5,49 / 50/50 | 14707,60 / 39988,40 / 0,45 / 50/50 |
+| BM25 | Principal | 50 | 2086,51 / 2948,88 / 16,35 / 50/50 | 5796,37 / 8785,62 / 5,62 / 50/50 | 48566,34 / 104012,16 / 0,48 / 47/50 |
+| BM25 | Distribuida | 1 | 21,42 / 24,35 / 48,19 / 50/50 | 19,82 / 24,07 / 53,90 / 50/50 | 120,29 / 184,21 / 11,63 / 50/50 |
+| BM25 | Distribuida | 10 | 152,25 / 175,94 / 64,56 / 50/50 | 127,39 / 139,34 / 78,07 / 50/50 | 319,78 / 526,45 / 24,75 / 50/50 |
+| BM25 | Distribuida | 50 | 600,69 / 705,23 / 57,87 / 50/50 | 535,00 / 635,73 / 68,58 / 50/50 | 1128,70 / 1832,49 / 26,63 / 50/50 |
+| Híbrida | Principal | 1 | 140,21 / 224,52 / 7,40 / 50/50 | 477,66 / 802,81 / 2,15 / 50/50 | 5075,19 / 8467,40 / 0,21 / 50/50 |
+| Híbrida | Principal | 10 | 438,63 / 1124,57 / 17,65 / 50/50 | 1249,54 / 3478,84 / 5,30 / 50/50 | 15411,84 / 40653,27 / 0,44 / 50/50 |
+| Híbrida | Principal | 50 | 2228,92 / 3034,84 / 15,83 / 50/50 | 6365,13 / 9233,34 / 5,28 / 50/50 | 59019,52 / 107289,95 / 0,46 / 46/50 |
+| Híbrida | Distribuida | 1 | 23,31 / 26,17 / 43,10 / 50/50 | 24,02 / 29,79 / 42,06 / 50/50 | 138,52 / 169,48 / 10,01 / 50/50 |
+| Híbrida | Distribuida | 10 | 181,84 / 200,18 / 54,42 / 50/50 | 157,35 / 183,64 / 61,57 / 50/50 | 301,66 / 545,62 / 27,45 / 50/50 |
+| Híbrida | Distribuida | 50 | 803,37 / 870,04 / 49,60 / 50/50 | 734,16 / 807,38 / 54,06 / 50/50 | 1183,33 / 2002,53 / 22,65 / 50/50 |
+
+Los 2700 intentos de carga produjeron 2693 resultados correctos (900/900, 900/900 y 893/900 por escala). En un millón y 50 clientes hubo tres HTTP 500 en BM25 y cuatro en híbrida: los registros muestran agotar el grupo SQLAlchemy (10 conexiones y 20 adicionales, espera 30 s). Las búsquedas vectoriales respondieron correctamente en las tres escalas. No se observó ningún documento de otra base ni restringido en las respuestas comprobadas. Las búsquedas léxicas distribuidas devolvieron cinco respuestas vacías normales por lote de 50. El pico PostgreSQL incluye caché y memoria compartida del contenedor, no es exclusivamente RSS; no se extrapola a otros equipos.
+
+**T5-07 medido, R10 no cumple.** A 100 000 fragmentos y 10 clientes, la híbrida principal llega a p95 3478,84 ms frente a los 500 ms exigidos (BM25: 3304,19 ms; vectorial: 164,41 ms). El trabajo siguiente T5-10 debe reducir el coste léxico sin perder ranking ni permisos y volver a probar la API. Un millón muestra que la vectorial sigue respondiendo, pero no es una capacidad de servicio garantizada: cayeron siete peticiones y la híbrida alcanzó p95 107289,95 ms a 50 clientes. No se cambia el umbral R10 ni se declara cumplido. Tampoco se presupone el comportamiento de la imagen de producto con pgvector 0.8.7; T5-14 mantiene su ensayo de actualización pendiente.
+
+Informes JSON originales de CI (artefactos con retención de 30 días; la tabla anterior conserva las mediciones):
+
+| Escala | Artefacto | SHA256 del ZIP |
+|---:|---|---|
+| 20 000 | [18179579320](https://github.com/Blandskron/KronRAG/actions/runs/52607671284/artifacts/18179579320) | `e9aab85baadc27e136d36f4c7e1335dc9a1b13d650f4938417234657d6159e98` |
+| 100 000 | [18181742505](https://github.com/Blandskron/KronRAG/actions/runs/52607671284/artifacts/18181742505) | `039f5746e30cb2f343160703c2fddd990b9bd2782e984bf1dcecd5f58cb9c50e` |
+| 1 000 000 | [18182843009](https://github.com/Blandskron/KronRAG/actions/runs/52607671284/artifacts/18182843009) | `9ce6cb01289ff4eee687a323d2d7a51f1a708c0bbf9e1b86f1fd7f8f5a1f4cc7` |

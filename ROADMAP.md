@@ -83,8 +83,8 @@ Documentación oficial, consultada el 27-12-2026. Describe lo que cada producto 
 | **Evaluación** | [Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html) y [Haystack](https://docs.haystack.deepset.ai/docs/evaluation) separan recuperar de responder | Igual, con intervalos y regresión en CI. Métricas [por pasaje](docs/evaluacion.md#2-mide-y-compara) |
 | **Conectores** | [Onyx](https://github.com/onyx-dot-app/onyx) trae también los permisos de origen. Bedrock [dejó de crear conectores nuevos](https://docs.aws.amazon.com/bedrock/latest/userguide/data-source-connectors.html) de Confluence, SharePoint, Salesforce y web en las bases que administra el cliente | **Esperar:** cada uno es mantenimiento para siempre, y los tres proyectos ya tienen sus datos. Basta una API de carga fiable |
 | **Seguridad** | Azure ofrece [cinco formas de filtrar por documento](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview). Bedrock avisa de que [su filtro no sustituye a la autorización](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html). [OWASP](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/) pide permisos en el propio almacén | Filtra dentro de la consulta, y con KronIAM comprueba a la persona. Falta fuera de la búsqueda: T4-11 |
-| **Multitenancy** | Azure propone [un índice o un servicio por cliente](https://learn.microsoft.com/en-us/azure/search/search-modeling-multitenant-saas-applications), o compartir. [Milvus](https://milvus.io/docs/multi_tenancy.md) gana escala a cambio de aislamiento. [Qdrant](https://qdrant.tech/documentation/manage-data/multitenancy/) desaconseja una colección por cliente, porque cada una cuesta | **Una base por cliente**: aquí es una fila, no una colección. Se mide con 1000: T5-07 |
-| **Escalabilidad** | Databricks declara [320 millones de vectores por punto de acceso](https://docs.databricks.com/aws/en/ai-search/ai-search) | No es el objetivo. **Adoptar** publicar el límite: T5-07 |
+| **Multitenancy** | Azure propone [un índice o un servicio por cliente](https://learn.microsoft.com/en-us/azure/search/search-modeling-multitenant-saas-applications), o compartir. [Milvus](https://milvus.io/docs/multi_tenancy.md) gana escala a cambio de aislamiento. [Qdrant](https://qdrant.tech/documentation/manage-data/multitenancy/) desaconseja una colección por cliente, porque cada una cuesta | **Una base por cliente**: aquí es una fila, no una colección. [Medición con 1000](docs/operacion.md#medición-de-carga-en-ci-t5-07) |
+| **Escalabilidad** | Databricks declara [320 millones de vectores por punto de acceso](https://docs.databricks.com/aws/en/ai-search/ai-search) | No es el objetivo. [Límite medido](docs/operacion.md#medición-de-carga-en-ci-t5-07) |
 | **Observabilidad** | Databricks puede [guardar las consultas](https://docs.databricks.com/aws/en/ai-search/ai-search) para analizar la calidad, en beta | Métricas y trazas **sin** contenido, a propósito. Se mantiene |
 | **Integración** | [Azure](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve), [Databricks](https://learn.microsoft.com/en-us/azure/databricks/agents/mcp-tools/ai-search) y [Weaviate](https://docs.weaviate.io/weaviate/configuration/mcp-server) ofrecen MCP. [RAGFlow](https://github.com/infiniflow/ragflow), autohospedado, recomienda partir de 4 núcleos y 16 GB | **Adoptar** MCP de solo lectura (T4-08). La ventaja a conservar: una imagen, un PostgreSQL y una guía para agentes |
 
@@ -155,7 +155,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. El propietario c
 | R7 | Dice cuándo no sabe | Detecta 8 de cada 10 preguntas sin respuesta y no descarta más de 1 de cada 20 que sí la tienen, en preguntas no usadas para ajustarlo | T6-24 ([mediciones](docs/evaluacion.md#cuándo-falta-evidencia)) |
 | R8 | Lee documentos reales | Error de caracteres del 5 % o menos en escaneados nítidos en español; las tablas conservan fila y columna | T3-07, T3-15 |
 | R9 | Toda cita se comprueba | De cada cita se obtienen el texto exacto y el archivo de esa versión, aunque haya otra más nueva | [Prueba](tests/test_retention.py) |
-| R10 | Límites publicados | 100 000 fragmentos en una base, y 1000 bases, con 10 consultas a la vez: p95 de `/search` de 500 ms o menos. También lo medido con un millón, salga lo que salga | T5-07, T5-10 |
+| R10 | Límites publicados | 100 000 fragmentos en una base, y 1000 bases, con 10 consultas a la vez: p95 de `/search` de 500 ms o menos. También lo medido con un millón, salga lo que salga | [Medición](docs/operacion.md#medición-de-carga-en-ci-t5-07): no cumple; T5-10 |
 | R11 | Se recupera | Migra desde toda versión publicada; una migración cortada a medias se recupera; copia, restauración y cambio de clave maestra, ensayados | T6-21, T6-19 |
 | R12 | Seguridad revisada | Cada amenaza con su prueba; nada crítico ni alto abierto; avisos privados activos | T6-06, P-03 |
 | R13 | Contrato congelado | Política escrita, y la CI falla si se rompe | T6-01 |
@@ -250,9 +250,8 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T5-14 | PostgreSQL con pgvector 1.0, [publicada el 8-12-2026](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md). La CI ya prueba las dos, pero `compose.yaml` trae la 0.8.7. Va antes que T5-07, para medir una sola vez | P1 | T6-08 | 3 | Se actualiza una instalación con datos; la 0.8.7 sigue probada mientras se admita | Ensayo de actualización y recall frente a la exacta |
-| T5-07 | Carga y límites publicados: 20 000, 100 000 y un millón de fragmentos; 1000 bases; 1, 10 y 50 consultas a la vez | P0 | — | 8 | Método, equipo, p50, p95, memoria, tiempo de carga y recall frente a la exacta | [Guion reproducible](deploy/measure_scale.py); resultados pendientes en [operación](docs/operacion.md#medición-de-carga-en-ci-t5-07) |
-| T5-10 | BM25 que aguante las palabras comunes | P0 | T5-07 | 8 | p95 de 200 ms o menos con 100 000 fragmentos, sin perder calidad ni ver documentos ajenos. `pg_textsearch`, como mucho, opcional | R10, y la regresión de códigos intacta |
+| T5-14 | PostgreSQL con pgvector 1.0, [publicada el 8-12-2026](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md). La CI ya prueba las dos, pero `compose.yaml` trae la 0.8.7. La medición T5-07 ya se realizó con esta versión; falta el ensayo de actualización | P1 | T6-08 | 3 | Se actualiza una instalación con datos; la 0.8.7 sigue probada mientras se admita | Ensayo de actualización y recall frente a la exacta |
+| T5-10 | BM25 que aguante las palabras comunes | P0 | — | 8 | p95 de 200 ms o menos con 100 000 fragmentos, sin perder calidad ni ver documentos ajenos. `pg_textsearch`, como mucho, opcional | R10, y la regresión de códigos intacta |
 | T6-21 | Actualizar y volver atrás desde cada versión publicada | P0 | T6-08 | 3 | R11. Con datos, con una migración cortada y con el disco lleno | Ensayo en la CI con las imágenes publicadas |
 
 ### 1.0.0: congelar y aceptar
@@ -328,7 +327,7 @@ Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se co
 | T2-10 | Chunking semántico, por tokens y para código | — | 5 | Cada uno, comparado con `structure` | Igual |
 | T2-14 | Comprobar que la respuesta se apoya en sus fuentes, frase a frase | T6-24 | 5 | Error publicado, y tiempo añadido visible | Respuestas anotadas por una persona |
 | T9-05 | Recuperación adaptativa | T2-06, T2-07 | 8 | Elige estrategia por consulta; la elección se explica y se mide | Comparación con la mejor fija |
-| T5-08 | Caché de embeddings de consulta | T5-07 | 2 | Aislada por organización | Ahorro medido |
+| T5-08 | Caché de embeddings de consulta | — | 2 | Aislada por organización | Ahorro medido |
 
 ### Conectores empresariales
 
@@ -340,11 +339,11 @@ Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se co
 
 ### Motores y modelos
 
-Se abre cuando alguien supere el límite que publique T5-07. Si el tercer adaptador copia código de otro, se corrige antes el contrato.
+Se abre cuando alguien supere el [límite medido](docs/operacion.md#medición-de-carga-en-ci-t5-07). Si el tercer adaptador copia código de otro, se corrige antes el contrato.
 
 | ID | Objetivo y alcance | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|
-| T5-01 | Qdrant, el segundo motor. El puerto deja de recibir una sesión de base de datos | T5-07 | 8 | Los dos pasan el mismo conjunto de contrato; permisos dentro del motor; consistencia tras un corte | Conjunto de contrato y prueba de corte |
+| T5-01 | Qdrant, el segundo motor. El puerto deja de recibir una sesión de base de datos | — | 8 | Los dos pasan el mismo conjunto de contrato; permisos dentro del motor; consistencia tras un corte | Conjunto de contrato y prueba de corte |
 | T8-04 | Migrar entre motores | T5-01 | 5 | Sin volver a pagar embeddings | Llamadas contadas |
 | T5-02 | OpenSearch, léxica y vectorial | T5-01 | 8 | Pasa el conjunto de contrato | Conjunto de contrato |
 | T8-01 | Elasticsearch, Weaviate, Milvus, Chroma y Pinecone, uno por cambio | T5-01 | 8 | Igual, cada uno | Conjunto de contrato |
