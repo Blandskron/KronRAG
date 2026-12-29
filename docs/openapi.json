@@ -7744,6 +7744,9 @@
       },
       "ContextOut": {
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceOut"
+          },
           "context": {
             "type": "string",
             "title": "Context",
@@ -7785,6 +7788,7 @@
         },
         "type": "object",
         "required": [
+          "evidence",
           "context",
           "sources",
           "estimated_tokens",
@@ -8838,6 +8842,100 @@
           "created_at"
         ],
         "title": "EvaluationSetOut"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "sufficient",
+              "insufficient",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "signal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "semantic",
+                  "rerank"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signal"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Nota de esa señal, no probabilidad de respuesta correcta."
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile",
+            "description": "Huella del perfil que debe calibrarse."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "reason",
+          "signal",
+          "score",
+          "profile"
+        ],
+        "title": "EvidenceOut"
+      },
+      "EvidencePolicy": {
+        "properties": {
+          "signal": {
+            "type": "string",
+            "enum": [
+              "semantic",
+              "rerank"
+            ],
+            "title": "Signal"
+          },
+          "minimum": {
+            "type": "number",
+            "title": "Minimum"
+          },
+          "profile": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Profile"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "signal",
+          "minimum",
+          "profile"
+        ],
+        "title": "EvidencePolicy"
       },
       "IdentityIn": {
         "properties": {
@@ -10481,6 +10579,17 @@
             "minimum": 0.0,
             "title": "Rerank",
             "default": 0
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidencePolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Umbral calibrado; solo se aplica al perfil exacto."
           }
         },
         "additionalProperties": false,
@@ -10599,6 +10708,9 @@
       },
       "SearchOut": {
         "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceOut"
+          },
           "results": {
             "items": {
               "$ref": "#/components/schemas/PassageOut"
@@ -10631,6 +10743,7 @@
         },
         "type": "object",
         "required": [
+          "evidence",
           "results",
           "mode",
           "configurations",

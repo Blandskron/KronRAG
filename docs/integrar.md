@@ -157,6 +157,30 @@ Los principales salen del token. Úsalos en `allowed_principals`:
 
 KronIAM no comunica todavía los grupos: concede un rol al grupo. `kronrag evaluate` no envía token; en estas bases, mide desde la consola.
 
+## Evaluar si hay evidencia
+
+`POST /search` y `POST /context` devuelven `evidence` con `status`, `reason`, `signal`,
+`score` y `profile`. No es la nota de fusión ni una probabilidad. No altera los resultados ni
+la generación de respuestas: tu aplicación decide si responde, deriva a una persona o pide
+más información.
+
+- `insufficient`: no se encontraron pasajes en la búsqueda completa, o todos los puntuados
+  quedan por debajo del umbral calibrado.
+- `sufficient`: un pasaje alcanza el umbral calibrado. No garantiza una respuesta correcta.
+- `unknown`: no hay calibración válida, faltan puntuaciones, falló un proveedor, varias bases
+  no comparten un perfil, o el presupuesto de contexto dejó pasajes fuera. No lo tomes por
+  evidencia suficiente.
+
+El administrador puede guardar un umbral **solo después de medirlo** con preguntas de ajuste
+y de prueba independientes. Conserva el objeto `retrieval` de la base y añade por ejemplo
+`"evidence": {"signal": "rerank", "minimum": 0.6, "profile": "<huella devuelta por /search>"}`
+en `PATCH /knowledge-bases/{id}`. El 0,6 es ilustrativo, no un valor recomendado.
+La huella liga el índice, la conexión, el modelo y las opciones efectivas de recuperación.
+Si cambian, se devuelve `unknown`; vuelve a calibrar también al cambiar el corpus.
+No se aplica un umbral universal a todos los modelos. Para desactivarlo envía
+`"evidence": null` dentro de la configuración conservando el resto.
+Consulta [cómo medir](evaluacion.md#cuándo-falta-evidencia).
+
 ## Leer una respuesta
 
 | `status` | Qué significa | Qué hacer |

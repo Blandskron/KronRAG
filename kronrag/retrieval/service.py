@@ -23,6 +23,7 @@ from kronrag.core.models import Connection, KnowledgeBase, KnowledgeIndex, Query
 from kronrag.providers import Target
 from kronrag.providers.embeddings import embeddings
 from kronrag.providers.openai_compatible import OpenAICompatible
+from kronrag.retrieval import evidence as evidence_policy
 from kronrag.retrieval import filters, lexical
 from kronrag.retrieval.config import RetrievalConfig
 from kronrag.retrieval.fusion import fuse
@@ -90,6 +91,7 @@ class Outcome:
     configurations: list[Configuration]
     top_k: int
     usage: dict[str, int] = field(default_factory=dict)
+    evidence: evidence_policy.Evidence = field(default_factory=evidence_policy.Evidence)
 
 
 @dataclass(slots=True)
@@ -296,6 +298,36 @@ def _describe(span: Span, actor: Actor, outcome: Outcome) -> None:
     )
 
 
+def _evidence(
+    bases: list[_Base], passages: list[Passage], warnings: list[str]
+) -> evidence_policy.Evidence:
+    signals = [p.signals for p in passages]
+    if len(bases) != 1:
+        return evidence_policy.decide(signals=signals, warnings=warnings)
+    base = bases[0]
+    policy = base.config.evidence
+    signal: evidence_policy.Signal = (
+        policy.signal if policy else "rerank" if base.reranker else "semantic"
+    )
+    target, connection_id = (
+        (base.reranker, base.reranker_id)
+        if signal == "rerank"
+        else (base.target, base.connection_id)
+    )
+    if (
+        target is None
+        or connection_id is None
+        or (signal == "semantic" and base.config.mode == "lexical")
+    ):
+        return evidence_policy.decide(signals=signals, warnings=warnings)
+    fingerprint = evidence_policy.profile(
+        str(base.index.id), str(connection_id), target, base.config
+    )
+    return evidence_policy.decide(
+        signals=signals, warnings=warnings, signal=signal, fingerprint=fingerprint, policy=policy
+    )
+
+
 def _search(actor: Actor, query: Query) -> Outcome:
     started = time.perf_counter()
     question = query.text.strip()
@@ -390,7 +422,16 @@ def _search(actor: Actor, query: Query) -> Outcome:
     metrics.RESULTS.observe(len(passages))
     elapsed = int(seconds * 1000)
     used = [base.used for base in bases]
-    return Outcome(passages, config.mode, warnings, elapsed, used, config.top_k, usage)
+    return Outcome(
+        passages,
+        config.mode,
+        warnings,
+        elapsed,
+        used,
+        config.top_k,
+        usage,
+        _evidence(bases, passages, warnings),
+    )
 
 
 def note(
