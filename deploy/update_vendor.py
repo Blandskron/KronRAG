@@ -22,8 +22,8 @@ REGISTRY = "https://registry.npmjs.org"
 PACKAGES = [
     (
         "@blandskron/design-system",
-        "0.2.0",
-        "sha512-PntbRT3Os0AI6nvj6gc4tWjbbccwjzI2bp+A38FTQxl8Rh197kqxLp1ZUBw3cpRoEKgrD3UbUedxUe1WfgFJTA==",
+        "0.2.1",
+        "sha512-84nRYHZYGPhwsfQytEpUefGnmEdfiE8zlLhAK+7VJmgrdCXWsjkSCy2JWUCZL5kzDVSJ4gjXHfqcon4CvMFUfA==",
         {
             "kds/LICENSE": "LICENSE",
             "kds/core.css": "dist/core.css",
