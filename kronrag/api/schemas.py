@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from kronrag.access.actor import Scope
+from kronrag.access.quotas import Limits
 from kronrag.chunking import ChunkingConfig
 from kronrag.evaluation.labels import PassageLabel, validate_labels
 from kronrag.ingestion.sensitive import SensitiveRules
@@ -96,6 +97,7 @@ class ApiKeyOut(Out):
     expires_at: datetime | None
     revoked_at: datetime | None
     last_used_at: datetime | None
+    quota: Limits
 
 
 class ApiKeyCreated(ApiKeyOut):
@@ -281,6 +283,7 @@ class KnowledgeBaseOut(Out):
     sensitive: SensitiveRules
     documents_days: int | None
     versions_days: int | None
+    quota: Limits
     created_at: datetime
     documents: int
     chunks: int

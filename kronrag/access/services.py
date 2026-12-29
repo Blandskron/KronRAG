@@ -262,5 +262,11 @@ def actor_for_key(session: Session, presented: str) -> Actor:
         )
         bases = owned if bases is None else owned & bases
     return Actor(
-        key.organization_id, f"key:{key.id}", frozenset(key.scopes), bases, key.name, manager
+        key.organization_id,
+        f"key:{key.id}",
+        frozenset(key.scopes),
+        bases,
+        key.name,
+        manager,
+        key.id,
     )

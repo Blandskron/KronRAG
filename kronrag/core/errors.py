@@ -54,6 +54,14 @@ class TooMany(KronRAGError):
     code = "too_many_attempts"
 
 
+class QuotaExceeded(TooMany):
+    code = "quota_exceeded"
+
+    def __init__(self, detail: str, retry_after: int, *, code: str | None = None) -> None:
+        super().__init__(detail, code=code)
+        self.retry_after = retry_after
+
+
 class ProviderError(KronRAGError):
     """Falló un modelo. ``retryable`` dice si repetir puede servir."""
 

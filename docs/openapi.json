@@ -727,6 +727,118 @@
         }
       }
     },
+    "/api/v1/api-keys/{key_id}/quota": {
+      "put": {
+        "tags": [
+          "Claves de API"
+        ],
+        "summary": "Configurar cuotas de una clave",
+        "operationId": "configure_key_quota_api_v1_api_keys__key_id__quota_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Limits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Limits"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connections": {
       "get": {
         "tags": [
@@ -2175,6 +2287,118 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457. ``code`` es estable; ``detail`` es para personas y puede cambiar.",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "code": {
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "title": "Request Id",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Errors"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "request_id"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge-bases/{base_id}/quota": {
+      "put": {
+        "tags": [
+          "Bases de conocimiento"
+        ],
+        "summary": "Configurar cuotas",
+        "operationId": "configure_base_quota_api_v1_knowledge_bases__base_id__quota_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "base_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Base Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Limits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Limits"
+                }
+              }
+            }
           },
           "4XX": {
             "description": "Error",
@@ -6771,6 +6995,9 @@
             ],
             "title": "Last Used At"
           },
+          "quota": {
+            "$ref": "#/components/schemas/Limits"
+          },
           "secret": {
             "type": "string",
             "title": "Secret",
@@ -6788,6 +7015,7 @@
           "expires_at",
           "revoked_at",
           "last_used_at",
+          "quota",
           "secret"
         ],
         "title": "ApiKeyCreated"
@@ -6930,6 +7158,9 @@
               }
             ],
             "title": "Last Used At"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/Limits"
           }
         },
         "type": "object",
@@ -6942,7 +7173,8 @@
           "created_at",
           "expires_at",
           "revoked_at",
-          "last_used_at"
+          "last_used_at",
+          "quota"
         ],
         "title": "ApiKeyOut"
       },
@@ -9652,6 +9884,9 @@
             ],
             "title": "Versions Days"
           },
+          "quota": {
+            "$ref": "#/components/schemas/Limits"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -9694,6 +9929,7 @@
           "sensitive",
           "documents_days",
           "versions_days",
+          "quota",
           "created_at",
           "documents",
           "chunks",
@@ -9860,6 +10096,65 @@
         "additionalProperties": false,
         "type": "object",
         "title": "KnowledgeBasePatch"
+      },
+      "Limits": {
+        "properties": {
+          "queries_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queries Per Minute"
+          },
+          "uploads_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploads Per Minute"
+          },
+          "max_documents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Documents"
+          },
+          "max_original_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Original Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Limits"
       },
       "LoginIn": {
         "properties": {
