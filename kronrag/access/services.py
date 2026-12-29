@@ -192,6 +192,8 @@ def create_key(
     # Nadie concede lo que no tiene.
     for scope in sorted(set(scopes) - actor.scopes):
         raise Forbidden(f"No puedes conceder «{scope}».", code="missing_scope")
+    if "bases:manage" in scopes and "admin" not in scopes and knowledge_base_ids is not None:
+        raise Invalid("La clave gestora solo ve las bases que crea.", code="managed_bases")
     if knowledge_base_ids is not None:
         known = session.scalar(
             select(func.count())
@@ -247,4 +249,18 @@ def actor_for_key(session: Session, presented: str) -> Actor:
         {"id": key.id},
     )
     bases = None if key.knowledge_base_ids is None else frozenset(key.knowledge_base_ids)
-    return Actor(key.organization_id, f"key:{key.id}", frozenset(key.scopes), bases, key.name)
+    manager = None
+    if "bases:manage" in key.scopes and "admin" not in key.scopes:
+        manager = key.id
+        owned = frozenset(
+            session.scalars(
+                select(KnowledgeBase.id).where(
+                    KnowledgeBase.organization_id == key.organization_id,
+                    KnowledgeBase.manager_key_id == key.id,
+                )
+            )
+        )
+        bases = owned if bases is None else owned & bases
+    return Actor(
+        key.organization_id, f"key:{key.id}", frozenset(key.scopes), bases, key.name, manager
+    )

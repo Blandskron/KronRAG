@@ -17,6 +17,7 @@ from kronrag.core.models import (
     Job,
     KnowledgeBase,
     KnowledgeIndex,
+    Organization,
     RetrievalVersion,
 )
 from kronrag.ingestion import jobs
@@ -94,18 +95,40 @@ def _new_index(session: Session, base: KnowledgeBase, status: str) -> KnowledgeI
     return index
 
 
-def create(session: Session, actor: Actor, values: dict[str, Any]) -> KnowledgeBase:
-    actor.require_all_bases()
+def create(session: Session, actor: Actor, values: dict[str, Any]) -> tuple[KnowledgeBase, bool]:
+    manager = actor.manager_key_id
+    if manager is None:
+        actor.require_all_bases()
+    external_id = values.get("external_id")
+    if manager is not None and external_id is None:
+        raise Invalid("Indica external_id para crear una base con la clave gestora.")
+    # Dos reintentos simultáneos de la misma organización deben ver el mismo resultado.
+    session.execute(
+        select(Organization.id).where(Organization.id == actor.organization_id).with_for_update()
+    ).scalar_one()
+    if external_id is not None:
+        existing = session.scalar(
+            select(KnowledgeBase).where(
+                KnowledgeBase.organization_id == actor.organization_id,
+                KnowledgeBase.external_id == external_id,
+            )
+        )
+        if existing is not None:
+            if manager is not None and existing.manager_key_id != manager:
+                raise Conflict(
+                    "Ya existe una base con ese identificador o nombre.", code="base_conflict"
+                )
+            return existing, False
     values = _check(session, actor, {"chunking": {}, "retrieval": {}, **values})
     if _name_taken(session, actor, values["name"]):
-        raise Conflict("Ya existe una base con ese nombre.")
-    base = KnowledgeBase(organization_id=actor.organization_id, **values)
+        raise Conflict("Ya existe una base con ese identificador o nombre.", code="base_conflict")
+    base = KnowledgeBase(organization_id=actor.organization_id, manager_key_id=manager, **values)
     session.add(base)
     session.flush()
     _publish(session, actor, base, base.retrieval)
     _new_index(session, base, "active")
     audit.record(session, actor, "knowledge_base.create", base.id, name=base.name)
-    return base
+    return base, True
 
 
 def _publish(session: Session, actor: Actor, base: KnowledgeBase, config: dict[str, Any]) -> None:
@@ -165,6 +188,13 @@ def update(
     Cambiar la búsqueda publica otra versión, que vale desde la siguiente consulta.
     """
     base = get(session, actor, base_id)
+    # El nombre es único en la organización; serializa también con las altas.
+    if "name" in values:
+        session.execute(
+            select(Organization.id)
+            .where(Organization.id == actor.organization_id)
+            .with_for_update()
+        ).scalar_one()
     # Dos cambios a la vez no pueden publicar el mismo número.
     session.refresh(base, with_for_update=True)
     values = _check(session, actor, values)
@@ -279,7 +309,10 @@ def reindex(session: Session, actor: Actor, base_id: uuid.UUID) -> tuple[Knowled
 
 def remove(session: Session, actor: Actor, base_id: uuid.UUID) -> None:
     base = get(session, actor, base_id)
-    actor.require_all_bases()
+    if actor.manager_key_id is None:
+        actor.require_all_bases()
+    elif base.manager_key_id != actor.manager_key_id:
+        raise NotFound("No existe esa base de conocimiento.")
     keys = list(
         session.scalars(
             select(DocumentVersion.storage_key)

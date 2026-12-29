@@ -78,7 +78,9 @@ class ApiKeyIn(In):
     name: Name
     scopes: Annotated[list[Scope], Field(min_length=1)]
     knowledge_base_ids: list[uuid.UUID] | None = Field(
-        default=None, description="Sin él, la clave ve todas las bases de la organización."
+        default=None,
+        description="Sin él, la clave ve todas las bases de la organización, salvo "
+        "bases:manage sin admin: solo las que cree.",
     )
     expires_at: datetime | None = None
 
@@ -196,6 +198,14 @@ class IdentityTest(Out):
 
 class KnowledgeBaseIn(In):
     name: Name
+    external_id: (
+        Annotated[str, StringConstraints(min_length=1, max_length=500, pattern=r"^[^\x00]+$")]
+        | None
+    ) = Field(
+        default=None,
+        description="Identificador único en tu organización. Repetirlo devuelve la base "
+        "sin cambiarla. Obligatorio para bases:manage sin admin.",
+    )
     description: Annotated[str, StringConstraints(max_length=2000)] = ""
     language: str = Field(default="spanish", description="Idioma de la búsqueda léxica.")
     embedding_id: uuid.UUID | None = Field(
@@ -256,6 +266,7 @@ class IndexOut(Out):
 class KnowledgeBaseOut(Out):
     id: uuid.UUID
     name: str
+    external_id: str | None
     description: str
     language: str
     embedding_id: uuid.UUID | None

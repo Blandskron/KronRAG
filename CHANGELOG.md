@@ -6,12 +6,15 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 **Incompatible:** volver a cargar un documento ya no quita lo que no envías. Si contabas con ello para vaciar los atributos o abrir un documento, ahora hay que decirlo: `"attributes": {}` y `"allowed_principals": null`.
 
-**Al actualizar:** hay una migración, que añade una columna y una tabla vacía. No hace falta reindexar.
+**Al actualizar:** las migraciones 0007 y 0008 añaden columnas, una tabla vacía y restricciones. Conservan los documentos y las bases existentes. No hace falta reindexar.
+
+**Incompatible:** las listas de bases y claves se paginan (50 por defecto, 200 máximo). Recorre `offset` hasta `total`.
 
 ### Añadido
 
 - **Cargas en orden.** Con `source_version`, un número tuyo, una carga vieja que llega tarde ya no pisa a la nueva: da `409 stale_version`. `DELETE /knowledge-bases/{id}/documents?external_id=…&source_version=…` borra en orden, aunque llegue antes que la carga. [Cómo usarlo](docs/integrar.md#cargas-en-orden).
 
+- **T6-16:** una clave `bases:manage` sin `admin` crea y borra sus propias bases. Alta idempotente por `external_id`, paginación de bases y claves, y recuentos por página sin consultas por base. [Cómo usarlo](docs/integrar.md#una-base-por-cliente); [pruebas](tests/test_bases.py).
 - **T6-17:** `external_ids` permite seleccionar documentos por el identificador de tu aplicación en `/search`, `/context` y `/answers`, sin cambiar los permisos. [Cómo filtrar](docs/integrar.md#filtrar); [pruebas](tests/test_search.py).
 
 ### Seguridad

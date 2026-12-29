@@ -49,7 +49,21 @@ def requires(scope: Scope) -> Callable[[Actor], Actor]:
     return check
 
 
+def manages_bases(actor: Annotated[Actor, Depends(current_actor)]) -> Actor:
+    if actor.manager_key_id is None:
+        actor.require("admin")
+    return actor
+
+
+def reads_bases(actor: Annotated[Actor, Depends(current_actor)]) -> Actor:
+    if actor.manager_key_id is None:
+        actor.require("documents:read")
+    return actor
+
+
 Admin = Annotated[Actor, Depends(requires("admin"))]
+BaseManager = Annotated[Actor, Depends(manages_bases)]
+BaseReader = Annotated[Actor, Depends(reads_bases)]
 Reader = Annotated[Actor, Depends(requires("documents:read"))]
 Writer = Annotated[Actor, Depends(requires("documents:write"))]
 Searcher = Annotated[Actor, Depends(requires("search"))]
