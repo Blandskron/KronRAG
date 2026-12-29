@@ -247,6 +247,40 @@ uv run python deploy/benchmark.py carpeta --set sqac --embedding builtin --quest
 
 En `carpeta` deja los modelos y SQAC, comprobados por su huella: 135 MB para la primera orden y hasta 6,3 GB para todas. Lo que tarda depende del equipo.
 
+## Compatibilidad de servidores (29-12-2026)
+
+El [trabajo real en CI](https://github.com/Blandskron/KronRAG/actions/runs/52564804136/job/162641118900)
+ejecutó el [guion](../deploy/check_providers.py) en Linux amd64, CPU y PostgreSQL 18/pgvector
+0.8.7. Dos documentos inventados en inglés, no datos de clientes. Las llamadas pasan por la API
+de KronRAG: conexión, indexación, búsqueda, contexto y, donde corresponde, generación o reordenado.
+Se fijan el digest de la imagen y la revisión o huella de los modelos en el guion y en
+[benchmark.py](../deploy/benchmark.py).
+
+| Servidor y versión | Modelo | Resultado | Tiempo de una búsqueda |
+|---|---|---|---|
+| Ollama 0.13.5 | all-minilm:22m (384 dimensiones) | Embeddings, búsqueda y contexto OK | 29 ms |
+| Ollama 0.13.5 | qwen2.5:0.5b | Generación recibida; `unverified` (sin citas verificadas), 1887 ms | — |
+| Text Embeddings Inference CPU 1.10 | intfloat/multilingual-e5-small (384 dimensiones, revisión `614241f`) | Embeddings, búsqueda y contexto OK | 25 ms |
+| llama.cpp b13642 | bge-reranker-v2-m3 Q8_0, con embeddings de TEI | Reordenado explícito de los dos pasajes, búsqueda y contexto OK | 395 ms |
+
+Los tiempos son observaciones individuales, no percentiles ni comparaciones de rendimiento.
+La respuesta `unverified` ratifica que el transporte funciona, no el respaldo en las fuentes.
+No se probó reordenado de Ollama o TEI ni generación de TEI. El guion emite
+`provider-report.json` y `KRONRAG_PROVIDERS_OK` únicamente al completar los recorridos.
+
+~~~bash
+uv run --locked python deploy/check_providers.py carpeta
+~~~
+
+Necesita Docker, PostgreSQL como las pruebas y descarga de imágenes y modelos públicos.
+Se repite en la [CI de servidores](../.github/workflows/providers.yml) al cambiar el guion,
+los adaptadores o la salida de red; también se puede ejecutar manualmente. Referencias oficiales:
+[Ollama](https://docs.ollama.com/api/openai-chat-completions) y
+[TEI](https://huggingface.co/docs/text-embeddings-inference/en/quick_tour).
+No se han validado vLLM, LM Studio, OpenAI, Azure OpenAI, Cohere ni KronLLM; OpenAI y Azure
+requieren P-05, y KronLLM se probará cuando haya una versión publicada. R7 sigue pendiente:
+esta prueba de compatibilidad no calibra la falta de evidencia (T6-24).
+
 ## En cada cambio
 
 La CI repite el conjunto de referencia con [vectores grabados](../tests/recorded.py) del modelo incluido, sin descargarlo, y falla si la búsqueda híbrida baja de 0,87 de Recall@10 o de 0,72 de nDCG@10, si confunde códigos, si sale un documento restringido o sustituido, o si los textos hostiles suben más que hoy.
@@ -255,5 +289,5 @@ La CI repite el conjunto de referencia con [vectores grabados](../tests/recorded
 
 - Documentos largos, escaneados o de una empresa real. **Con los tuyos, mide tú.**
 - bge-m3 y el reordenado con SQAC, y nada con tarjeta gráfica.
-- Modelos externos, como los de OpenAI o Cohere, y servidores distintos de llama.cpp.
+- Calidad en Ollama y TEI más allá del recorrido de compatibilidad; modelos externos como OpenAI, Azure o Cohere.
 - Otros idiomas.

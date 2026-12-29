@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **T8-05:** [compatibilidad probada](docs/evaluacion.md#compatibilidad-de-servidores-29-12-2026) con Ollama, Text Embeddings Inference y llama.cpp; guion reproducible y CI específica. No implica calidad de respuesta ni cumplimiento de R7.
+
 - **T6-15:** estado de evidencia explícito y calibrado en búsqueda y contexto. [Medición real](docs/evaluacion.md#primera-calibración-29-12-2026): el modelo incluido no cumple R7; no se habilita calibración de fábrica. T6-24 conserva el requisito de abstención obligatorio.
 
 - **T2-13:** recuperación de pasajes literales con métricas Recall@k y nDCG@k desde consola, API y CLI; las medidas históricas por documento se conservan. [Guía](docs/evaluacion.md#2-mide-y-compara).
