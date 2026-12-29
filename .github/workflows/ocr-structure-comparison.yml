@@ -1,0 +1,37 @@
+name: Comparación independiente OCR y estructura
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/compare_ocr_structure.py'
+      - 'deploy/ocr_geometry.py'
+      - 'deploy/compare_ocr.py'
+      - 'deploy/ocr/Dockerfile'
+      - 'tests/test_ocr_structure.py'
+      - '.github/workflows/ocr-structure-comparison.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ocr-structure-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.12.8"
+      - run: test -f /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf
+      - run: uv run --locked python deploy/compare_ocr_structure.py ocr-structure-comparison
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: ocr-structure-comparison
+          path: |
+            ocr-structure-comparison/ocr-structure-report.json
+            ocr-structure-comparison/corpus.json
+          retention-days: 30
