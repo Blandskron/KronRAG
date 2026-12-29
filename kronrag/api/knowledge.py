@@ -21,6 +21,7 @@ from kronrag.core.config import settings
 from kronrag.core.db import transaction
 from kronrag.core.errors import Invalid, NotFound, TooLarge
 from kronrag.core.models import (
+    AuditEvent,
     Chunk,
     Connection,
     Document,
@@ -691,10 +692,40 @@ def document_text(
     summary="Descargar el original",
     response_class=FileResponse,
 )
-def document_file(document_id: uuid.UUID, actor: Reader) -> FileResponse:
+def document_file(
+    document_id: uuid.UUID, actor: Reader, version_id: uuid.UUID | None = None
+) -> FileResponse:
+    """Sin versión, el último original. Con versión, solo la solicitada, nunca otra."""
     with transaction() as session:
         document = documents.get(session, actor, document_id)
-        version = documents.latest_version(session, document.id)
+        if version_id is None:
+            version = documents.latest_version(session, document.id)
+        else:
+            found = session.scalar(
+                select(DocumentVersion).where(
+                    DocumentVersion.organization_id == actor.organization_id,
+                    DocumentVersion.document_id == document.id,
+                    DocumentVersion.id == version_id,
+                )
+            )
+            if found is None:
+                # Solo se informa de caducidad si la auditoría de este documento lo acredita.
+                expired = session.scalar(
+                    select(AuditEvent.id)
+                    .where(
+                        AuditEvent.organization_id == actor.organization_id,
+                        AuditEvent.action == "version.expire",
+                        AuditEvent.target == str(version_id),
+                        AuditEvent.detail["document_id"].as_string() == str(document.id),
+                    )
+                    .limit(1)
+                )
+                if expired is not None:
+                    raise NotFound(
+                        "Esa versión venció por el plazo de conservación.", code="version_expired"
+                    )
+                raise NotFound("No existe esa versión o ya no se conserva.")
+            version = found
         key, name = version.storage_key, version.filename
     held = ExitStack()
     path = held.enter_context(files.store().local(key))

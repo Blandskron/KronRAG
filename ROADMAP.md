@@ -61,7 +61,6 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | Hallazgo | Consecuencia | Tarea |
 |---|---|---|
 | `documents:read` lista, lee y descarga también lo restringido ([knowledge.py](kronrag/api/knowledge.py)) | Los permisos por persona solo valen al buscar | T4-11 |
-| El original se descarga siempre en su última versión | La cita de una versión anterior no se puede comprobar en su archivo | T3-13 |
 | Una sola cola por orden de llegada ([jobs.py](kronrag/ingestion/jobs.py)) | La carga grande de un cliente retrasa a los demás | T5-11 |
 | `score` solo ordena | Nadie sabe si lo encontrado basta para responder | T6-15 |
 | La evaluación cuenta documentos, no pasajes | No distingue un fragmento bueno de uno malo del mismo documento | T2-13 |
@@ -124,7 +123,7 @@ flowchart LR
 | **Webhooks** | Se encolan en la misma transacción que el cambio y se firman con [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks). Llevan identificadores, nunca contenido. Salen por `core/net.py`, como todo | T4-07 |
 | **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | [bases por cliente](docs/integrar.md#una-base-por-cliente), T5-11, T4-09, T4-12 |
 | **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | [lote](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque), T4-11 |
-| **Versiones y citas** | Una cita es versión y posición, y seguirá siendo comprobable mientras la versión exista: en texto y en su archivo | T3-13 |
+| **Versiones y citas** | Una cita es versión y posición, y seguirá siendo comprobable mientras la versión exista: en texto y en su archivo | [Prueba](tests/test_retention.py) |
 | **Modelos** | Un protocolo, el de OpenAI, más `/rerank`. KronLLM entra por ahí, sin código propio. Ningún servidor se declara compatible sin haberlo probado | T8-05 |
 | **Motores vectoriales** | pgvector es el único de la 1.0.0. El puerto es interno y **no se promete** hasta que lo cumpla un segundo motor ([ADR-04](docs/arquitectura.md#adr-04)) | T5-01, después |
 | **Extracción** | El OCR es opcional: quien no lo use no paga su peso | T3-14, T3-07 |
@@ -158,7 +157,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. Los números son
 | R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | T6-18, T2-13 |
 | R7 | Dice cuándo no sabe | Detecta 8 de cada 10 preguntas sin respuesta y no descarta más de 1 de cada 20 que sí la tienen, en preguntas no usadas para ajustarlo | T6-15 |
 | R8 | Lee documentos reales | Error de caracteres del 5 % o menos en escaneados nítidos en español; las tablas conservan fila y columna | T3-07, T3-15 |
-| R9 | Toda cita se comprueba | De cada cita se obtienen el texto exacto y el archivo de esa versión, aunque haya otra más nueva | T3-13 |
+| R9 | Toda cita se comprueba | De cada cita se obtienen el texto exacto y el archivo de esa versión, aunque haya otra más nueva | [Prueba](tests/test_retention.py) |
 | R10 | Límites publicados | 100 000 fragmentos en una base, y 1000 bases, con 10 consultas a la vez: p95 de `/search` de 500 ms o menos. También lo medido con un millón, salga lo que salga | T5-07, T5-10 |
 | R11 | Se recupera | Migra desde toda versión publicada; una migración cortada a medias se recupera; copia, restauración y cambio de clave maestra, ensayados | T6-21, T6-19 |
 | R12 | Seguridad revisada | Cada amenaza con su prueba; nada crítico ni alto abierto; avisos privados activos | T6-06, P-03 |
@@ -190,7 +189,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 | **Uso** | Inteligencia documental de empresa | Conocimiento y automatización comercial | Recuperar contenido de cursos |
 | **Qué tiene hoy** | Un RAG completo: pgvector, texto completo, RRF, citas, OCR con Tesseract y tablas de PDF, con **el mismo modelo** que trae KronRAG | Lee todos los fragmentos del cliente y cuenta palabras en común (`retrieve_context_sources`) | Nada: el acompañante responde sin leer el curso (`continue_chat`) |
 | **Qué exige** | OCR y tablas; permisos por dueño y asignación, que cambian al momento; elegir documentos; citas | Una base por cliente; solo documentos activos y los de cada agente; una nota de 0 a 1 para derivar a una persona por debajo de 0,35; el modelo externo, solo con permiso del cliente | Lecciones en Markdown que se republican; citar la lección; no mezclar versiones del curso; nada del estudiante |
-| **Se resuelve con** | T3-07, T3-15, T4-11, [lote](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque), [filtro por identificadores](docs/integrar.md#filtrar), T3-13 | [bases por cliente](docs/integrar.md#una-base-por-cliente), T6-15, [filtro por identificadores](docs/integrar.md#filtrar), T5-11, T4-07 | T6-15 |
+| **Se resuelve con** | T3-07, T3-15, T4-11, [lote](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque), [filtro por identificadores](docs/integrar.md#filtrar), [archivo de la cita](docs/integrar.md#leer-una-respuesta) | [bases por cliente](docs/integrar.md#una-base-por-cliente), T6-15, [filtro por identificadores](docs/integrar.md#filtrar), T5-11, T4-07 | T6-15 |
 | **Prueba de aceptación** | 200 documentos, un tercio escaneados o con tablas, y 10 personas. Se retira un permiso y la búsqueda siguiente ya no lo ve | 50 clientes con documentos casi iguales. Cero cruces; lo que no está se señala; cargar uno no frena al resto | Un curso de 30 lecciones, republicado. Cita la versión vigente; una respuesta de examen no cargada no aparece |
 | **No se prueba aquí** | Que mejore lo que ya tiene: eso lo dirá su piloto | Su política de modelos externos: sigue mandando KronFlow | Que ayude a aprender |
 
@@ -206,11 +205,7 @@ Se publicó el 27-12-2026, para `amd64` y `arm64`. [Comprobada](docs/operacion.m
 
 ### 0.4.0: cargar sin sorpresas
 
-Primero lo que hoy puede enseñar o perder datos. El propietario autorizó el 29-12-2026 continuar el roadmap en develop mientras T6-08 sigue abierta. No se da por comprobada en Windows ni se publican versiones hasta validarla.
-
-| ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
-|---|---|---|---|---|---|---|
-| T3-13 | El archivo de una versión: `version_id` al descargar | P0 | T6-08 | 2 | Desde una cita guardada se baja el original de entonces; si venció por plazo, se dice | R9, con tres versiones y una caducada |
+Tareas de código completadas en develop (ver CHANGELOG.md). El propietario autorizó el 29-12-2026 continuar el roadmap mientras T6-08 sigue abierta. No se da por comprobada en Windows ni se publican versiones hasta validarla.
 
 ### 0.5.0: medir antes de mejorar
 
@@ -278,7 +273,7 @@ Se publica antes una `1.0.0-rc.1`, con autorización del propietario. Desde ella
 | T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T4-07, T4-08, T6-10, T6-15, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
 | T6-06 | Revisión de seguridad, mejor si la hace otra persona | P0 | P-03, T4-12, T4-08, T4-07, T3-07 | 5 | R12. Si no hubo revisor externo, se dice | Informe con cada amenaza y su prueba |
 | T1-19 | Teclado y lector de pantalla | P1 | T5-11 | 2 | Una persona completa el recorrido de la consola | Notas de la sesión |
-| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-15, T3-13, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10, T8-05 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
+| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-15, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10, T8-05 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
 | T6-07 | Publicar la 1.0.0 | P0 | T6-01, T6-06, T6-22, T6-11, T6-21, T6-19, T4-13, P-01 | 3 | Los catorce requisitos, con su enlace. Imagen firmada, SBOM y notas. Una candidata no mueve `latest` | R1 repetido con la imagen descargada |
 
 ## Después de la 1.0.0
