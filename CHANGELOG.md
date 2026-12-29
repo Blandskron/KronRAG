@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **T3-14 (medición, no cierre):** [comparación real de OCR](docs/evaluacion.md#comparación-de-ocr-29-12-2026) en 40 páginas sintéticas. Tesseract tiene CER 0 % sin estructura de tablas; Docling conserva la forma de las 12 tablas con CER global 14,32 %. R8 sigue pendiente.
+
 - **T6-24 (medición, no cierre):** [calibración con reordenador real](docs/evaluacion.md#calibración-con-reordenador-real-29-12-2026), 300 consultas y curvas reproducibles. El Recall@10 de prueba llega a 1,0 en los tres conjuntos, pero ninguno supera R7; continúa `unknown` sin calibración.
 
 - **T8-05:** [compatibilidad probada](docs/evaluacion.md#compatibilidad-de-servidores-29-12-2026) con Ollama, Text Embeddings Inference y llama.cpp; guion reproducible y CI específica. No implica calidad de respuesta ni cumplimiento de R7.

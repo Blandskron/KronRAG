@@ -328,13 +328,87 @@ No se han validado vLLM, LM Studio, OpenAI, Azure OpenAI, Cohere ni KronLLM; Ope
 requieren P-05, y KronLLM se probará cuando haya una versión publicada. R7 sigue pendiente:
 esta prueba de compatibilidad no calibra la falta de evidencia (T6-24).
 
+## Comparación de OCR (29-12-2026)
+
+[CI real](https://github.com/Blandskron/KronRAG/actions/runs/52577486820/job/162685418197)
+en Linux amd64, 4 CPU y 8 GiB de límite por contenedor.
+[Artefacto con informe por página y patrón](https://github.com/Blandskron/KronRAG/actions/runs/52577486820/artifacts/18168323152),
+SHA-256 del ZIP `4e27700bec9dd188682f614c97b8fa27c0dc202d60e6e7c5c8209a54374d1a69`
+(retención de 30 días). El [guion](../deploy/compare_ocr.py) genera exactamente 40 PDF
+sintéticos de una página sin capa de texto, nítidos, en español, a 200 ppp.
+Se cuenta la distancia de edición de caracteres (CER), normalizando solo espacios y NFC,
+sin perdonar tildes, cifras ni orden. Las tablas tienen seis filas y cuatro columnas;
+se mide tanto la forma completa como la igualdad de todas sus celdas.
+El resultado de los dos motores se compara con el mismo patrón. Se incluyen fallos,
+y las medidas no son representativas de documentos escaneados de clientes.
+
+| Tipo de página | N | CER Tesseract | CER Docling | p50 Tesseract | p50 Docling |
+|---|---:|---:|---:|---:|---:|
+| Simple | 14 | 0,00 % | 4,49 % | 1378,82 ms | 4026,50 ms |
+| Dos columnas | 14 | 0,00 % | 23,55 % | 1388,57 ms | 4034,68 ms |
+| Tabla | 12 | 0,00 % | 11,40 % | 976,84 ms | 6016,97 ms |
+| Todas | 40 | 0,00 % | 14,32 % | 1366,62 ms | 4034,68 ms |
+
+| Medida | Tesseract 5.5.0 + spa | Docling Serve 1.21.0 CPU + EasyOCR es |
+|---|---:|---:|
+| Páginas procesadas sin fallo | 40/40 | 40/40 |
+| Tablas con forma correcta | 0/12 | 12/12 |
+| Tablas con todas las celdas exactas | 0/12 | 0/12 |
+| Tiempo acumulado | 50,29 s | 187,18 s |
+| Pico de memoria del contenedor (cgroup-v2, bytes) | 91 459 584 | 2 170 408 960 |
+| Tamaño de imagen (bytes) | 679 685 722 | 8 843 625 951 |
+
+La imagen base de KronRAG ocupó 557 156 289 bytes; la variante añadió 122 529 433
+bytes. No se comparan tamaños comprimidos de descarga; el pico incluye caché y
+no equivale a RSS. Los tiempos de página incluyen transporte y arranque en frío
+del modelo en la primera petición, no la construcción o descarga de imágenes.
+Tesseract se ejecutó con `spa` (paquete 1:4.1.0-2), PSM 3 y Poppler 25.03.0-5+deb13u4,
+sin red. Docling usó el digest fijado en el guion, OCR forzado, estructura de tabla
+en modo accurate y salida textual/HTML. Que el texto corrido de Tesseract sea exacto
+no significa que entregue las celdas ni su procedencia.
+
+### Licencias y decisión de OCR
+
+- [Tesseract](https://github.com/tesseract-ocr/tesseract/blob/5.5.0/LICENSE) y
+  [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/blob/main/LICENSE)
+  (modelos empaquetados por Debian): Apache-2.0.
+- [Poppler, versión Debian medida](https://metadata.ftp-master.debian.org/changelogs/main/p/poppler/poppler_25.03.0-5%2Bdeb13u4_copyright):
+  componentes GPL y archivos con otras licencias. Una imagen que lo redistribuya
+  requiere revisar y cumplir las condiciones de código fuente y avisos aplicables;
+  no se ha aprobado redistribuir esta variante.
+- [Docling Serve 1.21.0](https://github.com/docling-project/docling-serve/blob/v1.21.0/LICENSE)
+  y [Docling](https://github.com/docling-project/docling/blob/main/LICENSE): MIT para
+  el código; [EasyOCR](https://github.com/JaidedAI/EasyOCR/blob/master/LICENSE):
+  Apache-2.0 para el código. Los pesos no quedan acreditados solo con esa licencia.
+  Las fichas oficiales del modelo de diseño [Heron](https://huggingface.co/docling-project/docling-layout-heron)
+  y de [TableFormer v1 en docling-models](https://huggingface.co/docling-project/docling-models)
+  muestran Apache-2.0 y CDLA-Permissive-2.0/Apache-2.0, respectivamente.
+  El informe identifica el digest de imagen, no el inventario exacto de revisiones
+  y pesos instalados (incluyendo EasyOCR español); falta auditar ese inventario,
+  licencias particulares y dependencias transitivas antes de distribuir.
+  No se publica ninguna de las imágenes del experimento.
+
+**Ninguno cumple R8.** Tesseract cumple precisión en este patrón, pero pierde la
+estructura, y Docling conserva la forma, pero supera el 5 % de CER y no conserva
+ninguna tabla íntegra. La siguiente comparación probará Tesseract con un detector
+de estructura, incluyendo Docling configurado con Tesseract como OCR si lo admite,
+y una alternativa ligera con cajas de palabras y líneas de tabla.
+Se reservará un corpus nuevo con diseños distintos; no se codificará la cuadrícula
+de este patrón como regla del extractor. Se exigirá CER ≤5 %, fila y columna
+conservadas y se informará la exactitud de valores. No se modifica el extractor
+de producción ni se desbloquean T3-07 y T3-15 hasta elegir con evidencia.
+
+~~~bash
+uv run --locked python deploy/compare_ocr.py carpeta
+~~~
+
 ## En cada cambio
 
 La CI repite el conjunto de referencia con [vectores grabados](../tests/recorded.py) del modelo incluido, sin descargarlo, y falla si la búsqueda híbrida baja de 0,87 de Recall@10 o de 0,72 de nDCG@10, si confunde códigos, si sale un documento restringido o sustituido, o si los textos hostiles suben más que hoy.
 
 ## Qué no se ha medido
 
-- Documentos largos, escaneados o de una empresa real. **Con los tuyos, mide tú.**
+- Documentos largos, escaneados reales de una empresa y escaneos difíciles (solo se midieron facsímiles sintéticos nítidos). **Con los tuyos, mide tú.**
 - bge-m3 y el reordenado con SQAC, y nada con tarjeta gráfica.
 - Calidad en Ollama y TEI más allá del recorrido de compatibilidad; modelos externos como OpenAI, Azure o Cohere.
 - Otros idiomas.
