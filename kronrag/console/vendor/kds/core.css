@@ -1,8 +1,10 @@
 @layer kron {
-.kron{--kron-space-1:4px;--kron-space-2:8px;--kron-space-3:12px;--kron-space-4:16px;--kron-space-6:24px;--kron-space-8:32px;--kron-radius:8px;--kron-border:1px;--kron-icon:20px;--kron-compact:36px;--kron-default:44px;--kron-comfortable:52px;--kron-breakpoint:48rem;--kron-small:.875rem;--kron-body:1rem;--kron-title:2rem;--kron-weight:450;--kron-bold:650;--kron-line:1.5;--kron-overlay:100;--kron-disabled:0.65;--kron-sans:Inter, system-ui, sans-serif;--kron-mono:JetBrains Mono, monospace;--kron-motion:160ms;--kron-shadow:none;--kron-ease:ease-out;--kron-black:#000000;--kron-white:#ffffff;--kron-bg:#ffffff;--kron-canvas:#fafafa;--kron-surface:#f5f5f5;--kron-raised:#ffffff;--kron-divider:#e5e5e5;--kron-text:#171717;--kron-secondary:#525252;--kron-tertiary:#737373;--kron-control:#696969;--kron-success:#166534;--kron-error:#b91c1c;--kron-warning:#92400e;--kron-info:#1e40af;--kron-series-a:#115e59;--kron-series-b:#6b21a8;--kron-button-radius:8px;--kron-field-gap:8px;--kron-button-bg:#000000;--kron-button-text:#ffffff;--kron-field-border:#696969;}
-.kron[data-theme=dark]{--kron-space-1:4px;--kron-space-2:8px;--kron-space-3:12px;--kron-space-4:16px;--kron-space-6:24px;--kron-space-8:32px;--kron-radius:8px;--kron-border:1px;--kron-icon:20px;--kron-compact:36px;--kron-default:44px;--kron-comfortable:52px;--kron-breakpoint:48rem;--kron-small:.875rem;--kron-body:1rem;--kron-title:2rem;--kron-weight:450;--kron-bold:650;--kron-line:1.5;--kron-overlay:100;--kron-disabled:0.65;--kron-sans:Inter, system-ui, sans-serif;--kron-mono:JetBrains Mono, monospace;--kron-motion:160ms;--kron-shadow:none;--kron-ease:ease-out;--kron-black:#000000;--kron-white:#ffffff;--kron-bg:#0d0d0d;--kron-canvas:#141414;--kron-surface:#1c1c1c;--kron-raised:#262626;--kron-divider:#303030;--kron-text:#f5f5f5;--kron-secondary:#a3a3a3;--kron-tertiary:#8a8a8a;--kron-control:#a3a3a3;--kron-success:#86efac;--kron-error:#fca5a5;--kron-warning:#fcd34d;--kron-info:#93c5fd;--kron-series-a:#5eead4;--kron-series-b:#c4b5fd;--kron-button-radius:8px;--kron-field-gap:8px;--kron-button-bg:#ffffff;--kron-button-text:#000000;--kron-field-border:#a3a3a3;}
+.kron{--kron-space-1:4px;--kron-space-2:8px;--kron-space-3:12px;--kron-space-4:16px;--kron-space-6:24px;--kron-space-8:32px;--kron-radius:8px;--kron-border:1px;--kron-icon:20px;--kron-compact:36px;--kron-default:44px;--kron-comfortable:52px;--kron-breakpoint:48rem;--kron-small:.875rem;--kron-body:1rem;--kron-title:2rem;--kron-weight:450;--kron-bold:650;--kron-line:1.5;--kron-overlay:100;--kron-disabled:0.65;--kron-sans:Inter, system-ui, sans-serif;--kron-mono:JetBrains Mono, monospace;--kron-motion:160ms;--kron-shadow:none;--kron-ease:ease-out;--kron-black:#000000;--kron-white:#ffffff;--kron-bg:#ffffff;--kron-canvas:#fafafa;--kron-surface:#f5f5f5;--kron-raised:#ffffff;--kron-divider:#e5e5e5;--kron-text:#171717;--kron-secondary:#525252;--kron-tertiary:#6b6b6b;--kron-control:#696969;--kron-success:#166534;--kron-error:#b91c1c;--kron-warning:#92400e;--kron-info:#1e40af;--kron-series-a:#115e59;--kron-series-b:#6b21a8;--kron-button-radius:8px;--kron-field-gap:8px;--kron-button-bg:#000000;--kron-button-text:#ffffff;--kron-field-border:#696969;--kron-success-subtle:#e8f0eb;--kron-warning-subtle:#f4ece7;--kron-error-subtle:#f8e8e8;--kron-info-subtle:#e9ecf7;}
+.kron[data-theme=dark]{--kron-space-1:4px;--kron-space-2:8px;--kron-space-3:12px;--kron-space-4:16px;--kron-space-6:24px;--kron-space-8:32px;--kron-radius:8px;--kron-border:1px;--kron-icon:20px;--kron-compact:36px;--kron-default:44px;--kron-comfortable:52px;--kron-breakpoint:48rem;--kron-small:.875rem;--kron-body:1rem;--kron-title:2rem;--kron-weight:450;--kron-bold:650;--kron-line:1.5;--kron-overlay:100;--kron-disabled:0.65;--kron-sans:Inter, system-ui, sans-serif;--kron-mono:JetBrains Mono, monospace;--kron-motion:160ms;--kron-shadow:none;--kron-ease:ease-out;--kron-black:#000000;--kron-white:#ffffff;--kron-bg:#0d0d0d;--kron-canvas:#141414;--kron-surface:#1c1c1c;--kron-raised:#262626;--kron-divider:#303030;--kron-text:#f5f5f5;--kron-secondary:#a3a3a3;--kron-tertiary:#919191;--kron-control:#a3a3a3;--kron-success:#86efac;--kron-error:#fca5a5;--kron-warning:#fcd34d;--kron-info:#93c5fd;--kron-series-a:#5eead4;--kron-series-b:#c4b5fd;--kron-button-radius:8px;--kron-field-gap:8px;--kron-button-bg:#ffffff;--kron-button-text:#000000;--kron-field-border:#a3a3a3;--kron-success-subtle:#203126;--kron-warning-subtle:#332d17;--kron-error-subtle:#332525;--kron-info-subtle:#222a33;}
+@media (prefers-color-scheme:dark){.kron[data-theme=system]{--kron-space-1:4px;--kron-space-2:8px;--kron-space-3:12px;--kron-space-4:16px;--kron-space-6:24px;--kron-space-8:32px;--kron-radius:8px;--kron-border:1px;--kron-icon:20px;--kron-compact:36px;--kron-default:44px;--kron-comfortable:52px;--kron-breakpoint:48rem;--kron-small:.875rem;--kron-body:1rem;--kron-title:2rem;--kron-weight:450;--kron-bold:650;--kron-line:1.5;--kron-overlay:100;--kron-disabled:0.65;--kron-sans:Inter, system-ui, sans-serif;--kron-mono:JetBrains Mono, monospace;--kron-motion:160ms;--kron-shadow:none;--kron-ease:ease-out;--kron-black:#000000;--kron-white:#ffffff;--kron-bg:#0d0d0d;--kron-canvas:#141414;--kron-surface:#1c1c1c;--kron-raised:#262626;--kron-divider:#303030;--kron-text:#f5f5f5;--kron-secondary:#a3a3a3;--kron-tertiary:#919191;--kron-control:#a3a3a3;--kron-success:#86efac;--kron-error:#fca5a5;--kron-warning:#fcd34d;--kron-info:#93c5fd;--kron-series-a:#5eead4;--kron-series-b:#c4b5fd;--kron-button-radius:8px;--kron-field-gap:8px;--kron-button-bg:#ffffff;--kron-button-text:#000000;--kron-field-border:#a3a3a3;--kron-success-subtle:#203126;--kron-warning-subtle:#332d17;--kron-error-subtle:#332525;--kron-info-subtle:#222a33;}}
 .kron{--kron-brand-base:#171717;--kron-brand-foreground:#171717;--kron-brand-hover:#131313;--kron-brand-active:#0f0f0f;--kron-brand-focus:#171717;--kron-brand-selected:#dfdfdf;--kron-brand-subtle:#ececec;--kron-brand-disabled:#a2a2a2;}
 .kron[data-theme=dark]{--kron-brand-base:#171717;--kron-brand-foreground:#8d8d8d;--kron-brand-hover:#a2a2a2;--kron-brand-active:#b5b5b5;--kron-brand-focus:#8d8d8d;--kron-brand-selected:#0e0e0e;--kron-brand-subtle:#0e0e0e;--kron-brand-disabled:#111111;}
+@media (prefers-color-scheme:dark){.kron[data-theme=system]{--kron-brand-base:#171717;--kron-brand-foreground:#8d8d8d;--kron-brand-hover:#a2a2a2;--kron-brand-active:#b5b5b5;--kron-brand-focus:#8d8d8d;--kron-brand-selected:#0e0e0e;--kron-brand-subtle:#0e0e0e;--kron-brand-disabled:#111111;}}
 }
 @font-face{font-family:"Inter";src:url("./assets/inter.woff2") format("woff2");font-display:swap;font-weight:100 800}
 @font-face{font-family:"JetBrains Mono";src:url("./assets/jetbrains-mono.woff2") format("woff2");font-display:swap;font-weight:100 800}
@@ -19,13 +21,16 @@
 .kron[data-theme="dark"] {
   color-scheme: dark;
 }
+.kron[data-theme="system"] {
+  color-scheme: light dark;
+}
 .kron[data-density="compact"] {
   --kron-size: var(--kron-compact);
 }
 .kron[data-density="comfortable"] {
   --kron-size: var(--kron-comfortable);
 }
-.kron :where(*, *::before, *::after) {
+.kron :where(*) {
   box-sizing: border-box;
 }
 .kron :focus-visible {
@@ -40,10 +45,11 @@
   color: var(--kron-brand-foreground);
   text-underline-offset: 0.2em;
 }
-.kron a:hover {
+/* :where keeps the specificity low, so a link styled as a button keeps its own color. */
+.kron a:where(:not(.k-button)):hover {
   color: var(--kron-brand-hover);
 }
-.kron a:active {
+.kron a:where(:not(.k-button)):active {
   color: var(--kron-brand-active);
 }
 .kron .k-stack,
@@ -51,6 +57,10 @@
   display: grid;
   gap: var(--kron-space-4);
   min-width: 0;
+}
+/* Without a zero minimum, a wide table inside would widen the whole stack. */
+.kron .k-stack {
+  grid-template-columns: minmax(0, 1fr);
 }
 .kron .k-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
@@ -65,6 +75,33 @@
   max-inline-size: 72rem;
   margin-inline: auto;
   padding: var(--kron-space-6);
+}
+.kron .k-muted {
+  color: var(--kron-secondary);
+  font-size: var(--kron-small);
+}
+.kron .k-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* It overlays the page. Pushing the content down would make the next click miss its target. */
+.kron .k-skip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: -100vw;
+  z-index: var(--kron-overlay);
+  padding: var(--kron-space-3);
+  background: var(--kron-bg);
+}
+.kron .k-skip:focus {
+  inset-inline-start: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .kron {
@@ -101,7 +138,13 @@
   font-weight: var(--kron-bold);
   cursor: pointer;
   text-decoration: none;
+  overflow-wrap: break-word;
   transition: transform var(--kron-motion) var(--kron-ease);
+}
+.kron textarea.k-input {
+  inline-size: 100%;
+  min-block-size: calc(var(--kron-size) * 2);
+  resize: vertical;
 }
 .kron .k-button[data-variant="secondary"] {
   color: var(--kron-text);
@@ -111,6 +154,11 @@
 .kron .k-button[data-variant="quiet"] {
   color: var(--kron-brand-foreground);
   background: var(--kron-brand-subtle);
+}
+.kron .k-button[data-variant="danger"] {
+  color: var(--kron-error);
+  background: var(--kron-bg);
+  border-color: currentcolor;
 }
 .kron .k-button:enabled:hover,
 .kron a.k-button:hover {
@@ -123,7 +171,10 @@
 .kron .k-button[aria-pressed="true"] {
   background: var(--kron-brand-selected);
   color: var(--kron-brand-active);
-  border-color: currentColor;
+  border-color: currentcolor;
+}
+.kron .k-button[aria-busy="true"] {
+  cursor: progress;
 }
 .kron :is(.k-button, .k-input):disabled {
   opacity: var(--kron-disabled);
@@ -139,6 +190,11 @@
 .kron[data-theme="dark"] .k-icon {
   filter: invert(1);
 }
+@media (prefers-color-scheme: dark) {
+  .kron[data-theme="system"] .k-icon {
+    filter: invert(1);
+  }
+}
 .kron .k-badge,
 .kron .k-avatar {
   display: inline-grid;
@@ -149,6 +205,7 @@
   color: var(--kron-brand-foreground);
   padding: 0.25em 0.75em;
   font-weight: 600;
+  white-space: nowrap;
 }
 .kron .k-avatar {
   inline-size: var(--kron-size);
@@ -165,14 +222,64 @@
   height: 1.2rem;
   vertical-align: middle;
 }
+/* A switch applies at once and a checkbox waits for the form, so they must look different. */
+.kron .k-check[role="switch"] {
+  appearance: none;
+  display: inline-grid;
+  align-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: 2px;
+  border: 2px solid var(--kron-control);
+  border-radius: 99px;
+  background: var(--kron-bg);
+}
+.kron .k-check[role="switch"]::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--kron-control);
+}
+.kron .k-check[role="switch"]:checked {
+  justify-content: end;
+  border-color: var(--kron-brand-foreground);
+  background: var(--kron-brand-foreground);
+}
+.kron .k-check[role="switch"]:checked::before {
+  background: var(--kron-bg);
+}
+.kron .k-check[role="switch"]:disabled {
+  opacity: var(--kron-disabled);
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .kron .k-check[role="switch"]::before {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+  .kron .k-check[role="switch"]:checked {
+    border-color: Highlight;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .kron .k-check[role="switch"]:checked::before {
+    background: HighlightText;
+  }
+}
 .kron .k-skeleton {
   display: block;
   background: var(--kron-surface);
   height: 1em;
   border-radius: var(--kron-radius);
 }
-.kron .k-spinner {
+.kron .k-spinner,
+.kron .k-button[aria-busy="true"]::before {
+  content: "";
+  box-sizing: border-box;
   display: inline-block;
+  flex: none;
   width: 1em;
   height: 1em;
   border: 2px solid;
@@ -180,13 +287,17 @@
   border-radius: 50%;
   animation: k-spin 0.8s linear infinite;
 }
+.kron .k-button:has(.k-spinner)::before {
+  content: none;
+}
 @keyframes k-spin {
   to {
     transform: rotate(1turn);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kron .k-spinner {
+  .kron .k-spinner,
+  .kron .k-button[aria-busy="true"]::before {
     animation: none;
   }
 }
@@ -197,9 +308,25 @@
 @layer kron {
 .kron .k-field {
   display: grid;
+  align-content: start;
   gap: var(--kron-field-gap);
   font-size: var(--kron-small);
   min-width: 0;
+}
+.kron .k-error {
+  color: var(--kron-error);
+  font-size: var(--kron-small);
+  font-weight: var(--kron-bold);
+}
+.kron .k-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-block-size: 1.5rem;
+}
+.kron .k-choice > .k-check {
+  flex: none;
+  margin: 0;
 }
 .kron .k-card,
 .kron .k-alert {
@@ -223,6 +350,21 @@
 .kron [data-status="error"] {
   color: var(--kron-error);
 }
+.kron [data-status="info"] {
+  color: var(--kron-info);
+}
+.kron .k-badge[data-status="success"] {
+  background: var(--kron-success-subtle);
+}
+.kron .k-badge[data-status="warning"] {
+  background: var(--kron-warning-subtle);
+}
+.kron .k-badge[data-status="error"] {
+  background: var(--kron-error-subtle);
+}
+.kron .k-badge[data-status="info"] {
+  background: var(--kron-info-subtle);
+}
 .kron .k-nav {
   display: flex;
   gap: var(--kron-space-1);
@@ -233,6 +375,7 @@
   border-radius: var(--kron-radius);
   font-size: var(--kron-small);
   text-decoration: none;
+  overflow-wrap: break-word;
   color: var(--kron-secondary);
 }
 .kron .k-nav a:hover {
@@ -281,6 +424,28 @@
 }
 .kron .k-table th {
   background: var(--kron-surface);
+}
+/* It is also the containing block, so text hidden inside a cell cannot widen the page. */
+.kron .k-scroll {
+  position: relative;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.kron .k-scroll:focus-visible {
+  outline-offset: -3px;
+}
+.kron .k-scroll > .k-table {
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+.kron .k-scroll > .k-table :is(th, td) {
+  max-inline-size: 22rem;
+  overflow-wrap: break-word;
+}
+/* Without the container nothing can scroll, so long words break instead of widening the page. */
+.kron :where(:not(.k-scroll)) > .k-table :is(.k-button, .k-badge) {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .kron .k-dialog {
   background: var(--kron-raised);
