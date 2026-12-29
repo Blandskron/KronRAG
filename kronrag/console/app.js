@@ -303,7 +303,7 @@ async function tryPage(id) {
 
 // --- Evaluar -----------------------------------------------------------------------------
 
-const METRICS = [["recall", "Recall"], ["precision", "Precision"], ["mrr", "MRR"], ["ndcg", "nDCG"]];
+const METRICS = [["recall", "Recall"], ["precision", "Precision"], ["mrr", "MRR"], ["ndcg", "nDCG"], ["passage_recall", "Recall de pasaje"], ["passage_ndcg", "nDCG de pasaje"]];
 const ANSWERS = [["fidelity", "Fidelidad"], ["citations", "Citas exactas"], ["relevance", "Relevancia"], ["coverage", "Cobertura"], ["abstention", "Acierta al callar"]];
 const score = (value) => (value === undefined || value === null ? "—" : value.toLocaleString("es", { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
 const signed = (value) => (value > 0 ? "+" : "") + score(value);
@@ -316,7 +316,7 @@ async function readCases(file) {
   const cases = [];
   for (const [index, line] of (await file.text()).replace(/^\uFEFF/, "").split(/\r?\n/).entries()) {
     if (!line.trim()) continue;
-    try { cases.push(JSON.parse(line)); } catch { throw new Error(`Línea ${index + 1}: no es JSON válido.`); }
+    try { const value = JSON.parse(line); delete value.id; delete value.split; cases.push(value); } catch { throw new Error(`Línea ${index + 1}: no es JSON válido.`); }
   }
   if (!cases.length) throw new Error("El archivo no tiene preguntas.");
   return cases;
@@ -356,7 +356,7 @@ async function evaluatePage(id) {
         h("div", { class: "k-grid" }, field("Nombre", "name", { required: true, maxlength: 120, hint: "Si ya existe, se publica otra versión." }),
           field("Archivo", "cases", { type: "file", required: true, accept: ".jsonl,.ndjson,.json,.txt", hint: "Una pregunta por línea, en JSON." })),
         h("pre", { class: "app-code", tabindex: "0", "aria-label": "Ejemplo de línea" }, example),
-        h("p", { class: "app-muted" }, "En «relevant» van los identificadores propios de los documentos, o los de KronRAG. Para medir respuestas, añade «facts» con lo que tienen que decir, y «answerable»: false si la base no la responde. Las preguntas se guardan: no incluyas datos personales."),
+        h("p", { class: "app-muted" }, "En «relevant» van los identificadores propios de los documentos, o los de KronRAG. Para medir pasajes, incluye «passages» con identificador, texto literal y posiciones. Para medir respuestas, añade «facts» con lo que tienen que decir, y «answerable»: false si la base no la responde. Las preguntas se guardan: no incluyas datos personales."),
       ], "Importar", async (data) => {
         const name = data.get("name").trim(), cases = await readCases(data.get("cases"));
         const existing = sets.items.find((s) => s.name === name);
@@ -397,7 +397,7 @@ async function runPage(id) {
     busy && h("p", { class: "k-alert" }, `Midiendo: ${number(run.done)} de ${number(run.total)} preguntas.`),
     run.error && h("p", { class: "k-alert", "data-status": "error" }, run.error),
     run.unknown.length > 0 && h("p", { class: "k-alert", "data-status": "warning" }, `No están en la base y bajan la nota: ${run.unknown.slice(0, 10).join(", ")}${run.unknown.length > 10 ? "…" : ""}`),
-    run.status === "succeeded" && h("div", { class: "k-grid" }, METRICS.map(([name, text]) => stat(`${text}@${run.k}`, score(run.metrics[name])))),
+    run.status === "succeeded" && h("div", { class: "k-grid" }, METRICS.filter(([name]) => name in run.metrics).map(([name, text]) => stat(`${text}@${run.k}`, score(run.metrics[name])))),
     run.status === "succeeded" && run.answers && answersSection(run),
     others.length > 0 && run.status === "succeeded" && card("Comparar", form([field("Con la referencia", "baseline", { options: others.map((r) => [r.id, measured(r)]) })], "Comparar", async (data) => go(`/runs/${id}/vs/${data.get("baseline")}`), { variant: "secondary" })),
     run.status === "succeeded" && !run.retrieval_version && card("Publicar esta búsqueda", h("p", {}, "La base usará esta configuración desde la siguiente consulta. El número de resultados no cambia, y puedes volver a la anterior en Configuración."),

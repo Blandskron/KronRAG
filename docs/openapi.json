@@ -6981,6 +6981,15 @@
             "title": "Relevant",
             "description": "`external_id` o identificador de los documentos que la responden."
           },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/PassageLabel"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Passages",
+            "description": "Pasajes literales esperados, con posiciones Unicode del texto extraído."
+          },
           "answerable": {
             "type": "boolean",
             "title": "Answerable",
@@ -7084,6 +7093,28 @@
               }
             ],
             "title": "Ndcg"
+          },
+          "passage_recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Recall"
+          },
+          "passage_ndcg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Ndcg"
           },
           "milliseconds": {
             "type": "integer",
@@ -10104,6 +10135,41 @@
           "total"
         ],
         "title": "Page[RetrievalVersionOut]"
+      },
+      "PassageLabel": {
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "External Id"
+          },
+          "char_start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Char End"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "external_id",
+          "char_start",
+          "char_end",
+          "text"
+        ],
+        "title": "PassageLabel"
       },
       "PassageOut": {
         "properties": {

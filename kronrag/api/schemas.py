@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from kronrag.access.actor import Scope
 from kronrag.chunking import ChunkingConfig
+from kronrag.evaluation.labels import PassageLabel, validate_labels
 from kronrag.ingestion.sensitive import SensitiveRules
 from kronrag.retrieval.config import RetrievalConfig
 
@@ -600,6 +601,11 @@ class CaseIn(In):
         default_factory=list,
         description="`external_id` o identificador de los documentos que la responden.",
     )
+    passages: list[PassageLabel] = Field(
+        default_factory=list,
+        max_length=100,
+        description="Pasajes literales esperados, con posiciones Unicode del texto extraído.",
+    )
     answerable: bool = Field(
         default=True, description="Falso si la base no tiene la respuesta y lo correcto es callar."
     )
@@ -615,8 +621,9 @@ class CaseIn(In):
     def _consistent(self) -> Self:
         if self.answerable and not self.relevant:
             raise ValueError("faltan los documentos de «relevant», o «answerable»: false")
-        if not self.answerable and (self.relevant or self.facts):
-            raise ValueError("si no tiene respuesta, no lleva «relevant» ni «facts»")
+        if not self.answerable and (self.relevant or self.facts or self.passages):
+            raise ValueError("si no tiene respuesta, no lleva «relevant», «facts» ni «passages»")
+        validate_labels(self.passages, self.relevant)
         return self
 
 
@@ -717,6 +724,8 @@ class CaseResult(Out):
     precision: float | None
     mrr: float | None
     ndcg: float | None
+    passage_recall: float | None = None
+    passage_ndcg: float | None = None
     milliseconds: int
     status: str | None = None
     answer: str | None = None

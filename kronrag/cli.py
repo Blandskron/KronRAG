@@ -167,7 +167,12 @@ def evaluate(options: argparse.Namespace) -> None:
     print(text)
     if options.output:
         options.output.write_text(text + "\n", "utf-8", newline="\n")
-    limits = {"recall": options.min_recall, "ndcg": options.min_ndcg}
+    limits = {
+        "recall": options.min_recall,
+        "ndcg": options.min_ndcg,
+        "passage_recall": options.min_passage_recall,
+        "passage_ndcg": options.min_passage_ndcg,
+    }
     minimum = {name: value for name, value in limits.items() if value is not None}
     problems = regressions(report, minimum=minimum, baseline=baseline, max_drop=options.max_drop)
     if problems:
@@ -255,6 +260,8 @@ def main() -> None:
     command.add_argument("-k", type=int, default=10)
     command.add_argument("--min-recall", type=float, help="falla si algún modo queda por debajo")
     command.add_argument("--min-ndcg", type=float, help="igual, con nDCG")
+    command.add_argument("--min-passage-recall", type=float, help="mínimo de recall por pasaje")
+    command.add_argument("--min-passage-ndcg", type=float, help="mínimo de nDCG por pasaje")
     command.add_argument("--output", type=Path, help="guarda el informe")
     command.add_argument("--baseline", type=Path, help="informe anterior con el que comparar")
     command.add_argument(
