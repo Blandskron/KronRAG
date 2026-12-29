@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **T6-18:** tres conjuntos de aceptación en español (300 preguntas, 60 documentos, 20 % sin respuesta); CI mide por API el modelo real en ambas arquitecturas. [Línea de partida](docs/evaluacion.md#línea-de-partida-29-12-2026). P-04 confirmado: se mantienen los requisitos de la 1.0.0.
+
 - **T3-13:** descarga del original de una cita con `version_id`, desde la API y la consola; distingue caducidad acreditada sin revelar versiones ajenas. [Prueba](tests/test_retention.py).
 
 - **T1-22:** cambios atómicos de permisos y atributos de hasta 1000 documentos por identificador externo, sin reindexar. [Contrato](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque); [pruebas](tests/test_document_batch.py).

@@ -88,6 +88,14 @@ jobs:
           docker build --build-arg VERSION="$(uv version --short)"
           --build-arg REVISION=${{ github.sha }} --tag "$KRONRAG_TEST_IMAGE" .
       - run: uv run pytest tests/test_image.py
+      - run: uv run pytest tests/test_acceptance.py -m image -s
+        env:
+          KRONRAG_ACCEPTANCE_REPORT: acceptance-baseline.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-baseline-${{ matrix.arch }}
+          path: acceptance-baseline.json
+          retention-days: 30
       - run: uv run python deploy/check_image.py "$KRONRAG_TEST_IMAGE" --sbom sbom.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

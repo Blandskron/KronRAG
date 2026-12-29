@@ -1,0 +1,122 @@
+[
+  {
+    "external_id": "cursos-01",
+    "title": "Fundamentos de álgebra",
+    "text": "Se resta la misma cantidad en ambos miembros de la igualdad.\n\nMultiplicar ambos miembros por el mismo número distinto de cero conserva las soluciones.\n\nUna igualdad que se reduce a una contradicción no tiene soluciones.\n\nSustituye el valor encontrado en la expresión original y verifica la igualdad.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-02",
+    "title": "Geometría plana",
+    "text": "La suma angular de un triángulo plano es 180 grados.\n\nEl área rectangular es el producto de base y altura.\n\nEl perímetro circular se calcula como dos veces pi por el radio.\n\nDos triángulos son semejantes si tienen sus ángulos correspondientes iguales.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-03",
+    "title": "Probabilidad",
+    "text": "La probabilidad de un evento se representa entre cero y uno.\n\nLa probabilidad del complemento es uno menos la probabilidad de A.\n\nPara eventos independientes se multiplican las probabilidades individuales.\n\nUn evento imposible tiene probabilidad cero en el modelo.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-04",
+    "title": "Estadística descriptiva",
+    "text": "La media aritmética resulta de dividir la suma de valores por la cantidad de observaciones.\n\nLa mediana separa la muestra ordenada en dos mitades.\n\nLa moda es el valor de mayor frecuencia.\n\nEl rango es la diferencia entre el máximo y el mínimo.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-05",
+    "title": "Vectores",
+    "text": "Un vector posee magnitud y dirección además de sentido.\n\nLa suma vectorial se realiza componente por componente.\n\nEl producto escalar de vectores ortogonales es cero.\n\nSe divide cada componente del vector por su norma.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-06",
+    "title": "Movimiento uniforme",
+    "text": "En el movimiento rectilíneo uniforme la posición varía linealmente con el tiempo.\n\nLa aceleración del movimiento uniforme es cero.\n\nEl desplazamiento es velocidad multiplicada por intervalo temporal.\n\nLa unidad de velocidad del Sistema Internacional es el metro por segundo.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-07",
+    "title": "Leyes de Newton",
+    "text": "La primera ley establece que la velocidad no cambia si la fuerza resultante es nula.\n\nLa segunda ley expresa la fuerza resultante como masa por aceleración.\n\nLa acción y reacción actúan sobre cuerpos distintos con igual magnitud y sentido opuesto.\n\nEl newton es la unidad de fuerza del Sistema Internacional.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-08",
+    "title": "Energía mecánica",
+    "text": "La energía cinética equivale a la mitad de la masa por la velocidad al cuadrado.\n\nLa energía potencial gravitatoria aumenta con masa, gravedad y altura.\n\nLa energía mecánica permanece constante si solo actúan fuerzas conservativas.\n\nEl julio es la unidad de energía y trabajo en el SI.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-09",
+    "title": "Circuitos eléctricos",
+    "text": "La ley de Ohm es voltaje igual a corriente por resistencia.\n\nEn un circuito en serie todos los componentes llevan la misma corriente.\n\nLas ramas en paralelo comparten la misma diferencia de potencial.\n\nLa resistencia eléctrica se mide en ohmios.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-10",
+    "title": "Ondas",
+    "text": "La velocidad de onda es el producto de frecuencia y longitud de onda.\n\nEl período es el tiempo de un ciclo completo.\n\nEl período es el inverso de la frecuencia.\n\nLa amplitud representa el máximo desplazamiento respecto del equilibrio.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-11",
+    "title": "Python básico",
+    "text": "Una lista de Python mantiene elementos ordenados y permite modificarlos.\n\nUna tupla es una secuencia cuyo contenido no puede reasignarse.\n\nUn diccionario relaciona claves únicas con valores.\n\nEl bucle for recorre los elementos de un iterable.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-12",
+    "title": "Funciones y alcance",
+    "text": "La sentencia def introduce una definición de función.\n\nEn ausencia de retorno explícito con valor, la función devuelve None.\n\nUna variable asignada dentro de una función es local salvo declaración especial.\n\nEl valor predeterminado se usa cuando no se suministra ese argumento.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-13",
+    "title": "Bases relacionales",
+    "text": "La clave primaria identifica de forma única cada fila de una tabla.\n\nUna clave foránea referencia una clave válida de otra tabla.\n\nLa sentencia SELECT recupera los datos elegidos de una relación.\n\nGROUP BY agrupa filas que comparten valores de las expresiones indicadas.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-14",
+    "title": "Transacciones SQL",
+    "text": "La atomicidad asegura que una transacción aplica todos sus cambios o ninguno.\n\nCOMMIT confirma los cambios de la transacción actual.\n\nROLLBACK deshace el trabajo de la transacción activa.\n\nEl aislamiento regula qué efectos de transacciones concurrentes son visibles.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-15",
+    "title": "HTTP",
+    "text": "El código 201 indica que la petición creó un recurso.\n\nGET solicita una representación del recurso identificado.\n\nEl código 404 indica que el recurso solicitado no fue encontrado.\n\nContent-Type describe el tipo de medio del contenido de la petición o respuesta.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-16",
+    "title": "Pruebas de software",
+    "text": "La prueba unitaria verifica una unidad acotada de comportamiento.\n\nLas pruebas de integración verifican la interacción entre componentes reales.\n\nUna regresión aparece cuando un cambio rompe comportamiento antes correcto.\n\nLos datos controlados permiten repetir una prueba con las mismas condiciones.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-17",
+    "title": "Git",
+    "text": "Un commit guarda una instantánea del árbol preparado con su mensaje.\n\nUna rama referencia una línea de evolución mediante un commit.\n\ngit fetch actualiza referencias remotas sin integrar esos cambios en la rama local.\n\ngit revert crea otro commit con la modificación inversa.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-18",
+    "title": "Aprendizaje supervisado",
+    "text": "El aprendizaje supervisado usa ejemplos con etiquetas objetivo conocidas.\n\nEl conjunto de prueba se mantiene separado del ajuste y la selección de modelo.\n\nLa precisión mide la proporción de positivos predichos que son positivos reales.\n\nEl recall mide la proporción de positivos reales identificados por el sistema.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-19",
+    "title": "Recuperación de información",
+    "text": "Recall a k calcula la fracción de elementos pertinentes recuperados entre los primeros k.\n\nnDCG recompensa que los elementos relevantes estén en posiciones tempranas del ranking.\n\nUn embedding transforma texto en un vector numérico que capta relaciones semánticas.\n\nEl recuperador selecciona evidencia relevante para aportar contexto al modelo generativo.",
+    "format": "text"
+  },
+  {
+    "external_id": "cursos-20",
+    "title": "Seguridad de aplicaciones",
+    "text": "La autenticación verifica identidad y la autorización decide acciones permitidas.\n\nUna credencial recibe solo los permisos necesarios para su tarea.\n\nLos secretos se almacenan fuera del código y se suministran por mecanismos controlados.\n\nEl registro de auditoría identifica actor, operación y momento sin exponer secretos.",
+    "format": "text"
+  }
+]
