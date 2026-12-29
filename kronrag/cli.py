@@ -210,6 +210,12 @@ def load(options: argparse.Namespace) -> None:
         raise SystemExit(f"{len(report.failures)} con error.")
 
 
+def apply_config(options: argparse.Namespace) -> None:
+    from kronrag.apply import run
+
+    run(options.manifest, url=options.url, yes=options.yes, keys_file=options.keys_file)
+
+
 def healthcheck(_: argparse.Namespace) -> None:
     import urllib.request
 
@@ -267,6 +273,14 @@ def main() -> None:
     command.add_argument(
         "--max-drop", type=float, default=0.02, help="cuánto puede bajar recall o nDCG (0.02)"
     )
+
+    command = add("apply", apply_config, "Configura por manifiesto; sin --yes solo muestra el plan")
+    command.add_argument("manifest", type=Path)
+    command.add_argument("--url", default=os.environ.get("KRONRAG_URL", "http://localhost:8060"))
+    command.add_argument("--keys-file", type=Path, help="archivo privado de claves nuevas")
+    mode = command.add_mutually_exclusive_group()
+    mode.add_argument("--yes", action="store_true", help="aplica después de mostrar el plan")
+    mode.add_argument("--dry-run", action="store_true", help="solo muestra el plan (por defecto)")
 
     command = add("load", load, "Carga una carpeta en una base, por la API. Repetirla la actualiza")
     command.add_argument("folder", type=Path)

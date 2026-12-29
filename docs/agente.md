@@ -70,6 +70,68 @@ Descarga la imagen, espera a que responda, crea la cuenta de administración, un
 | `KRONRAG_API_KEY` | Busca, responde y carga, **solo en esa base**. No administra |
 | `KRONRAG_BASE` | El identificador de la base |
 
+### Configuración declarativa (varios recursos)
+
+Si ya hay un propietario, o necesitas más bases, conexiones y claves de aplicación,
+usa la orden `kronrag apply` con un manifiesto JSON. La cuenta administradora debe
+proporcionar su clave en `KRONRAG_ADMIN_KEY` solo durante la ejecución: no va en el
+manifiesto ni en `app.env`. Las claves de aplicación nuevas se guardan en otro
+archivo privado; nunca se vuelven a imprimir las existentes.
+
+~~~json
+{
+  "version": 1,
+  "connections": [
+    {"name": "Modelo incluido", "kind": "embedding", "base_url": "builtin",
+     "model": "multilingual-e5-small", "boundary": "local"}
+  ],
+  "bases": [
+    {"name": "Documentación", "external_id": "docs", "embedding": "Modelo incluido",
+     "settings": {"retrieval": {"top_k": 5}},
+     "quota": {"max_documents": 10000}}
+  ],
+  "keys": [
+    {"name": "Lectura docs", "external_id": "docs-lectura",
+     "scopes": ["search", "documents:read"], "bases": ["Documentación"]}
+  ]
+}
+~~~
+
+Con KronRAG instalado como CLI:
+
+~~~bash
+kronrag apply kronrag.json --url http://localhost:8060
+kronrag apply kronrag.json --url http://localhost:8060 --yes --keys-file app.keys.json
+~~~
+
+La primera orden solo presenta el plan; la segunda lo muestra y aplica.
+Repite la segunda con el mismo manifiesto y el mismo archivo: debe decir
+`Sin cambios.`. En Docker la orden va dentro de la imagen (monta el manifiesto
+y una carpeta privada para el archivo de claves; pasa `-e KRONRAG_ADMIN_KEY`
+sin escribir su valor en la orden). La API remota debe usar HTTPS.
+
+- Nombres de conexiones y bases son las referencias; las conexiones de embeddings
+  nuevas o sin dimensión se prueban al aplicar (la llamada puede tener coste).
+  Para un proveedor externo indica `secret_env: "OPENAI_API_KEY"` o tu variable
+  de entorno correspondiente, nunca un valor literal. Las credenciales existentes
+  no se sobrescriben ni prueban de nuevo implícitamente.
+- Los campos de `settings` que no se declaran se conservan. `embedding`, `chat` y
+  `rerank` pueden indicar una conexión por nombre o `null` explícito para quitarla
+  de la configuración. Cambiar un índice puede exigir reindexar; la orden avisa
+  y no lo inicia. La identidad KronIAM se configura aparte.
+- Las cuotas son opcionales. La orden reconoce las claves por su `external_id`
+  (por defecto, `apply:<nombre>`), y sólo crea claves de aplicación con bases
+  expresamente enumeradas. Si una conexión o una clave difiere en campos
+  inmutables, detiene el plan: usa una conexión con nombre nuevo o una clave con nombre e identificador nuevos; no borres la que ya existe.
+- Quitar entradas del JSON **no borra ni revoca nada**. Un fallo a mitad no revierte
+  las operaciones REST ya confirmadas; al repetir se conserva lo creado. Si se
+  perdió un secreto que solo mostró el alta, se rota explícitamente desde el panel,
+  no se crea una segunda clave por sorpresa.
+- `app.keys.json` contiene identificadores y secretos de aplicación. Guárdalo en
+  una carpeta privada (permisos 0600 en Unix; protege la carpeta con ACL en Windows),
+  ignóralo en Git y no lo compartas. No contiene el token de administración.
+  Si un corte deja `.lock`, retíralo solo después de comprobar que no queda una ejecución activa.
+
 ### 4. Carga los documentos
 
 **Si están en una carpeta**, desde la raíz del proyecto:

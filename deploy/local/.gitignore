@@ -2,3 +2,7 @@
 .env
 app.env
 app.env.nuevo
+
+# Salida privada de kronrag apply.
+*.keys.json
+*.keys.json.lock

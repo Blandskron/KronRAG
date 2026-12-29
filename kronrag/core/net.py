@@ -16,7 +16,7 @@ from typing import Literal
 import httpx
 
 from kronrag.core.config import settings
-from kronrag.core.errors import BlockedAddress
+from kronrag.core.errors import BlockedAddress, Invalid
 
 Purpose = Literal["provider", "source", "identity", "telemetry", "storage"]
 # Lo que se escribe en la consola o en una petición: una red privada se autoriza aparte.
@@ -133,3 +133,37 @@ def client(purpose: Purpose, *, timeout: float | None = None) -> Iterator[httpx.
         headers={"User-Agent": "KronRAG"},
     ) as http:
         yield http
+
+
+def operator_client(url: str, headers: dict[str, str]) -> httpx.Client:
+    """Solo la CLI: destino de administración elegido por quien ejecuta la orden.
+
+    No es una dirección recibida por una ruta del servidor. Permite HTTPS también
+    a una instalación privada; HTTP solo a loopback o al servicio del kit. Las
+    llamadas del servidor a proveedores, fuentes e identidad siguen usando client()
+    con su política de IP fijada.
+    """
+    try:
+        address = httpx.URL(url)
+    except httpx.InvalidURL:
+        raise Invalid("La dirección de KronRAG no es válida.") from None
+    if (
+        not address.host
+        or address.userinfo
+        or address.query
+        or address.fragment
+        or address.scheme not in {"https", "http"}
+        or (
+            address.scheme == "http"
+            and address.host not in {"localhost", "127.0.0.1", "::1", "kronrag"}
+        )
+    ):
+        raise Invalid("Usa HTTPS para configurar una instancia remota.")
+    return httpx.Client(
+        base_url=url.rstrip("/") + "/api/v1",
+        headers=headers,
+        timeout=120,
+        verify=_tls(),
+        follow_redirects=False,
+        trust_env=False,
+    )

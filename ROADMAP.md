@@ -114,7 +114,7 @@ flowchart LR
 
 | Requisito | Decisión para la 1.0.0 | Tareas |
 |---|---|---|
-| **Integración** | La API REST es el contrato. MCP y la línea de órdenes son dos formas de usarla, con las mismas claves y sin lógica propia. Todo lo que necesita un agente sale de la imagen | T4-08, T6-10, T6-11 |
+| **Integración** | La API REST es el contrato. MCP y la línea de órdenes son dos formas de usarla, con las mismas claves y sin lógica propia. Todo lo que necesita un agente sale de la imagen | T4-08, [apply](docs/agente.md#configuración-declarativa-varios-recursos), T6-11 |
 | **MCP** | Dos herramientas, buscar y leer, en el puerto de la API. La [especificación vigente](https://modelcontextprotocol.io/specification/2026-07-28) no guarda estado entre peticiones, así que cabe en los procesos que ya hay. Convertir la API entera en herramientas es trabajo de KronMCP | T4-08 |
 | **Asíncrono e idempotencia** | La cola sigue en PostgreSQL. Se repite sin miedo porque el identificador es **tuyo**: `external_id` en documentos y en bases, y `source_version` para el orden. No se añade la cabecera `Idempotency-Key`: es [un borrador del IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) y aquí no aportaría nada | [Hecho](tests/test_bases.py) |
 | **Webhooks** | Se encolan en la misma transacción que el cambio y se firman con [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks). Llevan identificadores, nunca contenido. Salen por `core/net.py`, como todo | T4-07 |
@@ -239,13 +239,12 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-10 | Configuración declarativa. `kronrag apply` lee conexiones, bases, búsqueda y claves de un archivo. Sustituye a `preparar.py` | P0 | — | 5 | Repetirlo no duplica; enseña qué cambiaría antes de hacerlo; no borra sin pedirlo; los secretos van aparte | Dos aplicaciones seguidas, la segunda sin cambios |
 | T4-08 | Servidor MCP: buscar y leer, con los permisos de la clave | P0 | T4-11 | 5 | Un agente lo usa sin escribir código. No hay herramienta que escriba. Lo encontrado va marcado como no fiable. Si la base exige identidad, exige el token | Cliente oficial de MCP en la CI, y R4 |
 | T4-07 | Webhooks: documento listo o fallido, y reindexación terminada | P0 | T6-08 | 5 | Firmados; se reintentan con espera; el mismo `webhook-id` en cada intento; un `410` los apaga; no llegan a redes internas sin permiso | Receptor que falla, tarda y repite; firma comprobada con una biblioteca ajena |
 | T4-13 | Versiones de KronIAM probadas | P0 | T6-08 | 2 | La CI pasa con la 1.0.1 y con la última publicada | Trabajo de CI |
 | T6-02 | Ejemplos mínimos: FastAPI, Django, Express y Next.js | P0 | T4-07 | 3 | Cargan, buscan y verifican un webhook, sin dependencias de más | Se ejecutan en la CI |
 | T6-20 | Ficha comprobable para KronRegistry | P1 | T6-08 | 2 | Cada publicación deja un JSON con versión, huellas, contrato y capacidades enlazadas a su prueba. Cambiar el registro es de su repositorio | Validado contra el esquema del registro |
-| T6-11 | Medir la integración con agentes: tres agentes y cuatro proyectos de ejemplo | P0 | T6-10, T4-08, T6-02 | 5 | R2. Se publica también lo que falla | Transcripciones, tiempos y preguntas de control |
+| T6-11 | Medir la integración con agentes: tres agentes y cuatro proyectos de ejemplo | P0 | T4-08, T6-02 | 5 | R2. Se publica también lo que falla | Transcripciones, tiempos y preguntas de control |
 
 ### 0.9.0: escala y recuperación
 
@@ -262,7 +261,7 @@ Se publica antes una `1.0.0-rc.1`, con autorización del propietario. Desde ella
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T4-07, T4-08, T6-10, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
+| T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T4-07, T4-08, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
 | T6-06 | Revisión de seguridad, mejor si la hace otra persona | P0 | P-03, T4-12, T4-08, T4-07, T3-07 | 5 | R12. Si no hubo revisor externo, se dice | Informe con cada amenaza y su prueba |
 | T1-19 | Teclado y lector de pantalla | P1 | — | 2 | Una persona completa el recorrido de la consola | Notas de la sesión |
 | T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-24, T3-07, T3-15, T4-12, T4-07, T5-10 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
@@ -286,7 +285,7 @@ Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se co
 
 | ID | Objetivo y alcance | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|
-| T6-13 | Perfiles por uso: atención, normas, documentación técnica y cursos | T6-10 | 5 | Cada uno mejora al de fábrica en sus preguntas; si no, no se incluye | Comparación publicada |
+| T6-13 | Perfiles por uso: atención, normas, documentación técnica y cursos | — | 5 | Cada uno mejora al de fábrica en sus preguntas; si no, no se incluye | Comparación publicada |
 | T6-14 | En inglés: guía, README y mensajes. `code` no cambia | T6-07 | 5 | Un agente integra solo con la guía en inglés; calidad medida con documentos en inglés | Repetir T6-11 y un conjunto en inglés |
 | T6-23 | Más ejemplos: Spring, .NET, Go, LangChain y LlamaIndex | T6-02 | 5 | Mínimos y ejecutados en la CI | Trabajo de CI |
 

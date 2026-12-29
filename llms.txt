@@ -7,6 +7,7 @@ Si te han pedido añadir KronRAG a un proyecto, lee y sigue la primera guía. No
 ## Añadirlo a un proyecto
 
 - [Guía para agentes de código](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/agente.md): pasos, reglas, comprobaciones y fallos
+- `kronrag apply archivo.json` muestra la configuración declarativa; con `--yes --keys-file app.keys.json` aplica y guarda las claves nuevas aparte. Usa `KRONRAG_ADMIN_KEY` temporalmente y no elimina recursos omitidos.
 - `docker run --rm blandskron/kronrag init | tar -xf -` escribe `kronrag/` con esa guía y los [archivos que se copian](https://github.com/Blandskron/KronRAG/tree/main/deploy/local), de la versión de la imagen
 - [Contrato para aplicaciones](https://raw.githubusercontent.com/Blandskron/KronRAG/main/docs/integrar.md): rutas, filtros, permisos, citas y errores
 - [Ejemplos](https://github.com/Blandskron/KronRAG/tree/main/examples): cargar y buscar, herramienta de un agente y respuesta en streaming

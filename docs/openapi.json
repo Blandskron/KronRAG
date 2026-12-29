@@ -6924,6 +6924,17 @@
             "format": "uuid",
             "title": "Id"
           },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -7007,6 +7018,7 @@
         "type": "object",
         "required": [
           "id",
+          "external_id",
           "name",
           "prefix",
           "scopes",
@@ -7027,6 +7039,20 @@
             "maxLength": 120,
             "minLength": 1,
             "title": "Name"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1,
+                "pattern": "^[^\\x00]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
           },
           "scopes": {
             "items": {
@@ -7087,6 +7113,17 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
           },
           "name": {
             "type": "string",
@@ -7166,6 +7203,7 @@
         "type": "object",
         "required": [
           "id",
+          "external_id",
           "name",
           "prefix",
           "scopes",

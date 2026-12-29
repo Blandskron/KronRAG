@@ -6,11 +6,13 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 **Incompatible:** volver a cargar un documento ya no quita lo que no envías. Si contabas con ello para vaciar los atributos o abrir un documento, ahora hay que decirlo: `"attributes": {}` y `"allowed_principals": null`.
 
-**Al actualizar:** las migraciones 0007–0010 añaden columnas, tablas vacías y restricciones. Conservan los documentos y las bases existentes. No hace falta reindexar.
+**Al actualizar:** las migraciones 0007–0011 añaden columnas, tablas vacías y restricciones. Conservan los documentos y las bases existentes. No hace falta reindexar.
 
 **Incompatible:** las listas de bases y claves se paginan (50 por defecto, 200 máximo). Recorre `offset` hasta `total`.
 
 ### Añadido
+
+- **T6-10:** `kronrag apply` configura conexiones, bases, búsqueda, cuotas y claves de aplicación por manifiesto JSON, muestra un plan y no borra lo omitido. Secretos separados e identificador externo único de clave (migración 0011). El kit inicial usa el mismo motor. [Guía](docs/agente.md#configuración-declarativa-varios-recursos); [pruebas](tests/test_apply.py).
 
 - **T4-09:** cuotas opcionales por clave y base, ritmo compartido de consultas y cargas, capacidad de documentos y originales, `429` con `Retry-After`. [Contrato](docs/integrar.md#cuotas-y-ritmo); [pruebas con dos procesos](tests/test_quotas.py). La migración 0010 no atribuye documentos antiguos a claves.
 

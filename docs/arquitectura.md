@@ -400,7 +400,7 @@ Todavía no hay complementos externos: el contrato de conectores es la tarea T3-
 - **La contraseña de la cuenta es al azar y nadie la ve.** La persona pone la suya. El agente se queda con una clave de esa base, que no administra.
 - **Descartado:** guardar una clave de administración para repetir el alta. Repetirla solo comprueba que lo que hay funciona; una segunda aplicación se añade en la consola.
 - **La red `apps` solo tiene KronRAG:** en la de siempre, el servicio `db` de la aplicación y el nuestro responderían al mismo nombre.
-- **Revisar cuando** exista la configuración declarativa (T6-10): sustituye a `preparar.py`.
+- El [motor declarativo](#adr-41) hace ahora el alta; `preparar.py` queda como un adaptador del kit anterior.
 
 ### ADR-32
 
@@ -523,3 +523,31 @@ T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso a la imagen base.
 - [Contrato](integrar.md#cuotas-y-ritmo) y [pruebas](../tests/test_quotas.py)
   con dos procesos HTTP separados, la misma base PostgreSQL, rechazo y
   `Retry-After`, límites compartidos, deduplicación y aislamiento.
+
+### ADR-41
+
+**El plan declarativo usa el contrato REST, con configuración sin secretos.**
+
+- `kronrag apply` lee JSON versionado y resuelve conexiones y bases por nombre.
+  Solo modifica campos de base declarados; una conexión inmutable divergente se
+  registra con otro nombre elegido por quien administra. Se prueban embeddings
+  nuevos o que aún no tengan dimensión. Plan antes de cualquier mutación y
+  `--yes` explícito antes de ejecutar.
+- La clave de aplicación tiene identificador externo único por organización,
+  incluso si dos altas coinciden. Alcances y bases explícitos. La migración 0011
+  no asigna identificadores a claves anteriores. Una clave homónima no gestionada,
+  revocada o con contrato distinto detiene el plan, en vez de reemplazarla.
+- La CLI abre su conexión de administración desde `core.net.operator_client`: destino
+  explícito del operador, HTTPS remoto, sin proxies ni redirecciones automáticas.
+  La política de IP fijada del servidor para proveedores, fuentes e identidad no cambia.
+- Los secretos de proveedor se resuelven desde variables de entorno; el secreto
+  nuevo de aplicación se escribe inmediatamente en un archivo privado separado.
+  No se guardan claves de administración ni se recuperan secretos existentes.
+  Si se corta entre dar de alta una clave y guardar el secreto, no se duplica al repetir.
+- Los cambios son llamadas REST ordenadas, no una transacción global; repetir
+  converge sin borrar recursos omitidos ni iniciar reindexación automáticamente.
+  El arranque inicial del kit usa el mismo motor con una sesión de la cuenta recién
+  creada y mantiene la salida privada `app.env`; el guion legado es un adaptador.
+- [Contrato de uso](agente.md#configuración-declarativa-varios-recursos) y
+  [pruebas](../tests/test_apply.py): plan sin escrituras, dos aplicaciones,
+  una revisión de búsqueda al cambiarla, casos de conflicto y secreto separado.
