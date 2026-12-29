@@ -332,3 +332,34 @@ Informes JSON originales de CI (artefactos con retención de 30 días; la tabla 
 | 20 000 | [18179579320](https://github.com/Blandskron/KronRAG/actions/runs/52607671284/artifacts/18179579320) | `e9aab85baadc27e136d36f4c7e1335dc9a1b13d650f4938417234657d6159e98` |
 | 100 000 | [18181742505](https://github.com/Blandskron/KronRAG/actions/runs/52607671284/artifacts/18181742505) | `039f5746e30cb2f343160703c2fddd990b9bd2782e984bf1dcecd5f58cb9c50e` |
 | 1 000 000 | [18182843009](https://github.com/Blandskron/KronRAG/actions/runs/52607671284/artifacts/18182843009) | `9ce6cb01289ff4eee687a323d2d7a51f1a708c0bbf9e1b86f1fd7f8f5a1f4cc7` |
+
+
+### Comparación de alternativas BM25 (T5-10)
+
+[Guion](../deploy/measure_bm25.py) y [CI](../.github/workflows/bm25-comparison.yml).
+Antes de cambiar el motor, compara la consulta actual, una agregación por ventana
+para contar la frecuencia documental y una tabla invertida experimental de
+frecuencias por fragmento (con índice que incluye los campos necesarios). La
+tabla se crea únicamente en la base desechable, no se migra ni se mantiene en
+producción. Los permisos y atributos se leen del documento actual en cada
+consulta, y el tamaño y longitud media del corpus se calculan solo sobre lo visible.
+
+Dos corpus de 100 000 fragmentos principales y 999 bases secundarias con 20
+cada una: las 1000 plantillas del ensayo anterior y otras 100 000 plantillas
+generadas con la misma distribución Zipf sin reutilización deliberada.
+Se comprueba orden y puntuación contra BM25 actual con y sin identidad y
+organización ajena, y se prueban filtros, códigos y cambio de permisos.
+Se registran planes `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` para una consulta
+frecuente y otra rara, espacio adicional y coste de construcción; se miden
+50 peticiones **SQL**, no HTTP, para cada método, grupo de consultas
+y concurrencia (1, 10, 50). Se mantienen los fallos en los percentiles.
+
+~~~bash
+uv run --locked python -m deploy.measure_bm25 repetido bm25-repetido.json
+uv run --locked python -m deploy.measure_bm25 distinto bm25-distinto.json
+~~~
+
+Mediciones pendientes. Una mejora SQL no prueba R10: antes de cerrar
+T5-10 se necesita integrar una solución transaccional, verificar sus
+permisos y calidad, repetir la medición de API con el mismo corpus, y
+conservar los objetivos de p95 ≤200 ms de BM25 y ≤500 ms de híbrida.
