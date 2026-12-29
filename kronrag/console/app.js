@@ -453,7 +453,7 @@ async function documentPage(id, page = "0") {
         await request("PATCH", `/documents/${id}`, { allowed_principals: values.length ? values : null });
         say("Acceso guardado.");
       }, { variant: "secondary", extra: h("button", { class: "k-button", type: "button", "data-variant": "danger", onclick: confirmed(`¿Eliminar «${doc.title}»?`, "Deja de recuperarse al momento y se borra el archivo. No se puede deshacer.", "Eliminar documento", async () => { await request("DELETE", `/documents/${id}`); go(`/bases/${doc.knowledge_base_id}`); }) }, "Eliminar documento") })),
-    doc.versions.length > 1 && card("Versiones", table("Versiones", ["N.º", "Estado", "Archivo", "Fecha"], doc.versions.map((v) => [v.number, state(v.status), v.filename, date(v.created_at)]), "")),
+    doc.versions.length > 1 && card("Versiones", table("Versiones", ["N.º", "Estado", "Archivo", "Fecha"], doc.versions.map((v) => [v.number, state(v.status), h("a", { href: `/api/v1/documents/${id}/file?version_id=${v.id}`, download: "" }, v.filename), date(v.created_at)]), "")),
     h("section", { class: "app-stack" }, h("h2", {}, `Fragmentos (${number(chunks.total)})`), chunks.items.map((c) => h("article", { class: "k-card app-passage app-tight" },
       h("h3", {}, `#${c.ordinal + 1} `, c.headings.join(" › ")), h("p", { class: "app-muted" }, [c.page_start && `p. ${c.page_start}`, `caracteres ${number(c.char_start)}–${number(c.char_end)}`].filter(Boolean).join(" · ")),
       c.context && h("p", { class: "app-muted app-text" }, `Contexto añadido: ${c.context}`), h("p", { class: "app-text" }, c.text))),

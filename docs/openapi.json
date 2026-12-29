@@ -4171,6 +4171,7 @@
           "Documentos"
         ],
         "summary": "Descargar el original",
+        "description": "Sin versión, el último original. Con versión, solo la solicitada, nunca otra.",
         "operationId": "document_file_api_v1_documents__document_id__file_get",
         "security": [
           {
@@ -4189,6 +4190,23 @@
               "type": "string",
               "format": "uuid",
               "title": "Document Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version Id"
             }
           }
         ],

@@ -103,6 +103,53 @@ def test_replaced_versions_expire_after_being_replaced(api, work, consistent):
     assert api.search(base, "tarifa")[0]["text"] == "Tarifa: 20."
 
 
+def test_original_file_by_citation_version(api, work, consistent, organization):
+    base = api.base(versions_days=10)
+    names = ("primero.txt", "segundo.txt", "tercero.txt")
+    contents = (b"Tarifa: 10.", b"Tarifa: 20.", b"Tarifa: 30.")
+    citations = []
+    for i, (name, content) in enumerate(zip(names, contents, strict=True)):
+        api.file(base, name, content, external_id="t")
+        work()
+        citation = api.search(base, "tarifa")[0]
+        citations.append(citation)
+        if i == 1:
+            age(13)
+    document = citations[0]["document_id"]
+    path = f"/documents/{document}/file"
+    assert api("GET", path).content == contents[-1]
+    for citation, name, content in zip(citations, names, contents, strict=True):
+        assert citation["document_id"] == document
+        params = {"version_id": citation["version_id"]}
+        response = api("GET", path, params=params)
+        assert response.content == content
+        assert name in response.headers["content-disposition"]
+        assert response.headers["content-type"] == "application/octet-stream"
+        text = api("GET", f"/documents/{document}/text", params=params)["text"]
+        assert text[citation["char_start"] : citation["char_end"]] == citation["text"]
+
+    other = api.base("Otra")
+    other_doc = api.file(other, "ajeno.txt", b"Otro.")["document"]["id"]
+    other_version = api("GET", f"/documents/{other_doc}")["versions"][0]["id"]
+    assert api("GET", path, 404, params={"version_id": other_version})["code"] == "not_found"
+    foreign = organization("Ajena")
+    foreign_base = foreign.base()
+    foreign_doc = foreign.file(foreign_base, "ajeno.txt", b"Otro.")["document"]["id"]
+    foreign_version = foreign("GET", f"/documents/{foreign_doc}")["versions"][0]["id"]
+    assert api("GET", path, 404, params={"version_id": foreign_version})["code"] == "not_found"
+    old = {"version_id": citations[0]["version_id"]}
+    foreign("GET", path, 404, params=old)
+    api.key_with("documents:read", knowledge_base_ids=[other])("GET", path, 404, params=old)
+    work()
+    assert review(work) == 1
+    assert api("GET", path, 404, params=old)["code"] == "version_expired"
+    # No se revela la expiración de otro documento, ni de otra organización.
+    assert api("GET", f"/documents/{other_doc}/file", 404, params=old)["code"] == "not_found"
+    assert foreign("GET", path, 404, params=old)["code"] == "not_found"
+    for citation, content in zip(citations[1:], contents[1:], strict=True):
+        assert api("GET", path, params={"version_id": citation["version_id"]}).content == content
+
+
 def test_the_published_version_stays_if_the_new_one_failed(api, work, consistent):
     base = api.base(versions_days=1)
     fields = {"external_id": "x"}

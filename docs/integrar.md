@@ -173,6 +173,8 @@ Una cita comprobada garantiza que **el pasaje existe y se entregó al modelo**, 
 
 **Para guardar una cita**, usa `document_id`, `version_id`, `char_start` y `char_end`: `GET /api/v1/documents/{id}/text?version_id=…` devuelve ese texto aunque el documento haya cambiado después. `chunk_id` no sirve: cambia al reindexar. Las posiciones cuentan caracteres Unicode; en JavaScript, corta con `Array.from(texto).slice(inicio, fin)`.
 
+Descarga el original exacto de la cita con `GET /api/v1/documents/{id}/file?version_id=…`. Sin ese parámetro devuelve el último archivo recibido, como antes. Si ya caducó, responde `404 version_expired` mientras se conserve el evento de auditoría que lo acredita; si no hay constancia o la versión no pertenece a ese documento, `404 not_found`. Nunca devuelve otra versión como sustituta. La consola enlaza el original de cada versión conservada.
+
 Con `"stream": true` llegan eventos `sources`, `delta`, `done` y, si algo falla a mitad, `error`.
 
 ## Agentes
