@@ -43,7 +43,7 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
     victim, attacker = organization("Victima"), organization("Atacante")
     connection = victim.connection(provider)
     base = victim.base(embedding_id=connection)
-    document = victim.text(base, "Dato de la víctima.")["document"]["id"]
+    document = victim.text(base, "Dato de la víctima.", external_id="victima")["document"]["id"]
     work()
     key = victim("GET", "/api-keys")["items"][0]["id"]
     job = victim("GET", "/jobs")["items"][0]["id"]
@@ -96,6 +96,8 @@ def test_organizations_do_not_see_each_other(organization, provider, work):
                 options = {"json": body}
         if path.endswith("/documents") and method == "POST":
             options = {"files": {"file": ("a.txt", b"intruso")}}
+        if path.endswith("/documents") and method == "PATCH":
+            options = {"json": {"items": [{"external_id": "victima", "attributes": {"x": 1}}]}}
         if path.endswith("/documents") and method == "DELETE":
             options = {"params": {"external_id": "x", "source_version": 1}}
         if path.endswith("/comparison"):
