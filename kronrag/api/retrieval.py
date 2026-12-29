@@ -46,6 +46,7 @@ def _query(body: schemas.SearchIn, actor: Actor, token: str | None) -> service.Q
         identity_id=source.id if source else None,
         filters=body.filters,
         document_ids=body.document_ids,
+        external_ids=body.external_ids,
         overrides=body.retrieval.model_dump(exclude_none=True),
     )
 

@@ -22,6 +22,9 @@ def condition(visibility: Visibility) -> tuple[str, dict[str, Any]]:
     if visibility.document_ids:
         clauses.append("d.id = ANY(CAST(:document_ids AS uuid[]))")
         values["document_ids"] = list(visibility.document_ids)
+    if visibility.external_ids:
+        clauses.append("d.external_id = ANY(CAST(:external_ids AS text[]))")
+        values["external_ids"] = list(visibility.external_ids)
     for number, (field, rule) in enumerate(visibility.filters.items()):
         name = f"field_{number}"
         values[name] = field

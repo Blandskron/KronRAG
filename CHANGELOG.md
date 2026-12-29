@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 - **Cargas en orden.** Con `source_version`, un número tuyo, una carga vieja que llega tarde ya no pisa a la nueva: da `409 stale_version`. `DELETE /knowledge-bases/{id}/documents?external_id=…&source_version=…` borra en orden, aunque llegue antes que la carga. [Cómo usarlo](docs/integrar.md#cargas-en-orden).
 
+- **T6-17:** `external_ids` permite seleccionar documentos por el identificador de tu aplicación en `/search`, `/context` y `/answers`, sin cambiar los permisos. [Cómo filtrar](docs/integrar.md#filtrar); [pruebas](tests/test_search.py).
+
 ### Seguridad
 
 - **Volver a cargar un documento restringido sin repetir `allowed_principals` lo dejaba a la vista de toda la base.** Ahora conserva sus permisos, sus atributos y su `source_uri`, al cargar un archivo, un texto o una URL, también desde la consola. Afecta a todas las versiones anteriores: si tu aplicación recarga documentos restringidos, revisa que sigan estándolo.

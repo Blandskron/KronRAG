@@ -438,6 +438,14 @@ class SearchIn(In):
         "exija el token de la persona.",
     )
     document_ids: Annotated[list[uuid.UUID], Field(max_length=1000)] = Field(default_factory=list)
+    external_ids: list[
+        Annotated[str, StringConstraints(min_length=1, max_length=500, pattern=r"^[^\x00]+$")]
+    ] = Field(
+        default_factory=list,
+        max_length=1000,
+        description="Tus identificadores de documentos, exactos. Se cruza con document_ids, "
+        "los atributos, las bases solicitadas y los permisos. Una lista vacía no filtra.",
+    )
     retrieval: Overrides = Overrides()
 
 

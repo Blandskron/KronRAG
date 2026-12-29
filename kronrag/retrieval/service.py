@@ -40,6 +40,7 @@ class Query:
     principals: list[str] = field(default_factory=list)
     filters: dict[str, Any] = field(default_factory=dict)
     document_ids: list[uuid.UUID] = field(default_factory=list)
+    external_ids: list[str] = field(default_factory=list)
     # Lo que la petición cambia respecto a la configuración de la base.
     overrides: dict[str, Any] = field(default_factory=dict)
     # Quién comprobó los principales. Nulo: los afirma quien llama.
@@ -305,6 +306,7 @@ def _search(actor: Actor, query: Query) -> Outcome:
         tuple(query.principals),
         filters.parse(query.filters),
         tuple(query.document_ids),
+        tuple(query.external_ids),
     )
     with transaction() as session:
         bases = _prepare(session, actor, query)

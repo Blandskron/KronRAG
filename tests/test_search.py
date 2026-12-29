@@ -190,3 +190,99 @@ def test_ties_do_not_depend_on_the_query_plan(api, work):
             )
             found.add(tuple((hit.chunk_id, hit.score) for hit in hits))
     assert len(found) == 1
+
+
+@pytest.mark.parametrize("mode", ["lexical", "semantic", "hybrid"])
+def test_external_ids_match_uuid_filters_and_respect_scope(api, organization, provider, work, mode):
+    embedding_id, chat_id = api.connection(provider), api.connection(provider, "chat")
+    base = api.base(embedding_id=embedding_id, chat_id=chat_id)
+    other_base = api.base("Otra", embedding_id=embedding_id, chat_id=chat_id)
+    foreign = organization("Otra")
+    foreign_base = foreign.base()
+    chosen = "docs/Guía 'Ñ'.md"
+    document = api.text(base, "Oficina abre a las ocho.", external_id=chosen)["document"]["id"]
+    api.text(base, "Oficina abre a las nueve.", external_id="not-chosen")
+    api.text(base, "Oficina: datos privados.", external_id="private", allowed_principals=["ana"])
+    api.text(base, "Oficina sin identificador.")
+    api.text(other_base, "Oficina de otra base.", external_id="other-base")
+    foreign.text(foreign_base, "Oficina de otra organización.", external_id="other-org")
+    work()
+
+    key = api.key_with("search", "answers", knowledge_base_ids=[base])
+    body = {"query": "oficina", "knowledge_base_ids": [base], "retrieval": {"mode": mode}}
+
+    def sources(path, **extra):
+        data = key("POST", path, json=body | extra)
+        if path == "/answers" and not data["sources"]:
+            assert data["status"] == "no_evidence"
+            assert data["citations"] == []
+            assert data["answer"] == ""
+        return data["results" if path == "/search" else "sources"]
+
+    for path in ("/search", "/context", "/answers"):
+        selected = sources(path, external_ids=[chosen, chosen])
+        expected = sources(path, document_ids=[document])
+        assert selected == expected
+        assert {item["document_id"] for item in selected} == {document}
+        assert sources(path, external_ids=[]) == sources(path)
+        assert sources(path, external_ids=[chosen], document_ids=[document]) == expected
+        assert sources(path, external_ids=[chosen], filters={"sin-atributo": "x"}) == []
+        assert sources(path, external_ids=["not-chosen"], document_ids=[document]) == []
+        assert sources(path, external_ids=["private"]) == []
+        assert sources(path, external_ids=["other-org"]) == []
+        assert sources(path, external_ids=["other-base"]) == []
+        assert sources(path, external_ids=["missing"]) == []
+        assert {
+            item["external_id"]
+            for item in sources(path, external_ids=["private"], principals=["ana"])
+        } == {"private"}
+        assert not sources(path, external_ids=[chosen.lower()])
+
+
+@pytest.mark.parametrize("path", ["/search", "/context", "/answers"])
+@pytest.mark.parametrize("ids", [[""], ["a" * 501], ["a\x00b"], ["a"] * 1001])
+def test_external_ids_validation(api, path, ids):
+    base = api.base()
+    api(
+        "POST",
+        path,
+        422,
+        json={"query": "oficina", "knowledge_base_ids": [base], "external_ids": ids},
+    )
+
+
+def test_external_ids_in_streaming_answer(api, provider, work):
+    base = api.base(chat_id=api.connection(provider, "chat"))
+    api.text(base, "Oficina: secreto.", external_id="private", allowed_principals=["ana"])
+    api.text(base, "Oficina: abre a las nueve.", external_id="public")
+    work()
+    body = {"query": "oficina", "knowledge_base_ids": [base], "stream": True}
+    response = api("POST", "/answers", json=body | {"external_ids": ["private", "public"]})
+    assert "abre a las nueve" in response.text
+    assert "secreto" not in response.text
+    assert "event: done" in response.text
+
+
+def test_external_ids_are_sql_parameters_and_compose_with_other_filters():
+    from kronrag.stores import Visibility
+    from kronrag.stores.visibility import condition
+
+    organization_id, document_id = uuid.uuid4(), uuid.uuid4()
+    identifier = "guía' OR 1=1 --"
+    statement, args = condition(
+        Visibility(
+            organization_id,
+            principals=("ana",),
+            document_ids=(document_id,),
+            external_ids=(identifier,),
+        )
+    )
+    assert "d.organization_id = :organization_id" in statement
+    assert "d.allowed_principals" in statement
+    assert "d.id = ANY(CAST(:document_ids AS uuid[]))" in statement
+    assert "d.external_id = ANY(CAST(:external_ids AS text[]))" in statement
+    assert identifier not in statement
+    assert args["external_ids"] == [identifier]
+    assert args["document_ids"] == [document_id]
+    assert args["organization_id"] == organization_id
+    assert "external_ids" not in condition(Visibility(organization_id))[1]
