@@ -270,3 +270,30 @@ def test_canonical_fields_plan_no_changes():
         }
     )
     assert apply.plan(config, state) == []
+
+
+def test_operator_client_keeps_credentials_on_original_destination(monkeypatch):
+    import httpx
+
+    requests = []
+    real_client = httpx.Client
+
+    def receive(request):
+        requests.append(request)
+        return httpx.Response(307, headers={"Location": "https://other.example.test/steal"})
+
+    def client(**kwargs):
+        assert kwargs["follow_redirects"] is False
+        assert kwargs["trust_env"] is False
+        return real_client(**kwargs, transport=httpx.MockTransport(receive))
+
+    monkeypatch.setattr(httpx, "Client", client)
+    api = apply.API("https://kronrag.example.test", {"Authorization": "Bearer token-de-prueba"})
+    try:
+        with pytest.raises(apply.ApplyError, match="HTTP 307"):
+            api("GET", "/connections")
+    finally:
+        api.close()
+    assert len(requests) == 1
+    assert requests[0].url == httpx.URL("https://kronrag.example.test/api/v1/connections")
+    assert requests[0].headers["Authorization"] == "Bearer token-de-prueba"

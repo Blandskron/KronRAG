@@ -16,6 +16,7 @@ from pydantic import Field, ValidationError, model_validator
 
 from kronrag.access.quotas import Limits
 from kronrag.api import schemas
+from kronrag.core import net
 from kronrag.core.errors import KronRAGError
 from kronrag.providers import local
 from kronrag.retrieval.lexical import LANGUAGES
@@ -178,28 +179,9 @@ class API:
 
     def __init__(self, url: str, headers: dict[str, str]) -> None:
         try:
-            address = httpx.URL(url)
-        except httpx.InvalidURL:
-            raise ApplyError("La dirección de KronRAG no es válida.") from None
-        if (
-            address.username
-            or address.password
-            or address.query
-            or address.fragment
-            or address.scheme not in {"https", "http"}
-            or (
-                address.scheme == "http"
-                and address.host not in {"localhost", "127.0.0.1", "::1", "kronrag"}
-            )
-        ):
-            raise ApplyError("Usa HTTPS para configurar una instancia remota.")
-        self.http = httpx.Client(
-            base_url=url.rstrip("/") + "/api/v1",
-            headers=headers,
-            timeout=120,
-            follow_redirects=False,
-            trust_env=False,
-        )
+            self.http = net.operator_client(url, headers)
+        except KronRAGError as error:
+            raise ApplyError(error.detail) from None
 
     def __call__(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         try:

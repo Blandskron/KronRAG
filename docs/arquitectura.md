@@ -537,6 +537,9 @@ T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso a la imagen base.
   incluso si dos altas coinciden. Alcances y bases explícitos. La migración 0011
   no asigna identificadores a claves anteriores. Una clave homónima no gestionada,
   revocada o con contrato distinto detiene el plan, en vez de reemplazarla.
+- La CLI abre su conexión de administración desde `core.net.operator_client`: destino
+  explícito del operador, HTTPS remoto, sin proxies ni redirecciones automáticas.
+  La política de IP fijada del servidor para proveedores, fuentes e identidad no cambia.
 - Los secretos de proveedor se resuelven desde variables de entorno; el secreto
   nuevo de aplicación se escribe inmediatamente en un archivo privado separado.
   No se guardan claves de administración ni se recuperan secretos existentes.
