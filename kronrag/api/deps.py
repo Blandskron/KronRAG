@@ -61,6 +61,13 @@ def reads_bases(actor: Annotated[Actor, Depends(current_actor)]) -> Actor:
     return actor
 
 
+def cancels_jobs(actor: Annotated[Actor, Depends(current_actor)]) -> Actor:
+    if not actor.scopes.intersection({"admin", "documents:write"}):
+        raise Forbidden("Hace falta admin o documents:write.", code="missing_scope")
+    return actor
+
+
+JobCanceller = Annotated[Actor, Depends(cancels_jobs)]
 Admin = Annotated[Actor, Depends(requires("admin"))]
 BaseManager = Annotated[Actor, Depends(manages_bases)]
 BaseReader = Annotated[Actor, Depends(reads_bases)]

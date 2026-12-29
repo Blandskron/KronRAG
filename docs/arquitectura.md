@@ -477,3 +477,25 @@ No se elige todavía un extractor de producción: ninguna opción satisface R8.
 Se conserva OCR opcional y se medirá una combinación con detección estructural
 en un patrón independiente, con revisión de licencias de los artefactos concretos.
 T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso a la imagen base.
+
+### ADR-39
+
+**Cola justa por base, sin interrumpir trabajos concedidos.**
+
+- Los candidatos elegibles se ordenan por cantidad de arrendamientos vigentes de su
+  organización y base, después por el último turno concedido (primero los no atendidos),
+  y finalmente por hora de elegibilidad e ID. Los trabajos sin base tienen un turno por
+  organización. No se recorre el historial de trabajos terminados para conocer el turno.
+- Una tabla `job_dispatch` guarda únicamente el último turno de cada base y del
+  mantenimiento por organización. Un cerrojo de transacción PostgreSQL serializa la
+  decisión; `FOR UPDATE OF job SKIP LOCKED` evita disputar una fila bloqueada. Se libera
+  antes de ejecutar, y los workers siguen procesando en paralelo. Los vencidos se pueden
+  reclamar con un nuevo arrendamiento. La migración 0009 no modifica los trabajos existentes.
+- Cancelar es transaccional, solo de trabajos en cola; bloquea la misma fila que el
+  worker reclama y conserva lo publicado. El mantenimiento obligatorio permanece en cola.
+  Los cambios relacionados y su auditoría se escriben en la misma transacción.
+- [Pruebas](../tests/test_jobs.py): 1000 trabajos en una base, dos workers, llegada de
+  un documento real en otra, turno cuando se libera uno; carrera de cancelación y
+  permisos; reintento; protección del índice activo; histograma sin identificadores.
+- Se medirá el coste del despacho en la prueba de carga T5-07. No se promete una
+  latencia máxima de cola ni se expropia a un worker que ya tomó un trabajo.

@@ -23,6 +23,7 @@ from kronrag.core.models import (
     Connection,
     Document,
     DocumentVersion,
+    Job,
     KnowledgeBase,
     KnowledgeIndex,
     now,
@@ -327,6 +328,43 @@ def ingest_failed(session: Session, claimed: Claimed, code: str, detail: str) ->
     )
 
 
+def cancel_ingest(session: Session, job: Job) -> None:
+    """No cambia lo publicado ni deja una versión nueva esperando un trabajo cancelado."""
+    row = session.execute(
+        select(DocumentVersion, Document)
+        .join(Document, Document.id == DocumentVersion.document_id)
+        .where(
+            DocumentVersion.id == uuid.UUID(job.payload["version_id"]),
+            DocumentVersion.organization_id == job.organization_id,
+            Document.organization_id == job.organization_id,
+            Document.knowledge_base_id == job.knowledge_base_id,
+        )
+        .with_for_update(of=(DocumentVersion, Document))
+    ).first()
+    if row is None:
+        return
+    version, document = row
+    if version.id == document.current_version_id or version.status == "superseded":
+        return
+    # Puede haber otro trabajo por un título nuevo: ese trabajo sigue siendo responsable.
+    if session.scalar(
+        select(Job.id)
+        .where(
+            Job.organization_id == job.organization_id,
+            Job.knowledge_base_id == job.knowledge_base_id,
+            Job.kind == "ingest",
+            Job.id != job.id,
+            Job.status.in_(("queued", "running")),
+            Job.payload["version_id"].astext == str(version.id),
+        )
+        .limit(1)
+    ):
+        return
+    version.status, version.error_code, version.error = "failed", "cancelled", job.error
+    if not _superseded(session, version):
+        document.status = "ready" if document.current_version_id is not None else "failed"
+
+
 def _stored_document(version: DocumentVersion) -> tuple[str, Extracted]:
     from kronrag.extraction.model import Block
 
@@ -411,7 +449,7 @@ def _pending(session: Session, index: KnowledgeIndex) -> tuple[Document, Documen
     return (row[0], row[1]) if row else None
 
 
-def reindex_failed(session: Session, claimed: Claimed, _code: str, detail: str) -> None:
+def reindex_failed(session: Session, claimed: Claimed | Job, _code: str, detail: str) -> None:
     index = session.get(KnowledgeIndex, uuid.UUID(claimed.payload["index_id"]))
     if index is not None and index.status == "building":
         # El activo no se ha tocado: la base sigue respondiendo como antes.

@@ -158,6 +158,12 @@ Repítelo con `python deploy/check_guide.py new` y `python deploy/check_guide.py
 - **Alertas y panel**, listos para copiar, en [deploy/observability](../deploy/observability): seis reglas de Prometheus con sus pruebas y un panel de Grafana. Los umbrales son un punto de partida.
 - Los registros son JSON, con `request_id` y, si hay trazas, `trace_id`. No llevan contenido, consultas ni credenciales.
 - Los trabajos fallidos están en **Trabajos**, con su motivo, y se reintentan desde el documento.
+  La cola concede turnos primero a la base con menos workers ocupados y, en igualdad,
+  a la que lleva más tiempo sin recibir un turno. El mantenimiento de cada organización
+  tiene su propio turno. Dentro de una base se conserva el orden de elegibilidad.
+  Desde **Trabajos** o la [API](integrar.md#cancelar-un-trabajo-en-cola) se puede cancelar
+  una carga, evaluación o reindexado aún en cola; no los borrados obligatorios ni lo
+  que ya se está ejecutando.
 
 ### Trazas
 
@@ -205,7 +211,10 @@ kubectl -n kronrag exec deployment/kronrag-api -- kronrag setup-code
 
 - Si escribes tus propios manifiestos, pon `enableServiceLinks: false`: con un servicio llamado `kronrag`, Kubernetes define `KRONRAG_PORT` y KronRAG no arranca.
 - El `Service` se llama `kronrag`. La entrada con HTTPS depende de tu clúster y no viene.
-- Los workers se escalan solos o a mano, sin tocar la API: `kubectl -n kronrag scale deployment/kronrag-worker --replicas=4`. `kronrag_jobs_waiting` dice cuánto espera.
+- Los workers se escalan solos o a mano, sin tocar la API: `kubectl -n kronrag scale deployment/kronrag-worker --replicas=4`. `kronrag_jobs_waiting` cuenta los trabajos por estado;
+  `kronrag_job_wait_seconds{kind="ingest"}` mide el tiempo elegible hasta tomar un turno
+  (excluye la espera configurada para reintentos y el arrendamiento anterior). No hay
+  etiquetas por cliente ni por base.
 - Si ya tenías una instalación, usa **su** clave maestra: con otra, KronRAG no arranca.
 
 ## Si algo falla

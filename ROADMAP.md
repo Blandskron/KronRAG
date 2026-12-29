@@ -60,7 +60,6 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | Hallazgo | Consecuencia | Tarea |
 |---|---|---|
 | `documents:read` lista, lee y descarga también lo restringido ([knowledge.py](kronrag/api/knowledge.py)) | Los permisos por persona solo valen al buscar | T4-11 |
-| Una sola cola por orden de llegada ([jobs.py](kronrag/ingestion/jobs.py)) | La carga grande de un cliente retrasa a los demás | T5-11 |
 | `score` solo ordena; el modelo de embeddings no cumple R7 | La declaración de evidencia permanece desconocida sin un perfil calibrado | T6-24 |
 | Los PDF se leen como texto corrido, sin tablas ni imágenes | Un escaneado se rechaza | T3-07, T3-15 |
 | BM25 crece con las palabras comunes: 396 ms de p95 con 20 000 fragmentos | Supera el límite de la [ADR-06](docs/arquitectura.md#adr-06) | T5-10 |
@@ -119,7 +118,7 @@ flowchart LR
 | **MCP** | Dos herramientas, buscar y leer, en el puerto de la API. La [especificación vigente](https://modelcontextprotocol.io/specification/2026-07-28) no guarda estado entre peticiones, así que cabe en los procesos que ya hay. Convertir la API entera en herramientas es trabajo de KronMCP | T4-08 |
 | **Asíncrono e idempotencia** | La cola sigue en PostgreSQL. Se repite sin miedo porque el identificador es **tuyo**: `external_id` en documentos y en bases, y `source_version` para el orden. No se añade la cabecera `Idempotency-Key`: es [un borrador del IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) y aquí no aportaría nada | [Hecho](tests/test_bases.py) |
 | **Webhooks** | Se encolan en la misma transacción que el cambio y se firman con [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks). Llevan identificadores, nunca contenido. Salen por `core/net.py`, como todo | T4-07 |
-| **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | [bases por cliente](docs/integrar.md#una-base-por-cliente), T5-11, T4-09, T4-12 |
+| **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | [bases por cliente](docs/integrar.md#una-base-por-cliente), [cola justa](tests/test_jobs.py), T4-09, T4-12 |
 | **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | [lote](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque), T4-11 |
 | **Versiones y citas** | Una cita es versión y posición, y seguirá siendo comprobable mientras la versión exista: en texto y en su archivo | [Prueba](tests/test_retention.py) |
 | **Modelos** | Un protocolo, el de OpenAI, más `/rerank`. KronLLM entra por ahí, sin código propio. Ningún servidor se declara compatible sin haberlo probado | [Validación real](docs/evaluacion.md#compatibilidad-de-servidores-29-12-2026) |
@@ -151,7 +150,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. El propietario c
 | R2 | Un agente lo integra sin ayuda | 8 de cada 10 intentos terminan con las preguntas de control acertadas, sin abrir el código de KronRAG. Se publica el tiempo | T6-11 |
 | R3 | Sincronizar no estropea nada | 1000 cargas, repeticiones y borrados desordenados acaban en el mismo estado que en orden | [Hecho](tests/test_order.py) |
 | R4 | Nadie ve lo que no debe | Cero fugas entre bases y entre personas en todas las rutas de la API y en MCP | T4-11, T4-12 |
-| R5 | Un cliente no frena a otro | Con 1000 documentos en cola en una base, uno suelto en otra empieza en cuanto un worker queda libre | T5-11 |
+| R5 | Un cliente no frena a otro | Con 1000 documentos en cola en una base, uno suelto en otra empieza en cuanto un worker queda libre | [Prueba de cola justa](tests/test_jobs.py) |
 | R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | [línea de partida](docs/evaluacion.md#línea-de-partida-29-12-2026) y [pasajes](docs/evaluacion.md#2-mide-y-compara) |
 | R7 | Dice cuándo no sabe | Detecta 8 de cada 10 preguntas sin respuesta y no descarta más de 1 de cada 20 que sí la tienen, en preguntas no usadas para ajustarlo | T6-24 ([mediciones](docs/evaluacion.md#cuándo-falta-evidencia)) |
 | R8 | Lee documentos reales | Error de caracteres del 5 % o menos en escaneados nítidos en español; las tablas conservan fila y columna | T3-07, T3-15 |
@@ -187,7 +186,7 @@ Se ha leído su código, el 26 y el 27-12-2026, para saber qué pedirían. **No 
 | **Uso** | Inteligencia documental de empresa | Conocimiento y automatización comercial | Recuperar contenido de cursos |
 | **Qué tiene hoy** | Un RAG completo: pgvector, texto completo, RRF, citas, OCR con Tesseract y tablas de PDF, con **el mismo modelo** que trae KronRAG | Lee todos los fragmentos del cliente y cuenta palabras en común (`retrieve_context_sources`) | Nada: el acompañante responde sin leer el curso (`continue_chat`) |
 | **Qué exige** | OCR y tablas; permisos por dueño y asignación, que cambian al momento; elegir documentos; citas | Una base por cliente; solo documentos activos y los de cada agente; una nota de 0 a 1 para derivar a una persona por debajo de 0,35; el modelo externo, solo con permiso del cliente | Lecciones en Markdown que se republican; citar la lección; no mezclar versiones del curso; nada del estudiante |
-| **Se resuelve con** | T3-07, T3-15, T4-11, [lote](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque), [filtro por identificadores](docs/integrar.md#filtrar), [archivo de la cita](docs/integrar.md#leer-una-respuesta) | [bases por cliente](docs/integrar.md#una-base-por-cliente), T6-24, [filtro por identificadores](docs/integrar.md#filtrar), T5-11, T4-07 | T6-24 |
+| **Se resuelve con** | T3-07, T3-15, T4-11, [lote](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque), [filtro por identificadores](docs/integrar.md#filtrar), [archivo de la cita](docs/integrar.md#leer-una-respuesta) | [bases por cliente](docs/integrar.md#una-base-por-cliente), T6-24, [filtro por identificadores](docs/integrar.md#filtrar), [cola justa](tests/test_jobs.py), T4-07 | T6-24 |
 | **Prueba de aceptación** | 200 documentos, un tercio escaneados o con tablas, y 10 personas. Se retira un permiso y la búsqueda siguiente ya no lo ve | 50 clientes con documentos casi iguales. Cero cruces; lo que no está se señala; cargar uno no frena al resto | Un curso de 30 lecciones, republicado. Cita la versión vigente; una respuesta de examen no cargada no aparece |
 | **No se prueba aquí** | Que mejore lo que ya tiene: eso lo dirá su piloto | Su política de modelos externos: sigue mandando KronFlow | Que ayude a aprender |
 
@@ -230,7 +229,6 @@ KronDocs ya lee escaneados y tablas: sin este ciclo, cambiar a KronRAG sería pe
 |---|---|---|---|---|---|---|
 | T4-11 | Los mismos permisos al listar, leer y descargar que al buscar | P0 | T6-08 | 5 | En una base que exige identidad, nadie lista ni baja lo que no encontraría. Una clave de servicio puede verlo todo solo si se le concede | Matriz de persona, documento y ruta |
 | T4-12 | Cruce entre clientes en **todas** las rutas, generado desde OpenAPI | P0 | T4-11 | 3 | Una ruta nueva sin su caso hace fallar la CI | R4 |
-| T5-11 | Cola justa entre bases, y cancelar trabajos | P0 | — | 5 | R5. Se cancela lo que está en cola; hay métrica de espera, sin una etiqueta por cliente | Prueba con 1000 trabajos y dos workers |
 | T6-19 | Cambiar la clave maestra | P0 | T6-08 | 3 | Una orden vuelve a cifrar todo; si se corta, se repite; la clave vieja deja de servir | Prueba con corte a mitad |
 | T4-09 | Cuotas y ritmo, por clave y por base: consultas, documentos y espacio | P1 | — | 5 | `429` con `Retry-After`; sin configurarlas no cambia nada | Prueba con varios procesos de API |
 | T5-12 | Borrar una base grande por partes | P1 | T6-08 | 3 | 100 000 fragmentos sin bloquear al resto; deja de verse al momento; un corte se reanuda | Prueba de corte y `kronrag verify` limpio |
@@ -255,7 +253,7 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
 | T5-14 | PostgreSQL con pgvector 1.0, [publicada el 8-12-2026](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md). La CI ya prueba las dos, pero `compose.yaml` trae la 0.8.7. Va antes que T5-07, para medir una sola vez | P1 | T6-08 | 3 | Se actualiza una instalación con datos; la 0.8.7 sigue probada mientras se admita | Ensayo de actualización y recall frente a la exacta |
-| T5-07 | Carga y límites publicados: 20 000, 100 000 y un millón de fragmentos; 1000 bases; 1, 10 y 50 consultas a la vez | P0 | T5-11 | 8 | Método, equipo, p50, p95, memoria, tiempo de carga y recall frente a la exacta | Guion repetible y tabla en [operación](docs/operacion.md#rendimiento-medido) |
+| T5-07 | Carga y límites publicados: 20 000, 100 000 y un millón de fragmentos; 1000 bases; 1, 10 y 50 consultas a la vez | P0 | — | 8 | Método, equipo, p50, p95, memoria, tiempo de carga y recall frente a la exacta | Guion repetible y tabla en [operación](docs/operacion.md#rendimiento-medido) |
 | T5-10 | BM25 que aguante las palabras comunes | P0 | T5-07 | 8 | p95 de 200 ms o menos con 100 000 fragmentos, sin perder calidad ni ver documentos ajenos. `pg_textsearch`, como mucho, opcional | R10, y la regresión de códigos intacta |
 | T6-21 | Actualizar y volver atrás desde cada versión publicada | P0 | T6-08 | 3 | R11. Con datos, con una migración cortada y con el disco lleno | Ensayo en la CI con las imágenes publicadas |
 
@@ -267,8 +265,8 @@ Se publica antes una `1.0.0-rc.1`, con autorización del propietario. Desde ella
 |---|---|---|---|---|---|---|
 | T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T4-07, T4-08, T6-10, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
 | T6-06 | Revisión de seguridad, mejor si la hace otra persona | P0 | P-03, T4-12, T4-08, T4-07, T3-07 | 5 | R12. Si no hubo revisor externo, se dice | Informe con cada amenaza y su prueba |
-| T1-19 | Teclado y lector de pantalla | P1 | T5-11 | 2 | Una persona completa el recorrido de la consola | Notas de la sesión |
-| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-24, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
+| T1-19 | Teclado y lector de pantalla | P1 | — | 2 | Una persona completa el recorrido de la consola | Notas de la sesión |
+| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-24, T3-07, T3-15, T4-12, T4-07, T5-10 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
 | T6-07 | Publicar la 1.0.0 | P0 | T6-01, T6-06, T6-22, T6-11, T6-21, T6-19, T4-13, P-01 | 3 | Los catorce requisitos, con su enlace. Imagen firmada, SBOM y notas. Una candidata no mueve `latest` | R1 repetido con la imagen descargada |
 
 ## Después de la 1.0.0

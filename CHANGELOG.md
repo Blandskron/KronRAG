@@ -6,11 +6,13 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 **Incompatible:** volver a cargar un documento ya no quita lo que no envías. Si contabas con ello para vaciar los atributos o abrir un documento, ahora hay que decirlo: `"attributes": {}` y `"allowed_principals": null`.
 
-**Al actualizar:** las migraciones 0007 y 0008 añaden columnas, una tabla vacía y restricciones. Conservan los documentos y las bases existentes. No hace falta reindexar.
+**Al actualizar:** las migraciones 0007–0009 añaden columnas, tablas vacías y restricciones. Conservan los documentos y las bases existentes. No hace falta reindexar.
 
 **Incompatible:** las listas de bases y claves se paginan (50 por defecto, 200 máximo). Recorre `offset` hasta `total`.
 
 ### Añadido
+
+- **T5-11:** cola justa entre bases, turnos con PostgreSQL, métrica de espera sin etiquetas de cliente y cancelación transaccional de trabajos antes de ejecutarse. [Contrato](docs/integrar.md#cancelar-un-trabajo-en-cola); [pruebas](tests/test_jobs.py). La migración 0009 añade los turnos y el estado `cancelled`.
 
 - **T3-14 (medición, no cierre):** [comparación real de OCR](docs/evaluacion.md#comparación-de-ocr-29-12-2026) en 40 páginas sintéticas. Tesseract tiene CER 0 % sin estructura de tablas; Docling conserva la forma de las 12 tablas con CER global 14,32 %. R8 sigue pendiente.
 
