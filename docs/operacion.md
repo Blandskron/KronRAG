@@ -359,7 +359,33 @@ uv run --locked python -m deploy.measure_bm25 repetido bm25-repetido.json
 uv run --locked python -m deploy.measure_bm25 distinto bm25-distinto.json
 ~~~
 
-Mediciones pendientes. Una mejora SQL no prueba R10: antes de cerrar
+Una mejora SQL no prueba R10: antes de cerrar
 T5-10 se necesita integrar una solución transaccional, verificar sus
 permisos y calidad, repetir la medición de API con el mismo corpus, y
 conservar los objetivos de p95 ≤200 ms de BM25 y ≤500 ms de híbrida.
+
+**Primera comparación: resultados del 29-12-2026.** [CI del PR #45](https://github.com/Blandskron/KronRAG/actions/runs/52623493359), commit de prueba `c079890790c1e5a4c32faabcbf755f365323fa9d`. En ambos corpus hubo 119 980 fragmentos en 1000 bases, 900/900 consultas SQL correctas por corpus y equivalencia de orden y puntuación en los tres ámbitos. Cada celda: p50 / p95 (ms) / consultas por segundo.
+
+| Corpus | Consulta | Clientes | Actual | Ventana | Postings |
+|---|---|---:|---:|---:|---:|
+| distinto | común | 1 | 731,26 / 759,73 / 1,36 | 765,34 / 789,44 / 1,31 | 301,80 / 313,23 / 3,31 |
+| distinto | común | 10 | 2930,51 / 3232,34 / 3,30 | 3085,36 / 3338,60 / 3,23 | 1305,67 / 1468,93 / 7,67 |
+| distinto | común | 50 | 9487,74 / 15322,43 / 3,25 | 9962,50 / 15765,27 / 3,15 | 4595,90 / 6757,45 / 7,32 |
+| distinto | rara | 1 | 191,64 / 244,96 / 5,16 | 187,84 / 248,08 / 5,25 | 104,75 / 122,14 / 9,38 |
+| distinto | rara | 10 | 506,33 / 663,18 / 18,78 | 510,39 / 799,20 / 18,20 | 289,70 / 400,50 / 32,91 |
+| distinto | rara | 50 | 1634,85 / 2444,44 / 19,80 | 1774,13 / 2454,58 / 19,88 | 1002,42 / 1507,01 / 31,85 |
+| repetido | común | 1 | 707,89 / 721,16 / 1,42 | 724,77 / 737,96 / 1,38 | 252,32 / 257,82 / 3,95 |
+| repetido | común | 10 | 2590,28 / 2808,39 / 3,82 | 2639,03 / 3033,42 / 3,73 | 1035,69 / 1166,45 / 9,48 |
+| repetido | común | 50 | 8177,34 / 12978,00 / 3,80 | 8401,27 / 13216,12 / 3,76 | 3299,73 / 5171,50 / 9,53 |
+| repetido | rara | 1 | 147,73 / 191,83 / 6,78 | 145,08 / 189,81 / 6,83 | 87,04 / 99,13 / 11,35 |
+| repetido | rara | 10 | 501,03 / 705,45 / 18,57 | 469,11 / 643,05 / 19,98 | 282,92 / 342,31 / 34,38 |
+| repetido | rara | 50 | 1498,15 / 2082,32 / 23,25 | 1631,51 / 2371,01 / 20,22 | 939,55 / 1467,19 / 33,01 |
+
+| Corpus | Postings | Tamaño adicional (bytes) | Construcción (s) | Pico PostgreSQL (bytes) | Artefacto de planes y datos |
+|---|---:|---:|---:|---:|---|
+| distinto | 8205806 | 1890320384 | 18,20 | 5506940928 | [18187574997](https://github.com/Blandskron/KronRAG/actions/runs/52623493359/artifacts/18187574997), SHA256 `dc93f9a8b77e39742ca5913e9469f12c2f2bbe3fe5b6823fb765a4476e755d9c` |
+| repetido | 8203929 | 1889468416 | 14,17 | 5503959040 | [18189155288](https://github.com/Blandskron/KronRAG/actions/runs/52623493359/artifacts/18189155288), SHA256 `ee2279f4a57902ca7aa59942dd4ed9dced0fa620a7f81c2190facf38d07bd160` |
+
+La ventana no mejora consistentemente. Postings reduce p95 de consultas comunes con diez clientes de 3232,34 a 1468,93 ms en el corpus distinto (54,55 %), pero supone aproximadamente 1,89 GB adicionales y sigue por encima del objetivo de 200 ms incluso con un solo cliente para consultas comunes. No se incorpora como tabla de producto ni se declara T5-10/R10 cumplido.
+
+**Segunda comparación (pendiente):** bloques invertidos agrupados por documento y término, con frecuencia y estadísticas por documento precalculadas y arrays de identificadores densos ordenados por UUID, longitudes y frecuencias. Se cruzan con el documento y la condición de visibilidad actuales antes de expandir; la suma de estadísticas usa solo documentos visibles. El desempate sigue siendo el UUID. Se calculan IDF y longitud media una vez sobre los bloques visibles, no sobre el corpus global. La instantánea experimental es desechable, no refleja cambios de fragmentos; un diseño de producto necesitaría consistencia transaccional para ingesta, reindexación, borrado y recuperación. Se mantienen las mismas cardinalidades, consultas, comprobaciones y concurrencias; se registran construcción y espacio también de los bloques. No hay cambios de esquema productivo, ranking ni permisos.
