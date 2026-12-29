@@ -185,6 +185,7 @@ def create_key(
     scopes: list[str],
     knowledge_base_ids: list[uuid.UUID] | None,
     expires_at: datetime | None,
+    external_id: str | None = None,
 ) -> tuple[ApiKey, str]:
     actor.require_all_bases()
     if not scopes or not set(scopes) <= SCOPES:
@@ -207,10 +208,24 @@ def create_key(
             raise NotFound("No existe alguna de esas bases de conocimiento.")
     if expires_at is not None and (expires_at.tzinfo is None or expires_at <= now()):
         raise Invalid("La caducidad debe ser una fecha futura con zona horaria.")
+    if external_id is not None:
+        # Una clave declarativa no se duplica aunque dos clientes intenten crearla.
+        session.execute(
+            select(Organization.id)
+            .where(Organization.id == actor.organization_id)
+            .with_for_update()
+        ).scalar_one()
+        if session.scalar(
+            select(ApiKey.id).where(
+                ApiKey.organization_id == actor.organization_id, ApiKey.external_id == external_id
+            )
+        ):
+            raise Conflict("Ya existe una clave con ese identificador.", code="key_exists")
     prefix, secret = secrets.token_hex(4), secrets.token_urlsafe(32)
     full = f"{KEY_PREFIX}_{prefix}_{secret}"
     key = ApiKey(
         organization_id=actor.organization_id,
+        external_id=external_id,
         name=name,
         prefix=f"{KEY_PREFIX}_{prefix}",
         secret_hash=digest(full),

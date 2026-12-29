@@ -78,6 +78,10 @@ class Me(Out):
 
 class ApiKeyIn(In):
     name: Name
+    external_id: (
+        Annotated[str, StringConstraints(min_length=1, max_length=500, pattern=r"^[^\x00]+$")]
+        | None
+    ) = None
     scopes: Annotated[list[Scope], Field(min_length=1)]
     knowledge_base_ids: list[uuid.UUID] | None = Field(
         default=None,
@@ -89,6 +93,7 @@ class ApiKeyIn(In):
 
 class ApiKeyOut(Out):
     id: uuid.UUID
+    external_id: str | None
     name: str
     prefix: str
     scopes: list[str]

@@ -120,6 +120,8 @@ class UserSession(_Row):
 
 class ApiKey(_Owned):
     __tablename__ = "api_key"
+    __table_args__ = (UniqueConstraint("organization_id", "external_id"),)
+    external_id: Mapped[str | None] = mapped_column(String(500))
 
     name: Mapped[str] = mapped_column(String(120))
     prefix: Mapped[str] = mapped_column(String(16))
