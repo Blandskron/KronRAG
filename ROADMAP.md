@@ -153,7 +153,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. El propietario c
 | R3 | Sincronizar no estropea nada | 1000 cargas, repeticiones y borrados desordenados acaban en el mismo estado que en orden | [Hecho](tests/test_order.py) |
 | R4 | Nadie ve lo que no debe | Cero fugas entre bases y entre personas en todas las rutas de la API y en MCP | T4-11, T4-12 |
 | R5 | Un cliente no frena a otro | Con 1000 documentos en cola en una base, uno suelto en otra empieza en cuanto un worker queda libre | T5-11 |
-| R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | T6-18, T2-13 |
+| R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | [línea de partida](docs/evaluacion.md#línea-de-partida-29-12-2026), T2-13 |
 | R7 | Dice cuándo no sabe | Detecta 8 de cada 10 preguntas sin respuesta y no descarta más de 1 de cada 20 que sí la tienen, en preguntas no usadas para ajustarlo | T6-15 |
 | R8 | Lee documentos reales | Error de caracteres del 5 % o menos en escaneados nítidos en español; las tablas conservan fila y columna | T3-07, T3-15 |
 | R9 | Toda cita se comprueba | De cada cita se obtienen el texto exacto y el archivo de esa versión, aunque haya otra más nueva | [Prueba](tests/test_retention.py) |
@@ -212,9 +212,8 @@ Sin esto no se puede defender ninguna mejora de los ciclos siguientes.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-18 | Tres conjuntos de aceptación: documentos de empresa, atención comercial y cursos. Inventados o con licencia libre | P0 | — | 8 | Cada uno, 100 preguntas o más, una quinta parte sin respuesta, con el pasaje correcto anotado y partido en ajuste y prueba | Archivos en `tests/`, con procedencia y licencia; resultado de partida publicado |
-| T2-13 | Medir por pasaje, además de por documento | P0 | T6-18 | 3 | Recall y nDCG de pasaje en consola, API y `kronrag evaluate`; lo ya medido no cambia | Casos calculados a mano |
-| T6-15 | Saber cuándo falta evidencia. `/search` y `/context` dicen `sufficient`, `insufficient` o `unknown` | P0 | T6-18, T2-13 | 8 | R7. Si el modelo incluido no llega, contesta `unknown` y se documenta qué reordenador hace falta | Curva de aciertos y errores con las preguntas de prueba, en [evaluación](docs/evaluacion.md) |
+| T2-13 | Medir por pasaje, además de por documento | P0 | — | 3 | Recall y nDCG de pasaje en consola, API y `kronrag evaluate`; lo ya medido no cambia | Casos calculados a mano |
+| T6-15 | Saber cuándo falta evidencia. `/search` y `/context` dicen `sufficient`, `insufficient` o `unknown` | P0 | T2-13 | 8 | R7. Si el modelo incluido no llega, contesta `unknown` y se documenta qué reordenador hace falta | Curva de aciertos y errores con las preguntas de prueba, en [evaluación](docs/evaluacion.md) |
 | T8-05 | Modelos y servidores reales: embeddings, respuestas y reordenado | P0 | T6-18 | 5 | Probados Ollama y vLLM o Text Embeddings Inference, con tabla de versión y resultado. OpenAI y Azure, si hay P-05. KronLLM, cuando publique una versión | Guion repetible en `deploy/`; lo no probado se dice |
 
 ### 0.6.0: documentos reales
@@ -277,7 +276,7 @@ Se publica antes una `1.0.0-rc.1`, con autorización del propietario. Desde ella
 
 ## Después de la 1.0.0
 
-Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se compara con los conjuntos de T6-18: si no mejora, no se incluye. Los gates valen igual.
+Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se compara con los [conjuntos de aceptación](docs/evaluacion.md#conjuntos-de-aceptación-100): si no mejora, no se incluye. Los gates valen igual.
 
 ### Pilotos
 
@@ -293,7 +292,7 @@ Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se co
 
 | ID | Objetivo y alcance | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|
-| T6-13 | Perfiles por uso: atención, normas, documentación técnica y cursos | T6-10, T6-18 | 5 | Cada uno mejora al de fábrica en sus preguntas; si no, no se incluye | Comparación publicada |
+| T6-13 | Perfiles por uso: atención, normas, documentación técnica y cursos | T6-10 | 5 | Cada uno mejora al de fábrica en sus preguntas; si no, no se incluye | Comparación publicada |
 | T6-14 | En inglés: guía, README y mensajes. `code` no cambia | T6-07 | 5 | Un agente integra solo con la guía en inglés; calidad medida con documentos en inglés | Repetir T6-11 y un conjunto en inglés |
 | T6-23 | Más ejemplos: Spring, .NET, Go, LangChain y LlamaIndex | T6-02 | 5 | Mínimos y ejecutados en la CI | Trabajo de CI |
 

@@ -98,7 +98,20 @@ corte reservado de prueba; una medición inicial inferior no autoriza cambiar lo
 Son conjuntos de aceptación controlados, no una simulación de volumen ni una certificación de
 los tres proyectos: documentos breves y un origen de evidencia por pregunta. Se complementan con
 la referencia, SQAC, las pruebas adversariales y el piloto de cada integración.
-La línea de partida se registrará aquí al terminar la primera CI real.
+### Línea de partida, 29-12-2026
+
+[CI real de la imagen candidata](https://github.com/Blandskron/KronRAG/actions/runs/52556348596), commit del PR `f9eb48e204364605ef1c6d49c52af526af5fa528`, configuración híbrida de fábrica, k=10. Resultados publicados en los artefactos `acceptance-baseline-amd64` (18158383311) y `acceptance-baseline-arm64` (18159917525), y en los registros de ambos trabajos. 32 preguntas con respuesta en ajuste y 48 en prueba por conjunto.
+
+| Arquitectura | Conjunto | Recall@10 ajuste | nDCG@10 ajuste | Recall@10 prueba | nDCG@10 prueba |
+|---|---|---:|---:|---:|---:|
+| amd64 | empresa | 0.9688 | 0.7201 | 0.9583 | 0.7368 |
+| amd64 | comercial | 0.9688 | 0.7323 | 0.9583 | 0.7882 |
+| amd64 | cursos | 1.0000 | 0.9233 | 1.0000 | 0.9281 |
+| arm64 | empresa | 0.9375 | 0.7065 | 0.9583 | 0.7443 |
+| arm64 | comercial | 0.9688 | 0.7449 | 0.9583 | 0.7855 |
+| arm64 | cursos | 1.0000 | 0.9237 | 1.0000 | 0.9330 |
+
+El recall por documento del corte reservado supera 0,85 en los tres conjuntos y ambas arquitecturas; hay casos fallidos de empresa y comercial (2 de 48 por conjunto), que se conservan. Estos conjuntos tienen documentos breves y no prueban rendimiento a escala (R10), abstención (R7), calidad de respuesta ni la aceptación de las integraciones reales (R14). Falta medir por pasaje con T2-13. Nunca se ajustó con el corte de prueba.
 
 ## Medido con modelos reales
 
