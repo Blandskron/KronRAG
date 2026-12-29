@@ -251,7 +251,7 @@ Lo medido hoy, en un portátil y con las imágenes ya descargadas: entre 25 y 35
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
 | T5-14 | PostgreSQL con pgvector 1.0, [publicada el 8-12-2026](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md). La CI ya prueba las dos, pero `compose.yaml` trae la 0.8.7. La medición T5-07 ya se realizó con esta versión; falta el ensayo de actualización | P1 | T6-08 | 3 | Se actualiza una instalación con datos; la 0.8.7 sigue probada mientras se admita | Ensayo de actualización y recall frente a la exacta |
-| T5-10 | BM25 que aguante las palabras comunes | P0 | — | 8 | p95 de 200 ms o menos con 100 000 fragmentos, sin perder calidad ni ver documentos ajenos. `pg_textsearch`, como mucho, opcional | R10, y la regresión de códigos intacta |
+| T5-10 | BM25 que aguante las palabras comunes | P0 | — | 8 | p95 de 200 ms o menos con 100 000 fragmentos, sin perder calidad ni ver documentos ajenos. `pg_textsearch`, como mucho, opcional | [Comparación SQL reproducible](deploy/measure_bm25.py), R10, y la regresión de códigos intacta |
 | T6-21 | Actualizar y volver atrás desde cada versión publicada | P0 | T6-08 | 3 | R11. Con datos, con una migración cortada y con el disco lleno | Ensayo en la CI con las imágenes publicadas |
 
 ### 1.0.0: congelar y aceptar
