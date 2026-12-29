@@ -23,14 +23,16 @@ def prepare_compact(session: Session) -> None:
         text("""
         CREATE UNLOGGED TABLE experiment_bm25_numbers AS
         SELECT organization_id, index_id, id,
-               row_number() OVER (ORDER BY id)::integer AS number
+               row_number() OVER (
+                   PARTITION BY organization_id, index_id ORDER BY id
+               )::integer AS number
         FROM chunk
         """)
     )
     session.execute(
         text("""
         CREATE UNIQUE INDEX experiment_bm25_number_idx
-        ON experiment_bm25_numbers (number)
+        ON experiment_bm25_numbers (organization_id, index_id, number)
         """)
     )
     session.execute(
