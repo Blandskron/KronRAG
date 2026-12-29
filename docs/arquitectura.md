@@ -465,3 +465,15 @@ de bge-reranker-v2-m3 cumple Recall@10 en prueba, pero no R7 en ninguno de los t
 y añade varios segundos por consulta en CPU. No se habilita de fábrica. La siguiente
 medición buscará una señal explícita de contestabilidad con nueva prueba reservada;
 no se rebaja R7 ni se reutilizan sus respuestas para ajustar. Se conserva ADR-36.
+
+### ADR-38
+
+**Separar leer caracteres de reconstruir filas y columnas.**
+
+La [comparación de OCR](evaluacion.md#comparación-de-ocr-29-12-2026) de 40 páginas
+demuestra que Tesseract es ligero y exacto con el patrón nítido, pero no entrega
+celdas; Docling estructura las tablas, con coste y errores de lectura mayores.
+No se elige todavía un extractor de producción: ninguna opción satisface R8.
+Se conserva OCR opcional y se medirá una combinación con detección estructural
+en un patrón independiente, con revisión de licencias de los artefactos concretos.
+T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso a la imagen base.
