@@ -122,7 +122,7 @@ flowchart LR
 | **Aislamiento** | **Un cliente es una base**, y su clave solo ve esa base. Si un contrato exige separación física, otra instalación | [bases por cliente](docs/integrar.md#una-base-por-cliente), T5-11, T4-09, T4-12 |
 | **Permisos** | Lista de quién puede ver cada documento, igual al buscar, listar, leer y descargar. Denegaciones y herencia se quedan en la aplicación, que ya las resuelve | [lote](docs/integrar.md#cambiar-permisos-y-atributos-en-bloque), T4-11 |
 | **Versiones y citas** | Una cita es versión y posición, y seguirá siendo comprobable mientras la versión exista: en texto y en su archivo | [Prueba](tests/test_retention.py) |
-| **Modelos** | Un protocolo, el de OpenAI, más `/rerank`. KronLLM entra por ahí, sin código propio. Ningún servidor se declara compatible sin haberlo probado | T8-05 |
+| **Modelos** | Un protocolo, el de OpenAI, más `/rerank`. KronLLM entra por ahí, sin código propio. Ningún servidor se declara compatible sin haberlo probado | [Validación real](docs/evaluacion.md#compatibilidad-de-servidores-29-12-2026) |
 | **Motores vectoriales** | pgvector es el único de la 1.0.0. El puerto es interno y **no se promete** hasta que lo cumpla un segundo motor ([ADR-04](docs/arquitectura.md#adr-04)) | T5-01, después |
 | **Extracción** | El OCR es opcional: quien no lo use no paga su peso | T3-14, T3-07 |
 | **Datos y recuperación** | Migrar al arrancar, volver atrás restaurando, y probar también la interrupción a medias | T6-21, T6-19, T5-14 |
@@ -211,8 +211,7 @@ Sin esto no se puede defender ninguna mejora de los ciclos siguientes.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T8-05 | Modelos y servidores reales: embeddings, respuestas y reordenado | P0 | — | 5 | Probados Ollama y vLLM o Text Embeddings Inference, con tabla de versión y resultado. OpenAI y Azure, si hay P-05. KronLLM, cuando publique una versión | Guion repetible en `deploy/`; lo no probado se dice |
-| T6-24 | Validar abstención (R7) con reordenador real | P0 | T8-05 | 5 | En los tres conjuntos reservados: detección ≥80 %, falsos rechazos ≤5 %, umbral elegido solamente en ajuste. Si falla, seguir en unknown y mantener el gate R7 | Curvas por conjunto y revisión del modelo; coste y latencia publicados |
+| T6-24 | Validar abstención (R7) con reordenador real | P0 | — | 5 | En los tres conjuntos reservados: detección ≥80 %, falsos rechazos ≤5 %, umbral elegido solamente en ajuste. Si falla, seguir en unknown y mantener el gate R7 | Curvas por conjunto y revisión del modelo; coste y latencia publicados |
 
 ### 0.6.0: documentos reales
 
@@ -269,7 +268,7 @@ Se publica antes una `1.0.0-rc.1`, con autorización del propietario. Desde ella
 | T6-01 | Contrato 1.0: API, `code`, alcances, webhooks, MCP, variables, órdenes y copias | P0 | T4-07, T4-08, T6-10, T4-11 | 3 | R13. Qué no cambia, cuánto se mantiene cada versión y con cuánto aviso se retira algo | La CI compara con la última publicada |
 | T6-06 | Revisión de seguridad, mejor si la hace otra persona | P0 | P-03, T4-12, T4-08, T4-07, T3-07 | 5 | R12. Si no hubo revisor externo, se dice | Informe con cada amenaza y su prueba |
 | T1-19 | Teclado y lector de pantalla | P1 | T5-11 | 2 | Una persona completa el recorrido de la consola | Notas de la sesión |
-| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-24, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10, T8-05 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
+| T6-22 | Aceptación de los tres proyectos, desde fuera | P0 | T6-24, T3-07, T3-15, T4-12, T5-11, T4-07, T5-10 | 8 | R14 y R6, con la imagen candidata y solo con la API | Tres guiones y sus resultados, fallos incluidos |
 | T6-07 | Publicar la 1.0.0 | P0 | T6-01, T6-06, T6-22, T6-11, T6-21, T6-19, T4-13, P-01 | 3 | Los catorce requisitos, con su enlace. Imagen firmada, SBOM y notas. Una candidata no mueve `latest` | R1 repetido con la imagen descargada |
 
 ## Después de la 1.0.0
@@ -354,7 +353,7 @@ Se abre cuando alguien supere el límite que publique T5-07. Si el tercer adapta
 | T5-02 | OpenSearch, léxica y vectorial | T5-01 | 8 | Pasa el conjunto de contrato | Conjunto de contrato |
 | T8-01 | Elasticsearch, Weaviate, Milvus, Chroma y Pinecone, uno por cambio | T5-01 | 8 | Igual, cada uno | Conjunto de contrato |
 | T8-02 | Azure AI Search | T5-01 | 5 | Igual | Conjunto de contrato |
-| T8-03 | Cohere, Google y Hugging Face nativos | T8-05 | 5 | Los tipos de entrada propios de cada uno | Llamadas reales |
+| T8-03 | Cohere, Google y Hugging Face nativos | — | 5 | Los tipos de entrada propios de cada uno | Llamadas reales |
 
 ### Grafos e imágenes
 
