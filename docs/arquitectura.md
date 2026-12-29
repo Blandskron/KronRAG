@@ -444,3 +444,13 @@ El 29-12-2026 el propietario confirmó P-04: los catorce requisitos y sus umbral
 aceptar una medición. El modelo incluido se mide por separado en tres conjuntos controlados,
 con ajuste y prueba separados por documento; se informa el resultado real, también si no llega
 al objetivo, y los experimentos posteriores no ajustan parámetros en el corte de prueba.
+
+### ADR-36
+
+**La suficiencia de evidencia no sale de la nota de fusión.** La respuesta de búsqueda y contexto
+expone `sufficient`, `insufficient` o `unknown`, sin cambiar la recuperación ni el comportamiento
+generativo. Una búsqueda completa sin pasajes es insuficiente. Un umbral administrado solo
+se usa con la señal y huella del índice, conexión, modelo y configuración que se calibraron;
+resultados incompletos o sin calibración no se hacen pasar por certeza.
+La [primera medición](evaluacion.md#primera-calibración-29-12-2026) no alcanza R7 con el modelo
+incluido: no se activa umbral de fábrica, y T6-24 queda como gate de la 1.0.0.

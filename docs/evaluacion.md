@@ -151,7 +151,29 @@ debe medir es un reordenador transversal pregunta-pasaje con notas comparables, 
 `bge-reranker-v2-m3`: ya tiene resultados de ranking en el conjunto de referencia, pero no
 hay todavía prueba de que cumpla R7 en estos tres corpus. No se inventa una calibración.
 
-**Resultado de la primera calibración:** pendiente de la CI con el modelo real.
+### Primera calibración, 29-12-2026
+
+[CI real del PR #29](https://github.com/Blandskron/KronRAG/actions/runs/52561871170),
+modelo incluido, híbrida k=10. Los artefactos `acceptance-baseline-amd64` y
+`acceptance-baseline-arm64` contienen la curva completa y los resultados individuales;
+el registro `CALIBRACION_EVIDENCIA` de cada trabajo contiene los umbrales seleccionados.
+Cada ajuste contiene 32 preguntas contestables y 8 sin respuesta; cada prueba, 48 y 12.
+Los umbrales se muestran redondeados; el artefacto conserva el valor exacto.
+
+| Arquitectura | Conjunto | Umbral ajuste | Detectadas ajuste /8 | Falsos rechazos ajuste /32 | Detectadas prueba /12 | Falsos rechazos prueba /48 |
+|---|---|---:|---:|---:|---:|---:|
+| amd64 | Empresa | 0.805540 | 4 | 1 | 4 (33,3 %) | 4 (8,3 %) |
+| amd64 | Comercial | 0.799309 | 2 | 0 | 1 (8,3 %) | 1 (2,1 %) |
+| amd64 | Cursos | 0.813909 | 5 | 0 | 7 (58,3 %) | 2 (4,2 %) |
+| arm64 | Empresa | 0.796274 | 3 | 0 | 2 (16,7 %) | 1 (2,1 %) |
+| arm64 | Comercial | 0.801564 | 2 | 0 | 1 (8,3 %) | 1 (2,1 %) |
+| arm64 | Cursos | 0.817971 | 6 | 1 | 9 (75,0 %) | 3 (6,3 %) |
+
+**Ninguna combinación cumple R7.** La similitud de embeddings no basta para determinar
+si un pasaje responde realmente. Se conserva el comportamiento seguro `unknown` sin calibración;
+estos valores no se recomiendan para producción. T6-15 entrega el contrato y la medición.
+R7 sigue obligatorio y pendiente: T6-24 medirá reordenadores reales después de T8-05,
+sin usar el corte de prueba para seleccionar umbrales, y exigirá la meta en cada conjunto.
 
 ## Medido con modelos reales
 
