@@ -454,3 +454,14 @@ se usa con la señal y huella del índice, conexión, modelo y configuración qu
 resultados incompletos o sin calibración no se hacen pasar por certeza.
 La [primera medición](evaluacion.md#primera-calibración-29-12-2026) no alcanza R7 con el modelo
 incluido: no se activa umbral de fábrica, y T6-24 queda como gate de la 1.0.0.
+
+
+### ADR-37
+
+**El reordenador mide relevancia; no sustituye una prueba de que la pregunta se puede contestar.**
+
+La [calibración real](evaluacion.md#calibración-con-reordenador-real-29-12-2026)
+de bge-reranker-v2-m3 cumple Recall@10 en prueba, pero no R7 en ninguno de los tres conjuntos
+y añade varios segundos por consulta en CPU. No se habilita de fábrica. La siguiente
+medición buscará una señal explícita de contestabilidad con nueva prueba reservada;
+no se rebaja R7 ni se reutilizan sus respuestas para ajustar. Se conserva ADR-36.

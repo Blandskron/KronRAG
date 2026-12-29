@@ -172,8 +172,55 @@ Los umbrales se muestran redondeados; el artefacto conserva el valor exacto.
 **Ninguna combinación cumple R7.** La similitud de embeddings no basta para determinar
 si un pasaje responde realmente. Se conserva el comportamiento seguro `unknown` sin calibración;
 estos valores no se recomiendan para producción. T6-15 entrega el contrato y la medición.
-R7 sigue obligatorio y pendiente: T6-24 medirá reordenadores reales después de T8-05,
-sin usar el corte de prueba para seleccionar umbrales, y exigirá la meta en cada conjunto.
+R7 sigue obligatorio y pendiente: T6-24 compara señales reales sin usar el corte de
+prueba para seleccionar umbrales, y exige la meta en cada conjunto.
+
+### Calibración con reordenador real, 29-12-2026
+
+[CI del PR #32](https://github.com/Blandskron/KronRAG/actions/runs/52567824496/job/162651699509).
+Embeddings incluidos (multilingual-e5-small), bge-reranker-v2-m3 Q8_0 servido por llama.cpp
+b13642, CPU Linux amd64, PostgreSQL real, híbrida k=10 y reordenado de 20 candidatos.
+El guion [calibrate_reranker.py](../deploy/calibrate_reranker.py) fija modelo y configuración
+antes de medir. 300 consultas, 40 de ajuste y 60 de prueba por conjunto. Se eligió el umbral
+solo en ajuste con el mismo criterio anterior. No se activó ninguna política en la base.
+
+| Conjunto | Umbral (redondeado) | Detectadas ajuste /8 | Rechazos erróneos ajuste /32 | Detectadas prueba /12 | Rechazos erróneos prueba /48 |
+|---|---:|---:|---:|---:|---:|
+| Empresa | -9.893160 | 3 | 0 | 3 (25 %) | 0 (0 %) |
+| Comercial | -9.720765 | 3 | 0 | 3 (25 %) | 0 (0 %) |
+| Cursos | -6.109590 | 8 | 1 | 12 (100 %) | 6 (12,5 %) |
+
+| Conjunto (prueba) | Recall@10 (documento/pasaje) | nDCG@10 (documento/pasaje) | p50 búsqueda | p95 búsqueda |
+|---|---:|---:|---:|---:|
+| Empresa | 1,0000 | 0,9478 | 7388 ms | 7825 ms |
+| Comercial | 1,0000 | 0,9418 | 6866 ms | 7299 ms |
+| Cursos | 1,0000 | 0,9574 | 7079 ms | 7495 ms |
+
+Ninguno de los tres cumple R7 (≥80 % y ≤5 % respectivamente). No hubo notas desconocidas
+en estos recorridos. El reordenado mejora la recuperación, pero relevancia no equivale a
+contestabilidad: una negación, excepción o dato que falta puede puntuar alto. En cursos,
+el error de generalización del umbral es visible. El coste de proveedor fue USD 0, porque
+la inferencia es local en CPU; **no incluye** cómputo ni electricidad. Tiempo total del
+guion: 2199,22 s (36 min 39 s), y ninguno de los tiempos p95 satisface el objetivo de
+500 ms de R10 si se aplicara este perfil; no es la prueba de carga R10.
+
+Las curvas completas, resultados individuales y umbrales exactos están en el artefacto
+[reranker-calibration](https://github.com/Blandskron/KronRAG/actions/runs/52567824496/artifacts/18167223048)
+(retención de CI: 30 días). Huella del ZIP:
+`sha256:e827eed6845ec7db8bc66404cb370f0bd00f1b4d9d4a6d1e063a760d6a4a5408`.
+Para reproducir:
+
+~~~bash
+uv run --locked python deploy/calibrate_reranker.py carpeta
+~~~
+
+**Decisión:** no ofrecer este umbral ni el reordenador como detector de suficiencia de fábrica.
+Se mantiene `unknown` sin calibración. Para el siguiente experimento, evaluar una señal
+explícita de contestabilidad o verificación pregunta-pasaje, no solo otro umbral de similitud.
+Predefinir candidato, reglas, conjunto de ajuste y conjuntos de prueba nuevos, separados por
+documento y sin reutilizar los 180 ejemplos de prueba ya observados para seleccionar parámetros.
+Publicar también el coste y la latencia; no superar R7 a costa de disminuir R6 o de relajar
+R10. T6-24 sigue abierta como requisito de lanzamiento; pueden avanzar tareas independientes.
 
 ## Medido con modelos reales
 
