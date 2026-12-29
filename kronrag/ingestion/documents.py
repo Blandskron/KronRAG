@@ -344,6 +344,39 @@ def update(
     return document, job
 
 
+def update_metadata_batch(
+    session: Session, actor: Actor, base_id: uuid.UUID, changes: dict[str, dict[str, Any]]
+) -> int:
+    """Todos los documentos de una base, en una transacción y sin nuevos trabajos."""
+    base = bases.get(session, actor, base_id)
+    # Orden fijo de bloqueo para que dos lotes solapados no se bloqueen mutuamente.
+    rows = list(
+        session.scalars(
+            select(Document)
+            .where(
+                Document.organization_id == actor.organization_id,
+                Document.knowledge_base_id == base.id,
+                Document.external_id.in_(changes),
+            )
+            .order_by(Document.id)
+            .with_for_update()
+        )
+    )
+    if len(rows) != len(changes):
+        raise NotFound("No existen todos los documentos de esta base.")
+    for document in rows:
+        if document.external_id is None:
+            raise NotFound("No existen todos los documentos de esta base.")
+        values = changes[document.external_id]
+        if "allowed_principals" in values:
+            document.allowed_principals = _principals(values["allowed_principals"])
+        if "attributes" in values:
+            document.attributes = values["attributes"]
+        # Solo identificador interno y nombres de campos, nunca sus valores.
+        audit.record(session, actor, "document.update", document.id, fields=sorted(values))
+    return len(rows)
+
+
 def retry(session: Session, actor: Actor, document_id: uuid.UUID) -> Job:
     document = get(session, actor, document_id, lock=True)
     version = latest_version(session, document.id)
