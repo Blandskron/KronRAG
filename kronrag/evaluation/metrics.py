@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 NAMES = ("recall", "precision", "mrr", "ndcg")
+PASSAGE = ("passage_recall", "passage_ndcg")
 # De la respuesta. Todas menos la última las da el juez.
 JUDGED = ("fidelity", "citations", "relevance", "coverage")
 ANSWER = (*JUDGED, "abstention")
@@ -54,10 +55,65 @@ def score(relevant: set[str], ranked: list[str], k: int) -> dict[str, float | No
     }
 
 
+def passage_score(
+    labels: list[dict[str, Any]], found: list[dict[str, Any]], k: int
+) -> dict[str, float | None]:
+    """Relevancia binaria por pasaje anotado; cada resultado y etiqueta cuentan una vez.
+
+    Una coincidencia contiene todo el intervalo y el mismo texto literal. Un fragmento
+    distinto del mismo documento, o una versión con texto distinto, no vale.
+    """
+    if not labels:
+        return dict.fromkeys(PASSAGE)
+    matches: list[list[int]] = []
+    retrieved = set()
+    for hit in found[:k]:
+        key = (hit["document_id"], hit["char_start"], hit["char_end"], hit["text"])
+        if key in retrieved:
+            matches.append([])
+            continue
+        retrieved.add(key)
+        candidates = []
+        for i, gold in enumerate(labels):
+            if gold["external_id"] not in (hit["document_id"], hit["external_id"]):
+                continue
+            left, right = (
+                gold["char_start"] - hit["char_start"],
+                gold["char_end"] - hit["char_start"],
+            )
+            if (
+                0 <= left < right <= len(hit["text"])
+                and gold["char_end"] <= hit["char_end"]
+                and hit["text"][left:right] == gold["text"]
+            ):
+                candidates.append(i)
+        matches.append(candidates)
+    # Emparejamiento incremental: una etiqueta no da puntos dos veces; una coincidencia
+    # ambigua anterior puede reasignarse sin perder su rango si llega otra más específica.
+    assigned: dict[int, int] = {}
+
+    def add(rank: int, seen: set[int]) -> bool:
+        for label in matches[rank]:
+            if label in seen:
+                continue
+            seen.add(label)
+            if label not in assigned or add(assigned[label], seen):
+                assigned[label] = rank
+                return True
+        return False
+
+    gain = sum(1 / math.log2(rank + 2) for rank in range(len(matches)) if add(rank, set()))
+    ideal = sum(1 / math.log2(rank + 2) for rank in range(min(k, len(labels))))
+    return {
+        "passage_recall": len(assigned) / len(labels),
+        "passage_ndcg": gain / ideal,
+    }
+
+
 def summarize(results: list[dict[str, Any]]) -> dict[str, float]:
     """Medias de cada métrica sobre las preguntas donde aplica, y mediana y p95 de la latencia."""
     summary: dict[str, float] = {}
-    for name in (*NAMES, *ANSWER):
+    for name in (*NAMES, *PASSAGE, *ANSWER):
         if values := [r[name] for r in results if r.get(name) is not None]:
             summary[name] = round(statistics.fmean(values), 4)
     for field, prefix in (("milliseconds", ""), ("answer_milliseconds", "answer_")):

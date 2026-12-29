@@ -35,7 +35,26 @@ Lo mismo está en la API, en «Evaluación», con el alcance `admin`.
 | MRR | ¿A qué altura sale el primero correcto? |
 | nDCG@k | ¿Están ordenados los correctos arriba? |
 
-Se cuenta por documento: varios fragmentos del mismo cuentan una vez.
+Por documento, varios fragmentos del mismo cuentan una vez. Para medir también **por pasaje**,
+anota el texto literal y su intervalo de caracteres Unicode dentro del texto extraído, no la
+posición en el archivo binario. El identificador debe estar en `relevant`:
+
+```json
+{"query": "¿Qué plazo hay?", "relevant": ["plazos"], "passages": [{"external_id": "plazos", "char_start": 0, "char_end": 7, "text": "30 días"}]}
+```
+
+`passage_recall` y `passage_ndcg` consideran los primeros k **fragmentos**, no los documentos
+deduplicados. Un fragmento relevante contiene el intervalo entero y el texto literal esperado;
+los fragmentos parcialmente coincidentes o de otras versiones con texto diferente no cuentan.
+Cada fragmento y cada etiqueta se emparejan una sola vez, incluso con ventanas solapadas.
+Recall es etiquetas encontradas / etiquetas anotadas; nDCG usa ganancia binaria descontada
+por rango e ideal de hasta k etiquetas. Sin etiquetas estas métricas no se calculan: las
+mediciones históricas por documento y sus comparaciones se conservan intactas.
+
+La consola, la API de evaluación y `kronrag evaluate` muestran ambas métricas. En la CLI
+usa `--min-passage-recall` y `--min-passage-ndcg` para fijar mínimos sin alterar los de documentos.
+El mismo conjunto se importa en consola eliminando los metadatos `id` y `split`;
+separa el archivo por corte antes de ajustar o probar.
 
 ## 3. Que no empeore
 
@@ -111,7 +130,7 @@ la referencia, SQAC, las pruebas adversariales y el piloto de cada integración.
 | arm64 | comercial | 0.9688 | 0.7449 | 0.9583 | 0.7855 |
 | arm64 | cursos | 1.0000 | 0.9237 | 1.0000 | 0.9330 |
 
-El recall por documento del corte reservado supera 0,85 en los tres conjuntos y ambas arquitecturas; hay casos fallidos de empresa y comercial (2 de 48 por conjunto), que se conservan. Estos conjuntos tienen documentos breves y no prueban rendimiento a escala (R10), abstención (R7), calidad de respuesta ni la aceptación de las integraciones reales (R14). Falta medir por pasaje con T2-13. Nunca se ajustó con el corte de prueba.
+El recall por documento del corte reservado supera 0,85 en los tres conjuntos y ambas arquitecturas; hay casos fallidos de empresa y comercial (2 de 48 por conjunto), que se conservan. Estos conjuntos tienen documentos breves y no prueban rendimiento a escala (R10), abstención (R7), calidad de respuesta ni la aceptación de las integraciones reales (R14). Esta primera medición era por documento; el guion ahora permite medir por pasaje, sin modificar esos resultados. Nunca se ajustó con el corte de prueba.
 
 ## Medido con modelos reales
 

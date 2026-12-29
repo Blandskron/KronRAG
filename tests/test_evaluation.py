@@ -283,3 +283,92 @@ class _Same:
 
     def __exit__(self, *_):
         pass
+
+
+def test_passage_metrics_calculated_by_hand():
+    def label(left, right, text):
+        return {"external_id": "a", "char_start": left, "char_end": right, "text": text}
+
+    def hit(left, right, text, external_id="a"):
+        return {
+            "external_id": external_id,
+            "document_id": "uuid-a",
+            "char_start": left,
+            "char_end": right,
+            "text": text,
+        }
+
+    labels = [label(2, 5, "abc"), label(7, 10, "xyz")]
+    wrong = hit(2, 5, "def")  # Misma posición y documento, otra versión del texto.
+    first = hit(1, 6, ".abc.")
+    second = hit(6, 11, ".xyz.")
+    found = [wrong, first, first, second]
+    assert metrics.passage_score(labels, found, 2)["passage_recall"] == 0.5
+    assert metrics.passage_score(labels, found, 4) == pytest.approx(
+        {"passage_recall": 1, "passage_ndcg": 0.650921}, abs=1e-6
+    )
+    assert metrics.passage_score(labels, [hit(2, 5, "abc", "otro")], 1) == {
+        "passage_recall": 0,
+        "passage_ndcg": 0,
+    }
+    assert metrics.passage_score(labels, [hit(2, 4, "ab")], 1)["passage_recall"] == 0
+    # Un fragmento ancho coincide con dos, y el siguiente solo con la primera.
+    # El emparejamiento reasigna el primero, sin premiar duplicados.
+    assert metrics.passage_score(labels, [hit(2, 10, "abc--xyz"), first], 2) == {
+        "passage_recall": 1,
+        "passage_ndcg": 1,
+    }
+    wide = hit(2, 10, "abc--xyz")
+    assert metrics.passage_score(labels, [wide, wide], 2)["passage_recall"] == 0.5
+    assert metrics.passage_score([], found, 4) == {"passage_recall": None, "passage_ndcg": None}
+
+
+def test_passage_labels_and_metrics_via_api_and_runner(api, work, tmp_path, monkeypatch):
+    from kronrag.evaluation import runner
+
+    base = api.base()
+    api.text(base, "El horario es de nueve a seis.", external_id="horario")
+    work()
+    text = "nueve a seis"
+    passage = {"external_id": "horario", "char_start": 17, "char_end": 29, "text": text}
+    # El índice se expresa sobre el texto extraído, no sobre bytes UTF-8.
+    original = "El horario es de nueve a seis."
+    passage["char_start"] = original.index(text)
+    passage["char_end"] = passage["char_start"] + len(text)
+    case = {"query": "horario", "relevant": ["horario"], "passages": [passage]}
+    bad = {**case, "passages": [{**passage, "external_id": "otro"}]}
+    path = f"/knowledge-bases/{base}/evaluation-sets"
+    api("POST", path, 422, json={"name": "Mal", "cases": [bad]})
+    stale = {**case, "passages": [{**passage, "text": "diez  a seis"}]}
+    original_case = {"query": "horario", "relevant": ["horario"]}
+    for name, value, expected in (("Correcto", case, 1), ("Otro texto", stale, 0)):
+        found = _set(api, base, [value], name)
+        first = _start(api, found, retrieval={"mode": "lexical"})
+        second = _start(api, found, retrieval={"mode": "lexical"})
+        work()
+        detail = api("GET", f"/evaluation-runs/{first['id']}")
+        assert detail["metrics"]["recall"] == 1
+        assert detail["metrics"]["passage_recall"] == expected
+        assert detail["metrics"]["passage_ndcg"] == expected
+        assert detail["results"][0]["passage_recall"] == expected
+        comparison = api(
+            "GET", f"/evaluation-runs/{second['id']}/comparison?baseline={first['id']}"
+        )
+        assert comparison["metrics"]["passage_ndcg"]["change"] == 0
+    found = _set(api, base, [original_case], "Anterior")
+    run = _start(api, found, retrieval={"mode": "lexical"})
+    work()
+    detail = api("GET", f"/evaluation-runs/{run['id']}")
+    assert "passage_recall" not in detail["metrics"]
+    assert detail["results"][0]["passage_recall"] is None
+
+    dataset = tmp_path / "casos.jsonl"
+    dataset.write_text(json.dumps(case), "utf-8")
+    monkeypatch.setenv("KRONRAG_API_KEY", api.key)
+    api.client.headers["Authorization"] = f"Bearer {api.key}"
+    monkeypatch.setattr(runner, "_client", lambda *_: _Same(api.client))
+    report = runner.run(
+        dataset=dataset, modes=["lexical"], base_url="http://localhost", knowledge_base=base, k=5
+    )
+    assert report["modes"]["lexical"]["passage_recall"] == 1
+    assert report["modes"]["lexical"]["passage_ndcg"] == 1

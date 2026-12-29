@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from kronrag.api.schemas import CaseIn
 from kronrag.evaluation import metrics
 
 
@@ -26,6 +27,10 @@ def load(path: Path) -> list[dict[str, Any]]:
                 # Sirve para medir respuestas; aquí no hay nada que encontrar.
                 continue
             valid = isinstance(case["query"], str) and bool(case["relevant"])
+            if "passages" in case:
+                CaseIn.model_validate(
+                    {name: value for name, value in case.items() if name not in ("id", "split")}
+                )
         except (ValueError, KeyError, TypeError) as error:
             raise SystemExit(f"Línea {number}: no es un caso válido.") from error
         if not valid:
@@ -76,6 +81,8 @@ def run(
                 relevant = set(case["relevant"])
                 pairs = [(item["document_id"], item["external_id"]) for item in found["results"]]
                 scores = metrics.score(relevant, metrics.by_document(pairs, relevant), k)
+                if case.get("passages"):
+                    scores |= metrics.passage_score(case["passages"], found["results"], k)
                 results.append({**scores, "milliseconds": found["milliseconds"]})
                 if scores["recall"] != 1:
                     missed.append(case["query"])
@@ -99,10 +106,17 @@ def regressions(
             raise SystemExit(f"La referencia no mide: {', '.join(sorted(absent))}.")
     for mode, measured in report["modes"].items():
         for name, least in minimum.items():
-            if measured[name] < least:
+            if name not in measured:
+                problems.append(f"{mode}: falta medir {name}")
+            elif measured[name] < least:
                 problems.append(f"{mode}: {name} {measured[name]:.3f}, por debajo de {least}")
         if baseline is not None:
-            for name in ("recall", "ndcg"):
+            for name in ("recall", "ndcg", *metrics.PASSAGE):
+                if name not in baseline["modes"][mode]:
+                    continue
+                if name not in measured:
+                    problems.append(f"{mode}: falta medir {name} que estaba en la referencia")
+                    continue
                 before = baseline["modes"][mode][name]
                 if before - measured[name] > max_drop + 1e-9:
                     problems.append(f"{mode}: {name} baja de {before:.3f} a {measured[name]:.3f}")

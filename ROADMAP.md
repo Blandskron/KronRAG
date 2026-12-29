@@ -62,7 +62,6 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | `documents:read` lista, lee y descarga también lo restringido ([knowledge.py](kronrag/api/knowledge.py)) | Los permisos por persona solo valen al buscar | T4-11 |
 | Una sola cola por orden de llegada ([jobs.py](kronrag/ingestion/jobs.py)) | La carga grande de un cliente retrasa a los demás | T5-11 |
 | `score` solo ordena | Nadie sabe si lo encontrado basta para responder | T6-15 |
-| La evaluación cuenta documentos, no pasajes | No distingue un fragmento bueno de uno malo del mismo documento | T2-13 |
 | Los PDF se leen como texto corrido, sin tablas ni imágenes | Un escaneado se rechaza | T3-07, T3-15 |
 | BM25 crece con las palabras comunes: 396 ms de p95 con 20 000 fragmentos | Supera el límite de la [ADR-06](docs/arquitectura.md#adr-06) | T5-10 |
 | Reindexar y cambiar un título recalculan todos los embeddings, de uno en uno | Coste y horas repetidas | T5-13 |
@@ -82,7 +81,7 @@ Documentación oficial, consultada el 27-12-2026. Describe lo que cada producto 
 | **Búsqueda híbrida** | Vectores y BM25 unidos con RRF en [Databricks](https://docs.databricks.com/aws/en/ai-search/ai-search) y [Elasticsearch](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/rrf-retriever) | Lo mismo. Falta que BM25 aguante: T5-10 |
 | **Reranking** | Un modelo que reordena los primeros en [Azure](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview), [Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html) y [Databricks](https://docs.databricks.com/aws/en/ai-search/ai-search). El de Azure da una nota absoluta, de 0 a 4 | Ya existe, opcional. **Usar** su nota para saber si hay evidencia: T6-15 |
 | **Citas y evidencia** | Google puntúa de 0 a 1 [cuánto apoyan las fuentes](https://docs.cloud.google.com/generative-ai-app-builder/docs/check-grounding) una respuesta ya escrita; [Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html) la puede bloquear | Cita posiciones exactas de una versión. **Primero** la evidencia antes de responder (T6-15); comprobar la respuesta, después (T2-14) |
-| **Evaluación** | [Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html) y [Haystack](https://docs.haystack.deepset.ai/docs/evaluation) separan recuperar de responder | Igual, con intervalos y regresión en CI. Falta medir por pasaje: T2-13 |
+| **Evaluación** | [Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html) y [Haystack](https://docs.haystack.deepset.ai/docs/evaluation) separan recuperar de responder | Igual, con intervalos y regresión en CI. Métricas [por pasaje](docs/evaluacion.md#2-mide-y-compara) |
 | **Conectores** | [Onyx](https://github.com/onyx-dot-app/onyx) trae también los permisos de origen. Bedrock [dejó de crear conectores nuevos](https://docs.aws.amazon.com/bedrock/latest/userguide/data-source-connectors.html) de Confluence, SharePoint, Salesforce y web en las bases que administra el cliente | **Esperar:** cada uno es mantenimiento para siempre, y los tres proyectos ya tienen sus datos. Basta una API de carga fiable |
 | **Seguridad** | Azure ofrece [cinco formas de filtrar por documento](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview). Bedrock avisa de que [su filtro no sustituye a la autorización](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html). [OWASP](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/) pide permisos en el propio almacén | Filtra dentro de la consulta, y con KronIAM comprueba a la persona. Falta fuera de la búsqueda: T4-11 |
 | **Multitenancy** | Azure propone [un índice o un servicio por cliente](https://learn.microsoft.com/en-us/azure/search/search-modeling-multitenant-saas-applications), o compartir. [Milvus](https://milvus.io/docs/multi_tenancy.md) gana escala a cambio de aislamiento. [Qdrant](https://qdrant.tech/documentation/manage-data/multitenancy/) desaconseja una colección por cliente, porque cada una cuesta | **Una base por cliente**: aquí es una fila, no una colección. Se mide con 1000: T5-07 |
@@ -153,7 +152,7 @@ Se publica cuando **los catorce** tienen su evidencia enlazada. El propietario c
 | R3 | Sincronizar no estropea nada | 1000 cargas, repeticiones y borrados desordenados acaban en el mismo estado que en orden | [Hecho](tests/test_order.py) |
 | R4 | Nadie ve lo que no debe | Cero fugas entre bases y entre personas en todas las rutas de la API y en MCP | T4-11, T4-12 |
 | R5 | Un cliente no frena a otro | Con 1000 documentos en cola en una base, uno suelto en otra empieza en cuanto un worker queda libre | T5-11 |
-| R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | [línea de partida](docs/evaluacion.md#línea-de-partida-29-12-2026), T2-13 |
+| R6 | Encuentra lo que hay | Recall@10 de 0,85 o más en cada uno de los tres conjuntos de aceptación, con el modelo incluido | [línea de partida](docs/evaluacion.md#línea-de-partida-29-12-2026) y [pasajes](docs/evaluacion.md#2-mide-y-compara) |
 | R7 | Dice cuándo no sabe | Detecta 8 de cada 10 preguntas sin respuesta y no descarta más de 1 de cada 20 que sí la tienen, en preguntas no usadas para ajustarlo | T6-15 |
 | R8 | Lee documentos reales | Error de caracteres del 5 % o menos en escaneados nítidos en español; las tablas conservan fila y columna | T3-07, T3-15 |
 | R9 | Toda cita se comprueba | De cada cita se obtienen el texto exacto y el archivo de esa versión, aunque haya otra más nueva | [Prueba](tests/test_retention.py) |
@@ -212,9 +211,8 @@ Sin esto no se puede defender ninguna mejora de los ciclos siguientes.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T2-13 | Medir por pasaje, además de por documento | P0 | — | 3 | Recall y nDCG de pasaje en consola, API y `kronrag evaluate`; lo ya medido no cambia | Casos calculados a mano |
-| T6-15 | Saber cuándo falta evidencia. `/search` y `/context` dicen `sufficient`, `insufficient` o `unknown` | P0 | T2-13 | 8 | R7. Si el modelo incluido no llega, contesta `unknown` y se documenta qué reordenador hace falta | Curva de aciertos y errores con las preguntas de prueba, en [evaluación](docs/evaluacion.md) |
-| T8-05 | Modelos y servidores reales: embeddings, respuestas y reordenado | P0 | T6-18 | 5 | Probados Ollama y vLLM o Text Embeddings Inference, con tabla de versión y resultado. OpenAI y Azure, si hay P-05. KronLLM, cuando publique una versión | Guion repetible en `deploy/`; lo no probado se dice |
+| T6-15 | Saber cuándo falta evidencia. `/search` y `/context` dicen `sufficient`, `insufficient` o `unknown` | P0 | — | 8 | R7. Si el modelo incluido no llega, contesta `unknown` y se documenta qué reordenador hace falta | Curva de aciertos y errores con las preguntas de prueba, en [evaluación](docs/evaluacion.md) |
+| T8-05 | Modelos y servidores reales: embeddings, respuestas y reordenado | P0 | — | 5 | Probados Ollama y vLLM o Text Embeddings Inference, con tabla de versión y resultado. OpenAI y Azure, si hay P-05. KronLLM, cuando publique una versión | Guion repetible en `deploy/`; lo no probado se dice |
 
 ### 0.6.0: documentos reales
 
@@ -222,7 +220,7 @@ KronDocs ya lee escaneados y tablas: sin este ciclo, cambiar a KronRAG sería pe
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T3-14 | Elegir el extractor midiendo: Tesseract en la imagen frente a Docling como servicio | P0 | T6-18 | 5 | 40 páginas (escaneadas, a columnas, con tablas): errores, segundos, memoria, tamaño y licencia. Gana el más ligero que cumpla R8 | Tabla publicada y decisión en [decisiones](docs/arquitectura.md#decisiones) |
+| T3-14 | Elegir el extractor midiendo: Tesseract en la imagen frente a Docling como servicio | P0 | — | 5 | 40 páginas (escaneadas, a columnas, con tablas): errores, segundos, memoria, tamaño y licencia. Gana el más ligero que cumpla R8 | Tabla publicada y decisión en [decisiones](docs/arquitectura.md#decisiones) |
 | T3-07 | OCR y diseño de página, también en PNG, JPEG y TIFF. Opcional | P0 | T3-14 | 8 | R8. La versión dice qué extractor y qué páginas pasaron por OCR; la cita conserva la página; con el extractor caído se reintenta y no se publica a medias | Pruebas con archivos hostiles, límites de páginas y tiempo |
 | T3-15 | Tablas de PDF: filas y columnas, con la cabecera en cada fragmento | P0 | T3-14 | 5 | Las preguntas de tabla mejoran frente a la 0.5.0 y ninguna otra empeora con claridad | Comparación por pasaje con su intervalo |
 | T5-13 | No calcular dos veces el mismo embedding | P1 | T6-08 | 5 | Reindexar cambiando solo la búsqueda no llama al modelo; aislado por organización; se borra con el documento | Llamadas contadas y prueba de borrado |
@@ -329,10 +327,10 @@ Todo es **P2** y se elige por demanda. Una estrategia nueva nace apagada y se co
 
 | ID | Objetivo y alcance | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|
-| T2-06 | Padre e hijo, y jerárquica: buscar en pequeño y entregar la sección | T2-13 | 5 | Mejora por pasaje; la cita sigue siendo literal | Comparación con su intervalo |
-| T2-07 | Reescritura, multi-query y HyDE | T2-13 | 5 | Mejora, con el coste por consulta a la vista | Igual |
-| T2-08 | Compresión de contexto | T2-13 | 3 | Solo elimina; nunca reescribe una cita | Igual, y prueba de literalidad |
-| T2-10 | Chunking semántico, por tokens y para código | T2-13 | 5 | Cada uno, comparado con `structure` | Igual |
+| T2-06 | Padre e hijo, y jerárquica: buscar en pequeño y entregar la sección | — | 5 | Mejora por pasaje; la cita sigue siendo literal | Comparación con su intervalo |
+| T2-07 | Reescritura, multi-query y HyDE | — | 5 | Mejora, con el coste por consulta a la vista | Igual |
+| T2-08 | Compresión de contexto | — | 3 | Solo elimina; nunca reescribe una cita | Igual, y prueba de literalidad |
+| T2-10 | Chunking semántico, por tokens y para código | — | 5 | Cada uno, comparado con `structure` | Igual |
 | T2-14 | Comprobar que la respuesta se apoya en sus fuentes, frase a frase | T6-15 | 5 | Error publicado, y tiempo añadido visible | Respuestas anotadas por una persona |
 | T9-05 | Recuperación adaptativa | T2-06, T2-07 | 8 | Elige estrategia por consulta; la elección se explica y se mide | Comparación con la mejor fija |
 | T5-08 | Caché de embeddings de consulta | T5-07 | 2 | Aislada por organización | Ahorro medido |

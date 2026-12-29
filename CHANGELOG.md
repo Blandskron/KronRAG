@@ -12,6 +12,8 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versionado 
 
 ### Añadido
 
+- **T2-13:** recuperación de pasajes literales con métricas Recall@k y nDCG@k desde consola, API y CLI; las medidas históricas por documento se conservan. [Guía](docs/evaluacion.md#2-mide-y-compara).
+
 - **T6-18:** tres conjuntos de aceptación en español (300 preguntas, 60 documentos, 20 % sin respuesta); CI mide por API el modelo real en ambas arquitecturas. [Línea de partida](docs/evaluacion.md#línea-de-partida-29-12-2026). P-04 confirmado: se mantienen los requisitos de la 1.0.0.
 
 - **T3-13:** descarga del original de una cita con `version_id`, desde la API y la consola; distingue caducidad acreditada sin revelar versiones ajenas. [Prueba](tests/test_retention.py).

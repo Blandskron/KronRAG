@@ -294,6 +294,21 @@ def execute(claimed: Claimed) -> None:
             "found": ranked[:k],
             "milliseconds": outcome.milliseconds,
         }
+        if case.get("passages"):
+            row |= metrics.passage_score(
+                case["passages"],
+                [
+                    {
+                        "document_id": str(p.document_id),
+                        "external_id": p.external_id,
+                        "char_start": p.char_start,
+                        "char_end": p.char_end,
+                        "text": p.text,
+                    }
+                    for p in outcome.passages[:k]
+                ],
+                k,
+            )
         if judge and using and answers:
             row |= _answer(using, judge, case, outcome, answers["top_k"], progress)
             progress.spend(judge.usage)
@@ -351,7 +366,7 @@ def compare(
     if (baseline.version_id, baseline.k) != (candidate.version_id, candidate.k):
         raise Invalid("Solo se comparan ejecuciones de la misma versión del conjunto y la misma k.")
     pairs = list(zip(baseline.results, candidate.results, strict=True))
-    names, warnings = [*metrics.NAMES], []
+    names, warnings = [*metrics.NAMES, *metrics.PASSAGE], []
     if baseline.answers and candidate.answers:
         names.append("abstention")
         if baseline.answers["judge"] == candidate.answers["judge"]:

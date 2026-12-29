@@ -591,6 +591,19 @@ class AnswerOut(Out):
 # --- Evaluación ---
 
 
+class PassageLabel(In):
+    external_id: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    char_start: int = Field(ge=0)
+    char_end: int = Field(gt=0)
+    text: Annotated[str, StringConstraints(min_length=1, max_length=8000)]
+
+    @model_validator(mode="after")
+    def _span(self) -> Self:
+        if self.char_end - self.char_start != len(self.text):
+            raise ValueError("El texto literal debe ocupar el intervalo indicado.")
+        return self
+
+
 class CaseIn(In):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
     relevant: Annotated[
@@ -599,6 +612,11 @@ class CaseIn(In):
     ] = Field(
         default_factory=list,
         description="`external_id` o identificador de los documentos que la responden.",
+    )
+    passages: list[PassageLabel] = Field(
+        default_factory=list,
+        max_length=100,
+        description="Pasajes literales esperados, con posiciones Unicode del texto extraído.",
     )
     answerable: bool = Field(
         default=True, description="Falso si la base no tiene la respuesta y lo correcto es callar."
@@ -615,8 +633,13 @@ class CaseIn(In):
     def _consistent(self) -> Self:
         if self.answerable and not self.relevant:
             raise ValueError("faltan los documentos de «relevant», o «answerable»: false")
-        if not self.answerable and (self.relevant or self.facts):
-            raise ValueError("si no tiene respuesta, no lleva «relevant» ni «facts»")
+        if not self.answerable and (self.relevant or self.facts or self.passages):
+            raise ValueError("si no tiene respuesta, no lleva «relevant», «facts» ni «passages»")
+        spans = {(p.external_id, p.char_start, p.char_end) for p in self.passages}
+        if len(spans) != len(self.passages):
+            raise ValueError("Hay pasajes repetidos.")
+        if any(p.external_id not in self.relevant for p in self.passages):
+            raise ValueError("Los pasajes deben pertenecer a documentos de «relevant».")
         return self
 
 
@@ -717,6 +740,8 @@ class CaseResult(Out):
     precision: float | None
     mrr: float | None
     ndcg: float | None
+    passage_recall: float | None = None
+    passage_ndcg: float | None = None
     milliseconds: int
     status: str | None = None
     answer: str | None = None

@@ -11,7 +11,7 @@ import pytest
 from test_image import IMAGE, address, key, run
 from test_image import stack as stack
 
-from kronrag.evaluation.metrics import by_document, score, summarize
+from kronrag.evaluation.metrics import by_document, passage_score, score, summarize
 
 ROOT = Path(__file__).parent / "acceptance"
 SETS = ("empresa", "comercial", "cursos")
@@ -102,6 +102,7 @@ def measure(client, name, connection):
                 "found": ranked,
                 "milliseconds": milliseconds,
                 **score(relevant, ranked, 10),
+                **passage_score(case["passages"], results, 10),
             }
         )
     summaries = {}
