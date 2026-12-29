@@ -14,16 +14,17 @@ import psycopg
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from deploy.bm25_compact import TABLES, prepare_compact, search_compact
 from deploy.measure_scale import SERVER, Pattern, concurrent_load, pg_memory, seed
 from kronrag.core.text import codes
 from kronrag.retrieval import lexical
 from kronrag.stores import Hit, Visibility
 from kronrag.stores.visibility import condition
 
-METHODS = ("actual", "ventana", "postings")
+METHODS = ("actual", "ventana", "postings", "compacto")
 
 
-def prepare(session: Session) -> None:
+def prepare(session: Session, *, compact: bool = True) -> None:
     """Tabla desechable: no es una migración ni una nueva dependencia del producto."""
     session.execute(
         text("""
@@ -41,6 +42,8 @@ def prepare(session: Session) -> None:
         """)
     )
     session.execute(text("ANALYZE experiment_bm25"))
+    if compact:
+        prepare_compact(session)
 
 
 def candidate(
@@ -55,6 +58,8 @@ def candidate(
 ) -> list[Hit]:
     if method == "actual":
         return lexical.search(session, index, language, query, limit=limit, visibility=visibility)
+    if method == "compacto":
+        return search_compact(session, index, query, visibility, language=language, limit=limit)
     visible, values = condition(visibility)
     if method == "ventana":
         matches = """
@@ -157,6 +162,15 @@ def measure(
             text("SELECT pg_total_relation_size('experiment_bm25')")
         )
         report["postings_count"] = session.scalar(text("SELECT count(*) FROM experiment_bm25"))
+        report["compact_bytes"] = sum(
+            session.scalar(
+                text("SELECT pg_total_relation_size(CAST(:table AS regclass))"), {"table": table}
+            )
+            for table in TABLES
+        )
+        report["compact_blocks"] = session.scalar(
+            text("SELECT count(*) FROM experiment_bm25_blocks")
+        )
     with transaction() as session:
         for method in METHODS:
             for kind, query in (("comun", questions[0]), ("rara", questions[1])):
@@ -260,9 +274,16 @@ def run(corpus: str, output: Path) -> None:
         conn.execute(text("VACUUM ANALYZE"))
     started = time.perf_counter()
     with transaction() as session:
-        prepare(session)
+        prepare(session, compact=False)
+    postings_build_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    with transaction() as session:
+        prepare_compact(session)
+    compact_build_seconds = time.perf_counter() - started
     with engine().connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
         conn.execute(text("VACUUM ANALYZE experiment_bm25"))
+        for table in TABLES:
+            conn.execute(text(f"VACUUM ANALYZE {table}"))
         chunks = conn.scalar(text("SELECT count(*) FROM chunk"))
         db_bytes = conn.scalar(text("SELECT pg_database_size(current_database())"))
     if chunks != count + (base_count - 1) * 20:
@@ -281,7 +302,8 @@ def run(corpus: str, output: Path) -> None:
             "bases": base_count,
             "count_total": chunks,
             "load_seconds": round(load_seconds, 2),
-            "postings_build_seconds": round(time.perf_counter() - started, 2),
+            "postings_build_seconds": round(postings_build_seconds, 2),
+            "compact_build_seconds": round(compact_build_seconds, 2),
             "db_bytes": db_bytes,
             "cpu": os.cpu_count(),
         },

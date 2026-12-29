@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'deploy/measure_bm25.py'
+      - 'deploy/bm25_compact.py'
       - 'tests/test_bm25_experiment.py'
       - '.github/workflows/bm25-comparison.yml'
   workflow_dispatch:
