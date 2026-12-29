@@ -32,7 +32,6 @@ Aquí está **toda la planificación**, y solo aquí. Lo terminado sale de este 
 | ID | Decisión | Hace falta para |
 |---|---|---|
 | P-03 | Activar en GitHub los avisos privados de seguridad, y proteger `main` y `develop` | **Que el formulario de [SECURITY.md](SECURITY.md) funcione:** hoy está apagado. Bloquea T6-06 |
-| P-04 | Confirmar los [umbrales de la 1.0.0](#requisitos-obligatorios-de-la-100), que son una propuesta | Empezar el ciclo 2 |
 | P-05 | Prestar una clave de OpenAI o de Azure OpenAI, y un bucket de Amazon S3, para probarlos | Decir que funcionan. Sin ellos, se publica «no probado» |
 | P-01 | Confirmar Apache-2.0 ([ADR-16](docs/arquitectura.md#adr-16)) | Publicar la 1.0.0 y aceptar contribuciones |
 | P-02 | Color de KronRAG, y registrar su marca en KronDesignSystem | Que la consola tenga identidad propia. No bloquea |
@@ -145,7 +144,7 @@ Cada decisión pasa a [decisiones](docs/arquitectura.md#decisiones) con la tarea
 
 ## Requisitos obligatorios de la 1.0.0
 
-Se publica cuando **los catorce** tienen su evidencia enlazada. Los números son una propuesta ([P-04](#decisiones-del-propietario)); el equipo de referencia es de 4 núcleos y 16 GB, sin tarjeta gráfica.
+Se publica cuando **los catorce** tienen su evidencia enlazada. El propietario confirmó los catorce requisitos y sus umbrales el 29-12-2026 (P-04); el equipo de referencia es de 4 núcleos y 16 GB, sin tarjeta gráfica.
 
 | # | Requisito | Se cumple si | Tareas |
 |---|---|---|---|
@@ -213,7 +212,7 @@ Sin esto no se puede defender ninguna mejora de los ciclos siguientes.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-18 | Tres conjuntos de aceptación: documentos de empresa, atención comercial y cursos. Inventados o con licencia libre | P0 | P-04 | 8 | Cada uno, 100 preguntas o más, una quinta parte sin respuesta, con el pasaje correcto anotado y partido en ajuste y prueba | Archivos en `tests/`, con procedencia y licencia; resultado de partida publicado |
+| T6-18 | Tres conjuntos de aceptación: documentos de empresa, atención comercial y cursos. Inventados o con licencia libre | P0 | — | 8 | Cada uno, 100 preguntas o más, una quinta parte sin respuesta, con el pasaje correcto anotado y partido en ajuste y prueba | Archivos en `tests/`, con procedencia y licencia; resultado de partida publicado |
 | T2-13 | Medir por pasaje, además de por documento | P0 | T6-18 | 3 | Recall y nDCG de pasaje en consola, API y `kronrag evaluate`; lo ya medido no cambia | Casos calculados a mano |
 | T6-15 | Saber cuándo falta evidencia. `/search` y `/context` dicen `sufficient`, `insufficient` o `unknown` | P0 | T6-18, T2-13 | 8 | R7. Si el modelo incluido no llega, contesta `unknown` y se documenta qué reordenador hace falta | Curva de aciertos y errores con las preguntas de prueba, en [evaluación](docs/evaluacion.md) |
 | T8-05 | Modelos y servidores reales: embeddings, respuestas y reordenado | P0 | T6-18 | 5 | Probados Ollama y vLLM o Text Embeddings Inference, con tabla de versión y resultado. OpenAI y Azure, si hay P-05. KronLLM, cuando publique una versión | Guion repetible en `deploy/`; lo no probado se dice |

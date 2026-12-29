@@ -74,6 +74,32 @@ Añade a tus preguntas lo que la respuesta tiene que decir, y alguna que la base
 
 Las respuestas quedan guardadas con la ejecución hasta que la borres.
 
+## Conjuntos de aceptación 1.0.0
+
+[Tres conjuntos sintéticos](../tests/acceptance), creados para KronRAG el 29-12-2026
+bajo la licencia [Apache-2.0 del repositorio](../LICENSE): empresa (normas y procedimientos),
+comercial (catálogo, asistencia y condiciones ficticias) y cursos (lecciones breves en español).
+No se han copiado datos de clientes, alumnos ni fuentes externas. Cada conjunto contiene
+20 documentos y 100 preguntas distintas, 80 con respuesta y 20 sin evidencia.
+Los identificadores, texto literal y posiciones de cada pasaje correcto están en `passages`.
+Las preguntas del mismo documento quedan en un único corte: 40 de ajuste, 60 de prueba,
+incluido un 20 % sin respuesta en ambos. En ambos se busca en el corpus completo; no se ajusta
+ningún parámetro con el corte de prueba. Los JSONL contienen metadatos de evaluación aparte del
+contrato actual de la API.
+
+La CI ejecuta `uv run pytest tests/test_acceptance.py -m image -s` con
+`KRONRAG_TEST_IMAGE` y `KRONRAG_ACCEPTANCE_REPORT`. Carga por API los documentos en bases
+separadas, usa el modelo incluido real (multilingual-e5-small, 384 dimensiones), y publica
+por arquitectura el JSON con rankings, recall, nDCG, tiempos y revisión de la imagen.
+Las preguntas sin respuesta no contribuyen al recall ni nDCG; la ausencia de evidencia
+se medirá en T6-15, no por si hay o no fragmentos devueltos. Los umbrales se evalúan sobre el
+corte reservado de prueba; una medición inicial inferior no autoriza cambiar los requisitos.
+
+Son conjuntos de aceptación controlados, no una simulación de volumen ni una certificación de
+los tres proyectos: documentos breves y un origen de evidencia por pregunta. Se complementan con
+la referencia, SQAC, las pruebas adversariales y el piloto de cada integración.
+La línea de partida se registrará aquí al terminar la primera CI real.
+
 ## Medido con modelos reales
 
 El 24 de diciembre de 2026, en un portátil con Intel Core i7-1165G7 (4 núcleos), sin tarjeta gráfica. Los modelos corren ahí mismo, con llama.cpp o dentro de KronRAG. La configuración es la de fábrica. Entre corchetes, el intervalo del 95 % de la diferencia con la búsqueda híbrida.

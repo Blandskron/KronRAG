@@ -1,0 +1,122 @@
+[
+  {
+    "external_id": "empresa-01",
+    "title": "Viajes y viáticos",
+    "text": "La solicitud de comisión de servicio se presenta con 7 días hábiles de anticipación.\n\nEl viático nacional de alimentación tiene un tope de 38 unidades monetarias diarias.\n\nLos desplazamientos internacionales requieren autorización de la gerencia de operaciones.\n\nLa rendición de transporte terrestre exige comprobante con fecha y trayecto.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-02",
+    "title": "Vacaciones y descanso",
+    "text": "La petición de vacaciones se registra 15 días corridos antes del inicio.\n\nUno de los bloques de descanso debe comprender al menos 5 días hábiles.\n\nEl saldo de vacaciones acompaña a la persona cuando cambia de unidad.\n\nLa jefatura de la unidad coordina los turnos de descanso en caso de coincidencia.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-03",
+    "title": "Acceso a instalaciones",
+    "text": "Las tarjetas de visitantes caducan a las 20:00 del día de emisión.\n\nToda visita al centro de datos requiere acompañamiento permanente de infraestructura.\n\nEl extravío de una credencial se comunica por teléfono a seguridad de acceso.\n\nLas entregas voluminosas ingresan por el portón de carga norte.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-04",
+    "title": "Compra de materiales",
+    "text": "Las compras superiores a 750 unidades monetarias requieren tres cotizaciones comparables.\n\nLa recepción conforme la firma la persona solicitante distinta de quien emite la orden.\n\nEl canal de facturación es el módulo de cuentas por pagar del portal interno.\n\nSe prohíbe fraccionar una adquisición para evitar el límite de aprobación.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-05",
+    "title": "Teletrabajo",
+    "text": "El acuerdo de trabajo remoto permite hasta dos jornadas semanales.\n\nEl portátil corporativo lo entrega y mantiene la mesa de tecnología.\n\nLa conexión fuera de las oficinas utiliza el túnel privado institucional.\n\nLa pausa de colación de 45 minutos queda fuera de la disponibilidad pactada.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-06",
+    "title": "Incidentes de TI",
+    "text": "La prioridad crítica exige primer acuse en 10 minutos.\n\nUn incidente colectivo se registra en la cola de continuidad operacional.\n\nEl responsable del servicio confirma la recuperación antes del cierre.\n\nLos incidentes de prioridad crítica requieren una revisión sin culpa en 3 días hábiles.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-07",
+    "title": "Gestión de activos",
+    "text": "El inventario físico de dispositivos se reconcilia cada seis meses.\n\nEl traspaso de un equipo exige acta de custodio y revisión técnica.\n\nLa liberación de artículos inventariados necesita la firma del encargado de logística.\n\nLas unidades retiradas se someten a borrado certificado antes de su disposición.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-08",
+    "title": "Archivo de contratos",
+    "text": "Los contratos cerrados se conservan durante 6 años desde su terminación.\n\nLos anexos financieros se limitan al grupo de asesoría contractual.\n\nCada revisión se identifica por folio del acuerdo y número de versión.\n\nLa copia aprobada más reciente es la referencia operativa del contrato.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-09",
+    "title": "Capacitación interna",
+    "text": "El plan de formación reserva 12 horas laborales por trimestre.\n\nLa formación externa de pago requiere aprobación del comité de personas.\n\nLa asistencia y el resultado se registran en el expediente formativo.\n\nUna evaluación insuficiente habilita una segunda oportunidad dentro de 30 días.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-10",
+    "title": "Emergencias del edificio",
+    "text": "El punto de encuentro está en la explanada del acceso poniente.\n\nDurante una evacuación se utilizan escaleras señalizadas y no ascensores.\n\nLos monitores de evacuación comprueban las zonas comunes sin ponerse en riesgo.\n\nEl simulacro general se realiza una vez por semestre.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-11",
+    "title": "Respaldo de sistemas",
+    "text": "Las bases transaccionales tienen copia incremental cada 6 horas.\n\nLa retención de los respaldos semanales es de 8 semanas.\n\nLas restauraciones de prueba se ejecutan en un entorno de recuperación aislado.\n\nEl servicio de guardia de plataforma recibe los avisos de copia fallida.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-12",
+    "title": "Control documental",
+    "text": "Solo el responsable del proceso puede aprobar una revisión documental.\n\nEl historial registra fecha, autor y motivo de cada revisión.\n\nEl repositorio marca las revisiones sustituidas como retiradas.\n\nLas políticas activas se revisan cada 18 meses.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-13",
+    "title": "Quejas internas",
+    "text": "La comunicación confidencial se remite a la unidad de integridad mediante el buzón protegido.\n\nEl acuse inicial debe efectuarse dentro de 2 días hábiles.\n\nEl expediente se restringe a las personas designadas para la investigación.\n\nEl procedimiento prohíbe medidas adversas contra quien comunica de buena fe.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-14",
+    "title": "Control de proveedores",
+    "text": "La evaluación del proveedor crítico se repite cada 9 meses.\n\nEl tratamiento externo de datos exige acuerdo de confidencialidad y privacidad.\n\nLa unidad solicitante puede suspender el acceso mientras se revisa un incumplimiento grave.\n\nEl cierre de servicio incluye devolución de activos y certificación de eliminación de datos.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-15",
+    "title": "Recepción de correspondencia",
+    "text": "La recogida de correspondencia externa se hace a las 16:30 de días hábiles.\n\nEl registro de entrega incluye fecha, folio y unidad destinataria.\n\nLa correspondencia marcada reservada se entrega cerrada a su destinatario.\n\nLos paquetes sin receptor quedan en custodia de recepción hasta el siguiente día hábil.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-16",
+    "title": "Reuniones y acuerdos",
+    "text": "La tabla de reunión se comparte con al menos 24 horas de antelación.\n\nCada acuerdo incluye responsable, fecha de entrega y resultado esperado.\n\nLa secretaría del comité emite la versión corregida tras validar el cambio.\n\nLos acuerdos urgentes se formalizan en el registro antes del siguiente día hábil.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-17",
+    "title": "Uso de laboratorios",
+    "text": "El uso de máquinas requiere inducción registrada y autorización del encargado.\n\nLas muestras pendientes permanecen en los armarios identificados del laboratorio.\n\nLa protección ocular es obligatoria en la zona de trabajo.\n\nLas anomalías de equipos se informan al coordinador del laboratorio.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-18",
+    "title": "Horas adicionales",
+    "text": "Las horas extraordinarias requieren acuerdo previo de la jefatura directa.\n\nLas extensiones de jornada se registran en el sistema de asistencia.\n\nLos registros extraordinarios se validan al cierre de cada semana.\n\nUna marcación omitida se rectifica mediante solicitud justificada.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-19",
+    "title": "Etiquetado de información",
+    "text": "La categoría reservada se asigna a información comercial de circulación limitada.\n\nLa categoría reservada solo se comparte por medios corporativos autorizados.\n\nEl propietario de la información autoriza toda reducción de clasificación.\n\nLa eliminación de información clasificada sigue el proceso de destrucción controlada.",
+    "format": "text"
+  },
+  {
+    "external_id": "empresa-20",
+    "title": "Mantenimiento de equipos",
+    "text": "Una ventana de mantenimiento se anuncia 72 horas antes.\n\nEl servicio responsable ejecuta la prueba funcional posterior al mantenimiento.\n\nSi la validación falla se ejecuta el plan de reversión acordado.\n\nEl historial técnico del activo registra cada componente sustituido.",
+    "format": "text"
+  }
+]

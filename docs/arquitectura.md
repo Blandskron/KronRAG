@@ -434,3 +434,13 @@ Todavía no hay complementos externos: el contrato de conectores es la tarea T3-
   externos en la auditoría. Comparte la semántica de edición directa del PATCH individual.
 - [Pruebas](../tests/test_document_batch.py) de 1000 documentos, atomicidad, aislamiento,
   auditoría y búsqueda inmediata.
+
+### ADR-35
+
+**Requisitos de aceptación de la 1.0.0 confirmados.**
+
+El 29-12-2026 el propietario confirmó P-04: los catorce requisitos y sus umbrales del
+[roadmap](../ROADMAP.md#requisitos-obligatorios-de-la-100) son obligatorios. No se rebajan para
+aceptar una medición. El modelo incluido se mide por separado en tres conjuntos controlados,
+con ajuste y prueba separados por documento; se informa el resultado real, también si no llega
+al objetivo, y los experimentos posteriores no ajustan parámetros en el corte de prueba.

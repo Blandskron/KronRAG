@@ -1,0 +1,122 @@
+[
+  {
+    "external_id": "comercial-01",
+    "title": "Plan Nube Básico",
+    "text": "Nube Básico incluye 25 GB de almacenamiento por organización.\n\nLa licencia Nube Básico permite cinco cuentas activas.\n\nLa carga de archivos se detiene hasta liberar espacio o ampliar el plan.\n\nNube Básico se factura mensualmente y puede cancelarse al cierre del período.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-02",
+    "title": "Plan Nube Pro",
+    "text": "Nube Pro ofrece 180 GB de almacenamiento compartido.\n\nEl panel Pro incorpora un informe diario de uso y capacidad.\n\nNube Pro permite 25 cuentas activas incluidas.\n\nEl titular solicita bloques adicionales de 50 GB desde Facturación.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-03",
+    "title": "Envíos urbanos",
+    "text": "Las encomiendas urbanas confirmadas antes de las 12:00 se entregan el día hábil siguiente.\n\nEl rastreo se habilita con el folio entregado por correo.\n\nEl servicio urbano incluye hasta dos intentos de entrega.\n\nEl retiro en punto autorizado requiere el folio y documento de identidad.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-04",
+    "title": "Envíos regionales",
+    "text": "El plazo regional estándar es de 3 a 5 días hábiles.\n\nEl límite por bulto del servicio regional es de 18 kg.\n\nEl despacho regional envía aviso electrónico al producirse la admisión.\n\nCuando no hay cobertura domiciliaria se ofrece retiro en sucursal disponible.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-05",
+    "title": "Garantía de equipos",
+    "text": "La garantía comercial de fabricación dura 18 meses desde la recepción.\n\nLa atención de garantía requiere folio de compra y número de serie.\n\nLos daños accidentales por impacto quedan fuera de la garantía de fabricación.\n\nEl diagnóstico inicial se entrega dentro de 4 días hábiles.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-06",
+    "title": "Devolución voluntaria",
+    "text": "La devolución voluntaria se admite dentro de 21 días naturales.\n\nLa devolución voluntaria exige accesorios completos y embalaje original.\n\nEl reintegro se realiza al medio de pago original.\n\nEl comercio ordena el reembolso en un máximo de 6 días hábiles.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-07",
+    "title": "Asistencia estándar",
+    "text": "Soporte estándar opera de lunes a viernes de 09:00 a 18:00.\n\nLos usuarios estándar registran incidencias en el formulario de ayuda.\n\nEl compromiso de primera respuesta estándar es de 8 horas hábiles.\n\nLa mejora a soporte prioritario se solicita en la gestión de la suscripción.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-08",
+    "title": "Asistencia prioritaria",
+    "text": "El canal prioritario recibe casos críticos las 24 horas de todos los días.\n\nEl objetivo de acuse crítico prioritario es de 30 minutos.\n\nLa solicitud urgente se realiza mediante el botón de llamada del portal prioritario.\n\nLas consultas ordinarias prioritarias se atienden en horario comercial.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-09",
+    "title": "Modalidad de pago",
+    "text": "Las suscripciones anuales admiten transferencia con referencia de la orden.\n\nLa tienda procesa pagos en unidades monetarias locales y euros.\n\nEl comprobante electrónico se genera tras confirmarse el pago.\n\nLa plataforma guarda un identificador tokenizado y no el número completo de tarjeta.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-10",
+    "title": "Factura empresarial",
+    "text": "La factura empresarial requiere razón social, identificación fiscal y dirección comercial.\n\nLa revisión de los datos de facturación se pide dentro de 10 días hábiles.\n\nEl historial de comprobantes está disponible en Facturación del portal.\n\nSolo el titular y los usuarios con permiso de facturación acceden a comprobantes.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-11",
+    "title": "Reserva de demostración",
+    "text": "La demostración guiada tiene una duración prevista de 35 minutos.\n\nLas sesiones de presentación de producto no tienen costo.\n\nEl entorno de demostración usa una cuenta temporal facilitada al confirmar.\n\nLas reservas pueden reprogramarse hasta 2 horas antes del inicio.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-12",
+    "title": "Integración con terceros",
+    "text": "La interfaz de integración admite OAuth 2.0 con credenciales de cliente.\n\nEl entorno de ensayo utiliza un espacio aislado de datos ficticios.\n\nLas notificaciones de eventos se entregan mediante webhooks firmados.\n\nEl límite estándar de integración es de 120 peticiones por minuto.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-13",
+    "title": "Portabilidad de datos",
+    "text": "La exportación de registros se entrega como archivos CSV comprimidos.\n\nLa exportación completa se reserva al administrador titular del espacio.\n\nEl enlace de exportación caduca después de 48 horas.\n\nLos registros de la cuenta se eliminan según su período contractual de conservación.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-14",
+    "title": "Recargas de saldo",
+    "text": "La recarga mínima es de 10 unidades monetarias.\n\nEl crédito prepago se mantiene activo durante 12 meses desde la recarga.\n\nEl crédito se asigna a una sola organización y no se transfiere.\n\nEl saldo disponible se muestra en el panel de consumo.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-15",
+    "title": "Programa de distribuidores",
+    "text": "El programa requiere registro comercial vigente y aceptación del acuerdo de canal.\n\nLa categoría de distribuidor se revisa semestralmente.\n\nEl equipo de canal ofrece una sesión de inducción remota.\n\nLos documentos de canal se descargan en el área de socios.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-16",
+    "title": "Servicio de instalación",
+    "text": "La instalación estándar reserva una ventana de 90 minutos.\n\nAntes de la visita debe haber un punto eléctrico accesible y espacio despejado.\n\nEl retiro de equipos existentes es un servicio adicional que se cotiza por separado.\n\nLa cita de instalación se modifica mediante el portal con 24 horas de aviso.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-17",
+    "title": "Renovación anual",
+    "text": "El aviso de renovación anual se remite 30 días antes del vencimiento.\n\nLa renovación automática puede desactivarse en Facturación antes del vencimiento.\n\nEl pago confirmado habilita el próximo período contractual de la suscripción.\n\nEl número de licencias se puede ajustar al emitir la renovación.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-18",
+    "title": "Accesibilidad de la tienda",
+    "text": "Las vistas principales permiten navegación por teclado.\n\nEl catálogo incorpora descripciones textuales para los gráficos informativos.\n\nLas dificultades de accesibilidad se comunican mediante el formulario de ayuda.\n\nEl diseño admite ampliación de texto desde las opciones del navegador.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-19",
+    "title": "Cambios de titular",
+    "text": "La transferencia de titularidad la inicia el titular vigente del espacio.\n\nEl titular entrante acepta la transferencia desde una invitación individual.\n\nLa transferencia conserva los datos y el historial de la organización.\n\nEl titular saliente deja de tener facultades de propietario al completar el traspaso.",
+    "format": "text"
+  },
+  {
+    "external_id": "comercial-20",
+    "title": "Servicio fuera de cobertura",
+    "text": "La cobertura se consulta introduciendo código postal en el cotizador.\n\nEl sistema ofrece asesoría remota cuando no existe instalación local.\n\nUna visita cancelada por falta de cobertura se reintegra sin recargo.\n\nEl catálogo de localidades se actualiza al habilitarse una zona de servicio.",
+    "format": "text"
+  }
+]
