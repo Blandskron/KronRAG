@@ -497,6 +497,12 @@ reduce CER de tablas a 1,0095 % con OCR por regiones pero solo conserva 10/16
 formas y falla en columnas. Docling EasyOCR conserva 14/16 formas, CER de
 las tablas 9,7651 %. No se cambia el extractor; separar detección de layout
 y estructura de la lectura de cada región en un cuarto patrón independiente.
+La [cuarta prueba](evaluacion.md#resultado-del-cuarto-patrón-ocr-30-12-2026)
+no satisface R8: el candidato combinado rechaza siete páginas por geometría
+incompleta, CER global 16,3515 % y forma 10/16. Docling Tesseract sí cumple
+CER simple y columnas, no tablas. No se activa ningún candidato.
+Evaluar un detector de tablas distinto con una nueva hipótesis y corpus
+independiente, sin cambiar los requisitos ni ajustar con la prueba vista.
 No elegir modelo o redistribuir pesos sin comprobar las licencias concretas.
 El preset Tesseract de Docling se verificó con 40 llamadas CLI spa en cada
 comparación; pierde la forma en nueve tablas de la segunda y seis de la

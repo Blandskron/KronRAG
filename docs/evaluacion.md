@@ -759,3 +759,58 @@ de ambas imágenes, huellas y licencias de paquetes instalados; no equivale
 a validar las licencias de pesos concretos de Docling. No se activa el
 extractor hasta superar R8 y revisar licencias. Las comparaciones anteriores
 no se sobrescriben. El ensayo conserva el digest de Docling de las pruebas previas.
+
+#### Resultado del cuarto patrón OCR (30-12-2026)
+
+[CI real](https://github.com/Blandskron/KronRAG/actions/runs/52732245777),
+commit probado `3aa373b15d9cf009f7487464d410239369de0a19`,
+40 páginas independientes. Los seis controles habituales y el trabajo de
+comparación terminaron; esto acredita ejecución, no cumplimiento de R8.
+El artefacto [ocr-structure-comparison](https://github.com/Blandskron/KronRAG/actions/runs/52732245777/artifacts/18235557987)
+contiene las páginas medidas, corpus y licencias de paquetes; SHA256
+`38864eb42f619ab3348b2f28ac25374dfeb1e0e74d676f986acfead9b01e7b64`.
+
+| Candidato | Páginas OK | CER simple (%) | CER columnas (%) | CER tabla (%) | CER global (%) | Forma | Tabla exacta | Celda exacta | Falsa tabla | p50 ms | Total s | Pico memoria B |
+|---|---:|---:|---:|---:|---:|---|---|---|---:|---:|---:|---:|
+| tesseract_raw | 40/40 | 0,2189 | 14,9906 | 19,5296 | 10,9070 | 0/16 | 0/16 | 0/410 | 0 | 1379.59 | 54.98 | 101642240 |
+| tesseract_geometry | 40/40 | 0,2189 | 14,9906 | 19,4605 | 10,8890 | 8/16 | 1/16 | 176/410 | 0 | 1687.91 | 67.88 | 119422976 |
+| tesseract_regions | 40/40 | 0,2189 | 20,4887 | 5,1649 | 9,2743 | 10/16 | 1/16 | 218/410 | 0 | 2591.96 | 119.06 | 121950208 |
+| docling_easyocr | 40/40 | 4,3786 | 6,9706 | 5,3493 | 5,6246 | 12/16 | 7/16 | 308/410 | 0 | 28023.84 | 1090.28 | 7047634944 |
+| docling_layout_tesseract | 33/40 | 2,0882 | 20,8333 | 29,2829 | 16,3515 | 10/16 | 2/16 | 257/410 | 0 | 29821.56 | 1207.32 | 7089614848 + 130539520 |
+| docling_tesseract | 40/40 | 1,4315 | 3,7907 | 22,8038 | 7,8996 | 7/16 | 4/16 | 170/410 | 0 | 4052.02 | 193.48 | 1916772352 |
+
+Desglose de formas y celdas exactas; los fallos y formas incorrectas no
+aportan celdas exactas.
+
+| Candidato | Cuadrícula (forma, celda) | Horizontal | Sin borde |
+|---|---|---|---|
+| tesseract_raw | 0/8, 0/201 | 0/4, 0/111 | 0/4, 0/98 |
+| tesseract_geometry | 8/8, 176/201 | 0/4, 0/111 | 0/4, 0/98 |
+| tesseract_regions | 8/8, 182/201 | 0/4, 0/111 | 2/4, 36/98 |
+| docling_easyocr | 8/8, 193/201 | 3/4, 85/111 | 1/4, 30/98 |
+| docling_layout_tesseract | 6/8, 133/201 | 3/4, 90/111 | 1/4, 34/98 |
+| docling_tesseract | 3/8, 45/201 | 3/4, 90/111 | 1/4, 35/98 |
+
+Tesseract 5.5.0, paquete spa 1:4.1.0-2 y Poppler
+25.03.0-5+deb13u4. Imagen base 557362552 B; Tesseract 679891985 B;
+Docling 8843625951 B; tessdata montada 16974361 B. Docling Serve 1.21.0,
+núcleo 2.78.0, modelos IBM 3.13.2 y Docling 2.96.1, digest fijo del
+protocolo. Docling con Tesseract ejecutó el marcador spa 40 veces.
+El híbrido usa dos contenedores; los picos se muestran por separado, no
+como consumo simultáneo medido. No se concluye que las licencias de
+todos los pesos estén aprobadas.
+
+**R8 no cumple en ninguno:** los dos primeros candidatos y Tesseract
+regional leen bien texto simple, pero no conservan lectura en columnas
+ni todas las celdas. Docling EasyOCR obtuvo 12/16 formas, CER 6,9706 %
+columnas y 5,3493 % tablas. Docling Tesseract logró CER simple 1,4315 %
+y columnas 3,7907 %, pero 22,8038 % en tablas y 7/16 formas.
+El híbrido nuevo solo procesó correctamente 33/40: dos rechazos por
+proveniencia de región no admitida y cinco por celdas ausentes del modelo.
+Conservar un fallo explícito es preferible a inventar celdas. CER global
+16,3515 %, tabla 29,2829 %, forma 10/16. No se ajusta con el corpus ya visto
+ni se activa. Sería necesario evaluar otro detector de tabla o una estrategia
+de segmentación que aporte geometría suficiente, especialmente para
+cuadrículas incompletas/celdas vacías, en un quinto patrón independiente.
+Solo tras cumplir R8 y revisar licencias concretas se puede elegir.
+T3-14, T3-07 y T3-15 permanecen abiertas.
