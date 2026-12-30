@@ -1,0 +1,282 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Control de residuos",
+    "facts": [
+      "El retiro de aceite usado se realiza en el depósito 4.",
+      "La frecuencia del retiro es quincenal.",
+      "El formulario requerido es RQ-62.",
+      "La autorización corresponde a Medio Ambiente."
+    ],
+    "positive": [
+      "¿En qué depósito se retira el aceite usado?",
+      "¿Cada cuánto se retira el aceite?",
+      "¿Qué formulario se exige?",
+      "¿Qué área autoriza el retiro?"
+    ],
+    "answers": [
+      "depósito 4",
+      "quincenal",
+      "RQ-62",
+      "Medio Ambiente"
+    ],
+    "negative": [
+      "¿Dónde se retiran las baterías dañadas?",
+      "¿Qué día se retira el aceite?",
+      "¿Cuánto cuesta el retiro?",
+      "¿Cuál es el teléfono del área autorizadora?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Inspección de calderas",
+    "facts": [
+      "La inspección anual de la caldera Norte está prevista para octubre.",
+      "El parte se archiva durante siete años.",
+      "Se exige una presión de prueba de 12 bar.",
+      "Debe estar presente la supervisora de turno."
+    ],
+    "positive": [
+      "¿En qué mes se inspecciona la caldera Norte?",
+      "¿Por cuánto tiempo debe guardarse el parte?",
+      "¿Cuál es la presión exigida para la prueba?",
+      "¿Quién debe presenciar la inspección?"
+    ],
+    "answers": [
+      "octubre",
+      "siete años",
+      "12 bar",
+      "supervisora de turno"
+    ],
+    "negative": [
+      "¿En qué mes se inspecciona la caldera Sur?",
+      "¿Cuánto dura la prueba?",
+      "¿Qué presión tiene la caldera en operación normal?",
+      "¿Cómo se llama la supervisora?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Acceso a almacenes",
+    "facts": [
+      "El almacén de reactivos admite credencial naranja.",
+      "El registro de entrada queda en la libreta 17.",
+      "El horario autorizado termina a las 16:30.",
+      "La llave de emergencia la custodia Seguridad."
+    ],
+    "positive": [
+      "¿Qué credencial permite entrar al almacén?",
+      "¿En qué libreta se registra el ingreso?",
+      "¿A qué hora finaliza el acceso autorizado?",
+      "¿Quién custodia la llave de emergencia?"
+    ],
+    "answers": [
+      "naranja",
+      "libreta 17",
+      "16:30",
+      "Seguridad"
+    ],
+    "negative": [
+      "¿Qué persona emitió la credencial naranja?",
+      "¿A qué hora abre el almacén?",
+      "¿Qué productos se pueden retirar?",
+      "¿Qué número tiene la llave?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Trabajo remoto regional",
+    "facts": [
+      "Las solicitudes de teletrabajo regional se presentan los jueves.",
+      "La lista de puestos admitidos está en el anexo W-8.",
+      "El equipo autorizado utiliza VPN corporativa.",
+      "La revisión la hace Bienestar Laboral."
+    ],
+    "positive": [
+      "¿Qué día deben presentarse las solicitudes?",
+      "¿En qué anexo están los puestos admitidos?",
+      "¿Qué conexión se exige al equipo?",
+      "¿Quién revisa la solicitud?"
+    ],
+    "answers": [
+      "jueves",
+      "W-8",
+      "VPN corporativa",
+      "Bienestar Laboral"
+    ],
+    "negative": [
+      "¿Cuándo termina el teletrabajo regional?",
+      "¿Qué puestos se excluyen?",
+      "¿Qué proveedor de VPN se usa?",
+      "¿Cuál es el monto para internet?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Movilidad de equipos",
+    "facts": [
+      "El traslado de monitores requiere la orden T-411.",
+      "El inventario se concilia dentro de 48 horas.",
+      "Se debe usar embalaje de espuma rígida.",
+      "El destino de los equipos retirados es el pabellón C."
+    ],
+    "positive": [
+      "¿Qué orden se requiere para trasladar monitores?",
+      "¿Cuál es el plazo para conciliar el inventario?",
+      "¿Qué embalaje debe usarse?",
+      "¿A qué pabellón van los equipos retirados?"
+    ],
+    "answers": [
+      "T-411",
+      "48 horas",
+      "espuma rígida",
+      "pabellón C"
+    ],
+    "negative": [
+      "¿Qué orden se usa para trasladar servidores?",
+      "¿Cuántos monitores se retiraron?",
+      "¿Qué empresa entrega el embalaje?",
+      "¿Cuál es la dirección del pabellón C?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Plan de evacuación",
+    "facts": [
+      "El punto de reunión de la nave Oeste es la plaza del reloj.",
+      "Los simulacros se realizan en marzo y septiembre.",
+      "El distintivo de los coordinadores es un chaleco morado.",
+      "La bitácora se entrega a Prevención el siguiente día hábil."
+    ],
+    "positive": [
+      "¿Dónde deben reunirse quienes trabajan en la nave Oeste?",
+      "¿En qué meses se hacen los simulacros?",
+      "¿Cómo se identifica a los coordinadores?",
+      "¿Cuándo se entrega la bitácora?"
+    ],
+    "answers": [
+      "plaza del reloj",
+      "marzo y septiembre",
+      "chaleco morado",
+      "siguiente día hábil"
+    ],
+    "negative": [
+      "¿Dónde se reúne la nave Este?",
+      "¿A qué hora se realizará el simulacro de marzo?",
+      "¿Cuántos coordinadores hay?",
+      "¿Cuál es la sanción por no entregar la bitácora?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Manual de calibración",
+    "facts": [
+      "El instrumento BQ-91 debe calibrarse a 23 grados Celsius.",
+      "El patrón exigido es el cilindro CT-8.",
+      "La incertidumbre máxima admitida es 0,4 milímetros.",
+      "El certificado lo emite el laboratorio Sierra."
+    ],
+    "positive": [
+      "¿A qué temperatura se calibra el BQ-91?",
+      "¿Qué patrón se utiliza?",
+      "¿Qué incertidumbre máxima se admite?",
+      "¿Qué laboratorio emite el certificado?"
+    ],
+    "answers": [
+      "23 grados Celsius",
+      "cilindro CT-8",
+      "0,4 milímetros",
+      "laboratorio Sierra"
+    ],
+    "negative": [
+      "¿A qué temperatura se calibra el BQ-92?",
+      "¿Cuánto cuesta el certificado?",
+      "¿Con qué periodicidad se calibra?",
+      "¿Cuál es el número de acreditación del laboratorio?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Caja chica",
+    "facts": [
+      "El límite de una compra individual es 36.000 pesos.",
+      "Los comprobantes se presentan el día 12 de cada mes.",
+      "La reposición se carga en el centro 580.",
+      "Las devoluciones se transfieren a Tesorería."
+    ],
+    "positive": [
+      "¿Cuál es el máximo por compra individual?",
+      "¿Qué día se presentan los comprobantes?",
+      "¿En qué centro se registra la reposición?",
+      "¿A qué unidad se transfieren las devoluciones?"
+    ],
+    "answers": [
+      "36.000 pesos",
+      "día 12",
+      "centro 580",
+      "Tesorería"
+    ],
+    "negative": [
+      "¿Cuál es el límite mensual de caja chica?",
+      "¿A qué hora se reciben los comprobantes?",
+      "¿Cuál es el saldo actual del centro 580?",
+      "¿Cuál es la cuenta bancaria de Tesorería?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Interrupción programada",
+    "facts": [
+      "El servicio de impresión del bloque Tres se detendrá el 18 de junio.",
+      "La ventana de mantenimiento dura dos horas.",
+      "La ruta alternativa es la impresora P-26.",
+      "El aviso se envía por el portal Nexo."
+    ],
+    "positive": [
+      "¿En qué fecha se detendrá el servicio del bloque Tres?",
+      "¿Cuánto dura la ventana?",
+      "¿Qué impresora debe usarse como alternativa?",
+      "¿En qué portal se envía el aviso?"
+    ],
+    "answers": [
+      "18 de junio",
+      "dos horas",
+      "P-26",
+      "Nexo"
+    ],
+    "negative": [
+      "¿Cuándo se detiene el bloque Cuatro?",
+      "¿A qué hora empieza el mantenimiento?",
+      "¿Qué marca tiene la impresora P-26?",
+      "¿Quién administra Nexo?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Control documental",
+    "facts": [
+      "Los planos del proyecto Orión se identifican con el prefijo ORX.",
+      "El formato definitivo es PDF/A-2b.",
+      "Los borradores se conservan durante 90 días.",
+      "La publicación se aprueba en el comité de Diseño."
+    ],
+    "positive": [
+      "¿Qué prefijo llevan los planos de Orión?",
+      "¿Qué formato se utiliza para la entrega definitiva?",
+      "¿Durante cuánto tiempo se conservan los borradores?",
+      "¿Qué comité aprueba la publicación?"
+    ],
+    "answers": [
+      "ORX",
+      "PDF/A-2b",
+      "90 días",
+      "Diseño"
+    ],
+    "negative": [
+      "¿Qué prefijo usan los planos del proyecto Andrómeda?",
+      "¿En qué formato se editan los borradores?",
+      "¿Cuántos planos están aprobados?",
+      "¿Cuándo se reúne el comité?"
+    ]
+  }
+]
