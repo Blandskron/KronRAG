@@ -2,8 +2,14 @@
 
 import json
 import math
+import os
+import venv
+from pathlib import Path
 
-from deploy.calibrate_extractive import SETS, corpus, verified
+import pytest
+
+from deploy import calibrate_extractive
+from deploy.calibrate_extractive import SETS, Worker, corpus, verified
 from deploy.extractive_worker import best_span, confidence
 
 
@@ -59,3 +65,28 @@ def test_independent_corpus_and_answer_labels():
                 else:
                     assert not case["passages"]
                     assert "answer" not in case
+
+
+def test_worker_preserves_virtual_environment_symlink(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Solo comprueba el lanzamiento del proceso; no simula ninguna inferencia.
+    environment = tmp_path / "reader"
+    venv.EnvBuilder(with_pip=False, symlinks=(os.name != "nt")).create(environment)
+    python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if os.name != "nt":
+        assert python.is_symlink()
+    script = tmp_path / "deploy/extractive_worker.py"
+    script.parent.mkdir()
+    script.write_text(
+        "import json, sys\nfrom pathlib import Path\n"
+        "assert Path(sys.prefix).resolve() == Path(sys.argv[1]).resolve()\n"
+        "assert sys.prefix != sys.base_prefix\n"
+        "print(json.dumps({'ready': True}), flush=True)\n"
+        "sys.stdin.read()\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(calibrate_extractive, "ROOT", tmp_path)
+    worker = Worker(python, environment)
+    worker.close()
+    assert worker.process.returncode == 0

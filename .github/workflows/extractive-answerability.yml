@@ -44,6 +44,7 @@ jobs:
           "$RUNNER_TEMP/qa-env/bin/python" deploy/extractive_worker.py --help
           uv pip install --python "$RUNNER_TEMP/qa-env/bin/python" --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.1+cpu'
           uv pip install --python "$RUNNER_TEMP/qa-env/bin/python" 'transformers==4.57.3' 'sentencepiece==0.2.1' 'protobuf==6.33.2'
+          "$RUNNER_TEMP/qa-env/bin/python" -c 'import sys, torch, transformers; assert sys.prefix != sys.base_prefix; print(sys.prefix, torch.__version__, transformers.__version__)'
       - run: uv run --locked python deploy/calibrate_extractive.py extractive-models --set "${{ matrix.set }}" --worker-python "$RUNNER_TEMP/qa-env/bin/python"
         env:
           KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432

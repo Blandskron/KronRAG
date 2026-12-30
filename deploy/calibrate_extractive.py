@@ -84,11 +84,12 @@ def verified(raw: str, passages: list[str]) -> dict[str, Any]:
         return {"score": None, "reason": "invalid_worker_output"}
 
 
+# No resolver symlinks del intérprete: Python necesita encontrar pyvenv.cfg.
 class Worker:
     def __init__(self, python: Path, folder: Path) -> None:
         self.process = subprocess.Popen(
             [
-                str(python.resolve()),
+                str(python.absolute()),
                 str(ROOT / "deploy/extractive_worker.py"),
                 str(folder.resolve()),
             ],
@@ -315,7 +316,7 @@ def main(folder: Path, name: str, python: Path) -> None:
         "revision": REVISION,
         "model_files_sha256": MODEL_FILES,
         "reader_dependencies": subprocess.check_output(
-            [str(python.resolve()), "-m", "pip", "freeze"], text=True
+            [str(python.absolute()), "-m", "pip", "freeze"], text=True
         ).splitlines(),
         "retrieval": RETRIEVAL,
         "elapsed_seconds": round(time.monotonic() - start, 2),
