@@ -183,7 +183,9 @@ def render_holdout(folder: Path) -> list[dict[str, Any]]:
     return cases
 
 
-def geometry(name: str, path: Path) -> tuple[str, list[list[list[str]]], str]:
+def geometry(
+    name: str, path: Path, *, regions: bool = False
+) -> tuple[str, list[list[list[str]]], str]:
     temporary = docker("exec", name, "mktemp", "-d")
     try:
         output = f"{temporary}/page"
@@ -198,7 +200,8 @@ def geometry(name: str, path: Path) -> tuple[str, list[list[list[str]]], str]:
             f"/corpus/{path.name}",
             output,
         )
-        found = json.loads(docker("exec", name, "python", "/geometry.py", f"{output}.png"))
+        script = "/experiment/deploy/ocr_regions.py" if regions else "/geometry.py"
+        found = json.loads(docker("exec", name, "python", script, f"{output}.png"))
     finally:
         docker("exec", name, "rm", "-r", "--", temporary)
     return found["text"], found["grids"], "success"
@@ -324,10 +327,15 @@ def measure(
     return {"pages": rows, "summary": stats}
 
 
-def main(folder: Path, corpus_only: bool) -> None:
+def main(folder: Path, corpus_only: bool, third: bool = False) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     corpus = folder / "corpus"
-    cases = render_holdout(corpus)
+    if third:
+        from deploy.ocr_third_corpus import render_third
+
+        cases = render_third(corpus)
+    else:
+        cases = render_holdout(corpus)
     (folder / "corpus.json").write_text(
         json.dumps(cases, ensure_ascii=False, indent=2) + "\n", "utf-8"
     )
@@ -340,7 +348,13 @@ def main(folder: Path, corpus_only: bool) -> None:
     tessdata = folder / "tessdata"
     tessdata.mkdir(exist_ok=True)
     geometry_script = ROOT / "deploy/ocr_geometry.py"
-    for label, engine in (("tesseract_raw", tesseract), ("tesseract_geometry", geometry)):
+    engines: list[tuple[str, Callable[..., tuple[str, list[list[list[str]]], str]]]] = [
+        ("tesseract_raw", tesseract),
+        ("tesseract_geometry", geometry),
+    ]
+    if third:
+        engines.append(("tesseract_regions", partial(geometry, regions=True)))
+    for label, engine in engines:
         with running(
             TESSERACT,
             "--network=none",
@@ -350,6 +364,12 @@ def main(folder: Path, corpus_only: bool) -> None:
             f"{corpus.resolve()}:/corpus:ro",
             "--volume",
             f"{geometry_script}:/geometry.py:ro",
+            "--volume",
+            f"{geometry_script}:/experiment/deploy/ocr_geometry.py:ro",
+            "--volume",
+            f"{ROOT / 'deploy/ocr_regions.py'}:/experiment/deploy/ocr_regions.py:ro",
+            "--env",
+            "PYTHONPATH=/experiment",
             "--entrypoint",
             "sleep",
             command=("infinity",),
@@ -369,6 +389,11 @@ def main(folder: Path, corpus_only: bool) -> None:
                 peak_memory_bytes=memory_peak(name),
             )
             if label == "tesseract_raw":
+                for package in ("tesseract-ocr", "tesseract-ocr-spa", "poppler-utils"):
+                    (folder / f"{package}-copyright.txt").write_text(
+                        docker("exec", name, "cat", f"/usr/share/doc/{package}/copyright") + "\n",
+                        "utf-8",
+                    )
                 spa = next(
                     line
                     for line in docker("exec", name, "dpkg", "-L", "tesseract-ocr-spa").splitlines()
@@ -454,15 +479,23 @@ exec /usr/bin/tesseract "$@"
                     "if d.metadata['Name'].lower().startswith('docling')])",
                 ),
             )
+    fonts: tuple[Path, ...] = (FONT, SERIF)
+    if third:
+        from deploy.ocr_third_corpus import FONTS
+
+        fonts = FONTS
     report = {
         "commit": os.environ.get("GITHUB_SHA", "local"),
         "architecture": platform.machine(),
         "cpu_limit": 4,
+        "corpus_protocol": "third-regions" if third else "second",
+        "license_document_sha256": {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(folder.glob("*-copyright.txt"))
+        },
         "memory_limit": "8g",
         "sizes": sizes,
-        "fonts": {
-            str(font.name): hashlib.sha256(font.read_bytes()).hexdigest() for font in (FONT, SERIF)
-        },
+        "fonts": {str(font.name): hashlib.sha256(font.read_bytes()).hexdigest() for font in fonts},
         "spa_sha256": hashlib.sha256((tessdata / "spa.traineddata").read_bytes()).hexdigest(),
         "results": results,
     }
@@ -490,5 +523,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--corpus-only", action="store_true")
+    parser.add_argument("--third", action="store_true")
     args = parser.parse_args()
-    main(args.folder, args.corpus_only)
+    main(args.folder, args.corpus_only, args.third)
