@@ -915,3 +915,61 @@ un control por dominio a partir de la prueba. No se activa la política ni
 se declara R7 completo. Mantener ADR-36, T6-24 pendiente y nueva evaluación
 solo con una hipótesis concreta (por ejemplo, fidelidad de proposiciones
 o correspondencia de pregunta y atributo) y documentos no vistos.
+
+#### Quinto ensayo independiente: PP-StructureV3
+
+[Guion](../deploy/compare_paddle_ocr.py) y [corpus](../deploy/ocr_fifth_corpus.py)
+nuevos, 40 PDF rasterizados en español, 12 páginas simples, 12 de dos
+columnas y 16 tablas (8 con cuadrícula, 4 solo líneas horizontales y 4 sin
+bordes). Tipografía, composición, texto, filas, importes, celdas vacías y
+multilínea distintos del cuarto corpus. Las referencias se guardan fuera del
+montaje del extractor; no se ajusta ningún parámetro con los resultados
+reservados. El control es Docling EasyOCR con su digest y configuración
+anteriores, sobre exactamente estos mismos archivos.
+
+La hipótesis es que un detector de regiones y reconocedores de estructura
+y celdas especializados pueden resolver los fallos de orden de lectura
+y geometría que las combinaciones anteriores no resolvieron. Se usa
+[PP-StructureV3](https://www.paddleocr.ai/latest/en/version3.x/algorithm/PP-StructureV3/PP-StructureV3.html)
+en CPU (4 núcleos y límite 8 GiB); reconoce en español mediante
+[latin_PP-OCRv5_mobile_rec](https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec).
+El [manifiesto](../deploy/ocr/paddle/models.json) fija los diez modelos
+oficiales, revisión, tamaño y SHA-256 de cada archivo; la metadata y fichas
+de PaddlePaddle identifican licencia Apache-2.0 para cada juego de pesos.
+Incluye detector de página y bloques, detector de texto y lector latino,
+clasificador de tablas, SLANeXt con/sin cuadrícula, detectores de celdas
+RT-DETR y clasificador de orientación. Se desactivan fórmulas, gráficos,
+sellos y rotación; se habilita detector de regiones. La estructura se
+reconoce con cajas de celdas y OCR, no con etiquetas ni un LLM.
+La [imagen de ensayo](../deploy/ocr/paddle/Dockerfile) fija Python 3.12 por
+digest y los paquetes PaddleOCR 3.8.0, PaddleX 3.8.0 y PaddlePaddle 3.3.1,
+con [ruedas Linux amd64 fijadas por hash](../deploy/ocr/paddle/requirements.txt).
+No se instala ni se incorpora a KronRAG; la inferencia se ejecuta sin red,
+solo lectura del corpus sintético; no se publica la imagen.
+
+Se conservan el orden de bloques inferido y las celdas literales del HTML.
+Tablas ambiguas, combinadas, irregulares o ausentes no se rellenan: se
+cuentan como fallos. El ensayo mide CER por cada clase, forma y contenido
+de tablas y celdas, tablas inesperadas, fallos, latencia por página y
+pico de memoria del contenedor. Señal de aceptación R8 sin modificaciones:
+CER ≤ 5 % en cada clase, 16/16 estructuras, sin tablas falsas y 40/40
+páginas procesadas. No prueba documentos reales ni constituye una selección
+de extractor hasta disponer de los resultados. La imagen aislada y su
+coste de instalación se evalúan antes de pensar en integración.
+
+
+Primer intento de ejecución ([CI 52772048550](https://github.com/Blandskron/KronRAG/actions/runs/52772048550)):
+Docling completó las 40 páginas y la imagen Paddle se construyó e inició
+sus modelos fijados. PP-StructureV3 falló antes de devolver la primera
+página: el detector solicitó 22 481 141 760 bytes de memoria, por encima
+del límite de 8 GiB. No se obtuvo ninguna predicción del candidato.
+La configuración [PaddleX 3.8.0](https://github.com/PaddlePaddle/PaddleX/blob/v3.8.0/paddlex/configs/pipelines/PP-StructureV3.yaml)
+permite por defecto hasta 4000 píxeles en el detector. Se fija ahora el
+límite máximo de 960 píxeles mediante la
+[API oficial 3.8.0](https://github.com/PaddlePaddle/PaddleOCR/blob/v3.8.0/paddleocr/_pipelines/pp_structurev3.py),
+tanto para OCR general como para OCR de tablas. Es una corrección de
+recursos, no ajuste basado en predicciones. Se preservan rasterización
+a 200 dpi, corpus, control, pesos, límite de memoria y todos los criterios.
+El artefacto parcial 18250227382 (SHA-256
+`5a03ada6f0f126c0eb9894579b9104517d2fc647c73d75110a07771382711c86`)
+no acredita R8.

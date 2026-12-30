@@ -1,0 +1,39 @@
+name: OCR independiente PP-StructureV3
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/compare_paddle_ocr.py'
+      - 'deploy/ocr_fifth_corpus.py'
+      - 'deploy/ocr/paddle/**'
+      - 'tests/test_ocr_paddle.py'
+      - '.github/workflows/ocr-paddle-comparison.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ocr-paddle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.12.8"
+      - run: |
+          nproc
+          free -h
+          df -h
+          uv run --locked python -m deploy.compare_paddle_ocr ocr-paddle-comparison
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: ocr-paddle-comparison
+          path: |
+            ocr-paddle-comparison/ocr-fifth-report.json
+            ocr-paddle-comparison/corpus.json
+          retention-days: 30
