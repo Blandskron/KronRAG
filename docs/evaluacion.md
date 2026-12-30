@@ -672,3 +672,61 @@ cita (también los aceptados por el umbral), latencia separada y coste de
 proveedor cero (no incluye cómputo). R7 requiere ≥80 % detección y ≤5 % de
 falsos rechazos en cada conjunto. Un acierto en estos sintéticos no equivale
 a aceptación de la imagen final ni justifica activación automática.
+
+
+#### Resultado de contestabilidad extractiva (PR #56)
+
+[CI real 52707922445](https://github.com/Blandskron/KronRAG/actions/runs/52707922445),
+commit de prueba `15e1192310eed78383e7d8b833ceb341b0e4cb85`, tres runners x86_64,
+4 hilos por lector. Los 240 casos terminaron, 120 de ajuste y 120 de prueba,
+sin unknown. El entorno CPython 3.12 usa Torch 2.9.1+cpu,
+Transformers 4.57.3, tokenizers 0.22.2 y Hub 0.36.0 (rueda oficial con huella
+fijada; los intentos fallidos previos no produjeron inferencias). Las seis
+comprobaciones CI habituales también pasaron. **R7 no cumple en ningún
+conjunto**; la mejora del lector no autoriza una política de producto.
+
+| Conjunto | Umbral (solo ajuste) | Detectadas ajuste/prueba (n=20 cada uno) | Falsos rechazos ajuste/prueba (n=20 cada uno) | Unknown prueba (n=40) | Citas exactas / aceptadas exactas (n=20) | Recall@10 documento/pasaje | nDCG documento/pasaje prueba |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Empresa | 0,9951620239559049 | 17/20 / 20/20 (100%) | 1/20 / 3/20 (15%) | 0 | 14 / 12 | 1,00 / 1,00 | 1,0000 / 1,0000 |
+| Comercial | 0,9953353151347797 | 17/20 / 19/20 (95%) | 1/20 / 2/20 (10%) | 0 | 18 / 16 | 1,00 / 1,00 | 0,9531 / 0,9531 |
+| Cursos | 0,49332050484931345 | 8/20 / 7/20 (35%) | 1/20 / 0/20 (0%) | 0 | 9 / 9 | 1,00 / 1,00 | 0,9631 / 0,9631 |
+
+En los dos primeros conjuntos se supera el mínimo de detección, pero se
+rechazan demasiadas preguntas que sí tienen respuesta. En cursos se
+conservan las contestables pero no se detectan suficientes ausencias.
+Se necesita simultáneamente ≥80% y ≤5%, en cada corte de prueba; no se
+promedian resultados ni se reajusta el umbral tras ver las etiquetas.
+La cita exacta es una comprobación literal y anotada, no una garantía
+de veracidad de una respuesta generada. El recall no mide contestabilidad.
+
+| Línea base semántica | Umbral (ajuste) | Detección (ajuste/prueba) | Falsos rechazos (ajuste/prueba) |
+|---|---:|---:|---:|
+| Empresa | 0,8276060000000001 | 8/20 / 7/20 | 1/20 / 4/20 |
+| Comercial | 0,8080420000000001 | 5/20 / 4/20 | 1/20 / 3/20 |
+| Cursos | 0,8057900000000001 | 4/20 / 2/20 | 1/20 / 0/20 |
+
+| Conjunto | Ensayo (s) | Recuperación p50/p95 prueba (ms) | Lector p50/p95 prueba (ms) | Total p50/p95 prueba (ms) |
+|---|---:|---:|---:|---:|
+| Empresa | 50,46 | 28,790 / 40,395 | 491,397 / 542,140 | 522,410 / 568,321 |
+| Comercial | 77,79 | 28,838 / 38,628 | 820,495 / 912,261 | 850,618 / 938,685 |
+| Cursos | 46,83 | 25,370 / 35,963 | 449,572 / 484,948 | 479,957 / 515,642 |
+
+Coste de proveedor USD 0; no incluye cómputo. Percentiles no aditivos,
+latencia medida en corpus pequeño sin concurrencia de R10. No comparar
+como una aceleración controlada frente a otros corpus o runners.
+
+Artefactos con curvas, casos, citas, dependencias y huellas (retención CI):
+
+- [Empresa](https://github.com/Blandskron/KronRAG/actions/runs/52707922445/artifacts/18222836726) SHA256 `57c1d65786e71de9300ecd8ad0ffb77d3c71dc2a2df0b5ca43005cfef9d975a9`; corpus `d32eb7446019a86394277d1a23e27aaa86d8c1b70aa880d39bf5288b760b4c8e`.
+- [Comercial](https://github.com/Blandskron/KronRAG/actions/runs/52707922445/artifacts/18222816698) SHA256 `a1380068143452dd8f970e496ba3ae3abce07f9f2b76ec49d71879e49ae50063`; corpus `8e895ab4be9e8361fd1953a980ac3ddc6a8f742798bf61d3ed7ca88d847bff38`.
+- [Cursos](https://github.com/Blandskron/KronRAG/actions/runs/52707922445/artifacts/18222753518) SHA256 `f5936712106f3d29bc522e0ff5c709fd3f1990c35f32d7eddce4775254bbc691`; corpus `9e297f469e906c14e631f89abb4cdd1a5c873e3fec255c4b2956496926f86fe0`.
+
+**Decisión:** mantener `unknown` sin un perfil calibrado y no incorporar
+el lector a la imagen. T6-24 y R7 continúan abiertos. Una futura señal
+puede combinar la respuesta nula con evidencia de correspondencia
+pregunta-entidad y suficiencia del tramo, pero deberá predefinirse y
+validarse en conjuntos nuevos independientes (incluyendo negativos de
+entidad equivocada, atributo faltante y contradicción). No seleccionar
+umbrales ni características con los resultados de prueba ya observados.
+Se puede avanzar con las tareas independientes de rendimiento T5-10 y OCR
+T3-14 sin cerrar R7.

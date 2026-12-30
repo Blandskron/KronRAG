@@ -470,7 +470,13 @@ también falla en los tres nuevos cortes (0% detección con umbral elegido en aj
 con p95 total de 12,8–19,9 s en CPU. No se adopta el verificador ni se cambia la
 política. Siguiente ensayo con una señal de respuesta nula extractiva, pesos
 verificados y un nuevo conjunto reservado; sin reutilizar las pruebas ni bajar
-umbrales. T6-24 sigue abierta.
+umbrales. El [ensayo extractivo](evaluacion.md#resultado-de-contestabilidad-extractiva-pr-56)
+tampoco supera R7: detecta 100%, 95% y 35% con falsos rechazos del 15%, 10%
+y 0%, respectivamente. Aunque el p95 total es 0,52–0,94 s en corpus pequeño,
+no cumple ambos requisitos por dominio ni se adopta como política ni modelo
+de imagen. Una futura señal debe evaluar suficiencia de la cita y
+correspondencia pregunta-entidad con nuevo conjunto reservado. Se mantiene
+ADR-36 y el estado unknown; T6-24 sigue abierta.
 
 ### ADR-38
 
