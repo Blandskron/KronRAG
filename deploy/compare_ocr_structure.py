@@ -213,6 +213,7 @@ def docling_preset(
     preset: str,
     lang: str,
     trace: Path | None,
+    layout: str | None = None,
 ) -> tuple[str, list[list[list[str]]], str]:
     before = len(trace.read_text().splitlines()) if trace else 0
     with path.open("rb") as file:
@@ -221,7 +222,7 @@ def docling_preset(
             files={"files": (path.name, file, "application/pdf")},
             data={
                 "from_formats": "pdf",
-                "to_formats": ["text", "html"],
+                "to_formats": ["json"] if layout else ["text", "html"],
                 "image_export_mode": "placeholder",
                 "do_ocr": "true",
                 "force_ocr": "true",
@@ -239,6 +240,13 @@ def docling_preset(
     if trace and len(trace.read_text().splitlines()) <= before:
         raise ValueError("No se ejecutó Tesseract CLI con el idioma spa.")
     document = body.get("document") or {}
+    if layout:
+        geometry_data = document.get("json_content")
+        if isinstance(geometry_data, str):
+            geometry_data = json.loads(geometry_data)
+        if not isinstance(geometry_data, dict):
+            raise ValueError("Docling no entregó el JSON de layout.")
+        return layout_regions(layout, path, geometry_data, body["status"])
     html = document.get("html_content") or ""
     grids = table_grids(html)
     soup = BeautifulSoup(html, "html.parser")
@@ -248,6 +256,48 @@ def docling_preset(
         else document.get("text_content") or ""
     )
     return text, grids, body["status"]
+
+
+def layout_regions(
+    name: str, path: Path, document: dict[str, Any], status: str
+) -> tuple[str, list[list[list[str]]], str]:
+    temporary = docker("exec", name, "mktemp", "-d")
+    try:
+        output = f"{temporary}/page"
+        docker(
+            "exec",
+            name,
+            "pdftoppm",
+            "-r",
+            "200",
+            "-singlefile",
+            "-png",
+            f"/corpus/{path.name}",
+            output,
+        )
+        result = subprocess.run(
+            [
+                "docker",
+                "exec",
+                "-i",
+                name,
+                "python",
+                "/experiment/deploy/ocr_layout.py",
+                f"{output}.png",
+            ],
+            input=json.dumps(document),
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=600,
+        )
+        found = json.loads(result.stdout)
+        if "error" in found:
+            print(f"Layout rechazado: {found['error']}", flush=True)
+            raise ValueError("Geometría de layout inválida.")
+    finally:
+        docker("exec", name, "rm", "-r", "--", temporary)
+    return found["text"], found["grids"], status
 
 
 def ready(name: str) -> str:
@@ -327,10 +377,14 @@ def measure(
     return {"pages": rows, "summary": stats}
 
 
-def main(folder: Path, corpus_only: bool, third: bool = False) -> None:
+def main(folder: Path, corpus_only: bool, third: bool = False, fourth: bool = False) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     corpus = folder / "corpus"
-    if third:
+    if fourth:
+        from deploy.ocr_fourth_corpus import render_fourth
+
+        cases = render_fourth(corpus)
+    elif third:
         from deploy.ocr_third_corpus import render_third
 
         cases = render_third(corpus)
@@ -352,7 +406,7 @@ def main(folder: Path, corpus_only: bool, third: bool = False) -> None:
         ("tesseract_raw", tesseract),
         ("tesseract_geometry", geometry),
     ]
-    if third:
+    if third or fourth:
         engines.append(("tesseract_regions", partial(geometry, regions=True)))
     for label, engine in engines:
         with running(
@@ -479,8 +533,46 @@ exec /usr/bin/tesseract "$@"
                     "if d.metadata['Name'].lower().startswith('docling')])",
                 ),
             )
+            if fourth and preset == "easyocr":
+                with running(
+                    TESSERACT,
+                    "--network=none",
+                    "--env",
+                    "OMP_THREAD_LIMIT=4",
+                    "--volume",
+                    f"{corpus.resolve()}:/corpus:ro",
+                    "--volume",
+                    f"{ROOT / 'deploy'}:/experiment/deploy:ro",
+                    "--env",
+                    "PYTHONPATH=/experiment",
+                    "--entrypoint",
+                    "sleep",
+                    command=("infinity",),
+                ) as reader:
+                    results["docling_layout_tesseract"] = measure(
+                        cases,
+                        corpus,
+                        partial(
+                            docling_preset, url, preset=preset, lang=lang, trace=None, layout=reader
+                        ),
+                    )
+                    results["docling_layout_tesseract"].update(
+                        version=DOCLING,
+                        preset=preset,
+                        language="spa",
+                        reader_version=docker(
+                            "exec", reader, "tesseract", "--version"
+                        ).splitlines()[0],
+                        peak_memory_bytes=memory_peak(name),
+                        reader_peak_memory_bytes=memory_peak(reader),
+                        packages=results[label]["packages"],
+                    )
     fonts: tuple[Path, ...] = (FONT, SERIF)
-    if third:
+    if fourth:
+        from deploy.ocr_fourth_corpus import FONTS
+
+        fonts = FONTS
+    elif third:
         from deploy.ocr_third_corpus import FONTS
 
         fonts = FONTS
@@ -488,7 +580,7 @@ exec /usr/bin/tesseract "$@"
         "commit": os.environ.get("GITHUB_SHA", "local"),
         "architecture": platform.machine(),
         "cpu_limit": 4,
-        "corpus_protocol": "third-regions" if third else "second",
+        "corpus_protocol": "fourth-layout" if fourth else "third-regions" if third else "second",
         "license_document_sha256": {
             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted(folder.glob("*-copyright.txt"))
@@ -523,6 +615,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--corpus-only", action="store_true")
-    parser.add_argument("--third", action="store_true")
+    protocol = parser.add_mutually_exclusive_group()
+    protocol.add_argument("--third", action="store_true")
+    protocol.add_argument("--fourth", action="store_true")
     args = parser.parse_args()
-    main(args.folder, args.corpus_only, args.third)
+    main(args.folder, args.corpus_only, args.third, args.fourth)

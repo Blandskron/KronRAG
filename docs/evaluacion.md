@@ -730,3 +730,32 @@ entidad equivocada, atributo faltante y contradicción). No seleccionar
 umbrales ni características con los resultados de prueba ya observados.
 Se puede avanzar con las tareas independientes de rendimiento T5-10 y OCR
 T3-14 sin cerrar R7.
+
+#### Cuarto patrón reservado: layout más OCR (protocolo)
+
+El cuarto ensayo mantiene 40 facsímiles de una página PDF sin texto nativo
+(12 simples, 12 a dos columnas, 16 tablas: ocho con cuadrícula, cuatro con
+líneas horizontales y cuatro sin bordes). Nuevos textos, códigos, importes,
+tipografías, tamaños, alineaciones y posiciones; incluye celdas vacías y
+multilínea no fusionadas. El [generador](../deploy/ocr_fourth_corpus.py) conserva
+etiquetas y huellas en el informe; ningún lector recibe esas etiquetas.
+
+Se comparan los cinco candidatos del tercer ensayo y uno nuevo:
+[layout de Docling](https://github.com/docling-project/docling-serve/blob/main/docs/usage.md)
+con preset EasyOCR, exportación JSON y reconocimiento Tesseract spa de cada
+región. Lee el árbol de contenido en su orden y usa únicamente las coordenadas
+de región y de celda del modelo; convierte puntos de página origen superior
+o inferior a píxeles del raster. No usa el texto del modelo en el candidato
+híbrido. Lee cada posición de tabla y conserva las cadenas vacías.
+No inventa celdas si faltan coordenadas, hay fusiones, regiones inválidas
+o referencias duplicadas; se contabiliza el fallo. El lector está en
+contenedor sin red y solo tiene los PDF y código, no las respuestas.
+No se ajusta la geometría viendo las etiquetas del cuarto corpus.
+
+Criterios anteriores intactos: CER ≤ 5 % en cada una de las tres clases,
+todas las tablas con forma correcta y sin tabla falsa. Se cuentan además
+celdas y tablas exactas, fallos, latencia, memoria de los dos procesos y tamaño
+de ambas imágenes, huellas y licencias de paquetes instalados; no equivale
+a validar las licencias de pesos concretos de Docling. No se activa el
+extractor hasta superar R8 y revisar licencias. Las comparaciones anteriores
+no se sobrescriben. El ensayo conserva el digest de Docling de las pruebas previas.
