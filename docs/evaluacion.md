@@ -588,3 +588,56 @@ en producto. La CI conserva las huellas del corpus, fuentes, datos de español
 y licencias de paquetes Debian concretos; las licencias de pesos de Docling
 son independientes de la licencia del código y deberán verificarse antes de
 seleccionar esa opción. Sin publicación ni redistribución de modelos.
+
+### Resultado del tercer patrón OCR (30-12-2026)
+
+[CI real del PR #54](https://github.com/Blandskron/KronRAG/actions/runs/52683638034),
+trabajo 163043446404, commit de CI `2679115674978fd87f6bbc0f03ebef3a2652e2d3`,
+con el candidato y patrón fijados en f8e58b97.
+[Artefacto con informe, etiquetas y licencias de paquetes](https://github.com/Blandskron/KronRAG/actions/runs/52683638034/artifacts/18213697554):
+SHA-256 `7ba0ebe100cf7ab1749a1de802d3793302b396d1982c676cb1afc2a817d23a6c`.
+Las cinco opciones completaron 40/40, todas sin tablas inesperadas. Son medidas
+sintéticas en CPU, 4 hilos y 8 GB de límite, no evidencia de producción.
+
+| Motor | CER total | Simple | Columnas | Tabla | Cuadrícula | Horizontal | Sin bordes | Forma | Tabla exacta | Celdas exactas | p50 ms | Total s | Pico bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| tesseract_raw | 9.5609 % | 0.1793 % | 11.8341 % | 19.2419 % | 2.8133 % | 1.2920 % | 63.3259 % | 0/16 | 0/16 | 0/410 | 880.65 | 35.29 | 99782656 |
+| tesseract_geometry | 9.5609 % | 0.1793 % | 11.8341 % | 19.2419 % | 2.8133 % | 1.2920 % | 63.3259 % | 8/16 | 3/16 | 172/410 | 1157.91 | 44.91 | 117960704 |
+| tesseract_regions | 4.7804 % | 0.1793 % | 11.8485 % | 1.0095 % | 0.8951 % | 1.5504 % | 0.7424 % | 10/16 | 6/16 | 227/410 | 1716.36 | 79.45 | 115556352 |
+| docling_easyocr | 5.1157 % | 3.3772 % | 3.5416 % | 9.7651 % | 9.8039 % | 10.0775 % | 9.4284 % | 14/16 | 8/16 | 329/410 | 12032.12 | 501.24 | 7868661760 |
+| docling_tesseract | 6.5217 % | 2.0771 % | 2.1451 % | 18.9122 % | 28.0904 % | 9.4746 % | 11.0616 % | 10/16 | 3/16 | 210/410 | 2034.05 | 116.98 | 1850773504 |
+
+**Forma y celdas por tipo** (forma/casos y celdas correctas/total):
+
+| Motor | Cuadrícula | Horizontal | Sin bordes |
+|---|---|---|---|
+| tesseract_raw | 0/8; 0/195 | 0/4; 0/96 | 0/4; 0/119 |
+| tesseract_geometry | 8/8; 172/195 | 0/4; 0/96 | 0/4; 0/119 |
+| tesseract_regions | 8/8; 189/195 | 1/4; 18/96 | 1/4; 20/119 |
+| docling_easyocr | 8/8; 184/195 | 4/4; 90/96 | 2/4; 55/119 |
+| docling_tesseract | 4/8; 55/195 | 4/4; 92/96 | 2/4; 63/119 |
+
+Tesseract 5.5.0 (Debian 5.5.0-1+b1), tesseract-ocr-spa 1:4.1.0-2,
+poppler-utils 25.03.0-5+deb13u4. Imagen base 557362551 bytes; imagen OCR
+679891984 bytes; datos tessdata 16974361 bytes. Docling Serve 1.21.0, digest
+`sha256:32b3de41f325f93c1dd35907cd9147fa35df9f7c5abc86eb2788b6bda7ce6d10`,
+Docling 2.96.1, docling-ibm-models 3.13.2, imagen 8843625951 bytes.
+El preset Tesseract de Docling registró 40 llamadas al CLI con español.
+
+**R8 no se cumple en ninguna variante.** La lectura regional baja CER total a
+4,7804 % (aproximadamente la mitad del control) y CER de tablas a 1,0095 %,
+pero en dos columnas queda en 11,8485 % y solo 10/16 tablas conservan
+la forma completa. Docling EasyOCR distingue mejor la estructura (14/16)
+y las columnas (3,5416 %), pero en tablas el CER llega a 9,7651 %.
+Las tablas sin bordes son el punto débil de ambos enfoques. No confundimos
+un CER bajo con reconstrucción correcta: faltan celdas o sus posiciones.
+No se puede elegir extractor ni declarar T3-14/T3-07/T3-15 completadas.
+
+Próximo candidato razonable: usar un detector de layout y estructura para
+delimitar columnas y celdas (sin referencias de evaluación) y leer cada región
+con Tesseract. Resolver el orden de lectura de columnas y separar detección
+estructural de OCR de textos. Medir un patrón independiente distinto que
+incluya celdas vacías/multilínea, alineaciones y tablas sin bordes. Revisar
+licencias de artefactos concretos antes de seleccionarlo. No ajustar los
+umbrales ni los patrones de los tres ensayos observados. Este experimento
+no instala ni publica pesos ni modifica el extractor en uso.
