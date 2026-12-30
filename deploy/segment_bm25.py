@@ -1,13 +1,17 @@
 """Ensayo T5-10: bloques por segmento. Solo en una base efímera, sin migración de producto."""
 
 import argparse
+import hashlib
 import json
 import os
 import tempfile
 import time
 import uuid
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
+from types import SimpleNamespace
 from typing import Any, cast
 
 import psycopg
@@ -21,7 +25,11 @@ from kronrag.core.db import engine, transaction
 from kronrag.retrieval import lexical, lexical_packed
 from kronrag.stores import Hit, Visibility
 
-VARIANTS = ("actual", "segmentos")
+VARIANTS = ("actual", "segmentos", "cache-fria", "cache-caliente")
+CACHE_BYTES = 64 * 1024**2
+CACHE_ENTRIES = 8192
+ManifestKey = tuple[uuid.UUID, uuid.UUID, str, int, int, bytes]
+CacheKey = tuple[uuid.UUID, uuid.UUID, int, bytes]
 DOCUMENTS_PER_SEGMENT = 128
 
 # La agrupación inicial por ACL es únicamente una pista de localidad. La autorización
@@ -44,6 +52,7 @@ BUILD = (
     """CREATE TABLE segment_posting (
         organization_id uuid NOT NULL, index_id uuid NOT NULL,
         lexeme text NOT NULL, segment bigint NOT NULL, df bigint NOT NULL, data bytea NOT NULL,
+        digest bytea GENERATED ALWAYS AS (sha256(data)) STORED,
         PRIMARY KEY (organization_id, index_id, lexeme, segment),
         CHECK (df > 0 AND octet_length(data) = df * 16)
     )""",
@@ -100,7 +109,7 @@ def build(organization: uuid.UUID, index: uuid.UUID, size: int = DOCUMENTS_PER_S
         )
         session.execute(
             text("""
-                INSERT INTO segment_posting
+                INSERT INTO segment_posting (organization_id, index_id, lexeme, segment, df, data)
                 SELECT p.organization_id, p.index_id, p.lexeme, m.segment,
                     sum(p.df), string_agg(p.data, ''::bytea ORDER BY p.document_id)
                 FROM lexical_posting p JOIN segment_member m
@@ -167,24 +176,231 @@ def segment_sql(statement: str) -> str:
     )
 
 
+class ByteCache:
+    """Solo bytes derivados inmutables del ensayo; nunca decisiones de acceso."""
+
+    def __init__(self, byte_limit: int = CACHE_BYTES, entry_limit: int = CACHE_ENTRIES):
+        self.byte_limit, self.entry_limit = byte_limit, entry_limit
+        if byte_limit < 0 or entry_limit < 0:
+            raise ValueError("Límite inválido.")
+        self._data: OrderedDict[CacheKey, bytes] = OrderedDict()
+        self._bytes = 0
+        self._peak = 0
+        self._lock = Lock()
+
+    def get(self, key: CacheKey) -> bytes | None:
+        with self._lock:
+            data = self._data.get(key)
+            if data is not None:
+                self._data.move_to_end(key)
+            return data
+
+    def put(self, key: CacheKey, data: bytes) -> None:
+        if len(data) != key[2] * 16 or hashlib.sha256(data).digest() != key[3]:
+            raise RuntimeError("Bloque distinto del manifiesto autorizado.")
+        if len(data) > self.byte_limit or self.entry_limit == 0:
+            return
+        with self._lock:
+            if key in self._data:
+                self._data.move_to_end(key)
+                return
+            while self._data and (
+                self._bytes + len(data) > self.byte_limit or len(self._data) >= self.entry_limit
+            ):
+                _, evicted = self._data.popitem(last=False)
+                self._bytes -= len(evicted)
+            self._data[key] = data
+            self._bytes += len(data)
+            self._peak = max(self._peak, self._bytes)
+
+    def stats(self) -> dict[str, int]:
+        with self._lock:
+            return {"bytes": self._bytes, "peak_bytes": self._peak, "entries": len(self._data)}
+
+
+def manifest_sql(query: str) -> str:
+    """Mismo CTE de autorización; solo los segmentos completos devuelven su huella."""
+    if "matches AS MATERIALIZED" not in query:
+        return query
+    query = segment_sql(query)
+    query = query.replace(
+        "SELECT p.lexeme, p.df, p.data\n            FROM segment_posting",
+        "SELECT p.lexeme, p.df, NULL::bytea AS data, p.segment, p.digest\n"
+        "            FROM segment_posting",
+    ).replace(
+        "SELECT p.lexeme, p.df, p.data\n            FROM lexical_posting",
+        "SELECT p.lexeme, p.df, p.data, NULL::bigint AS segment, NULL::bytea AS digest\n"
+        "            FROM lexical_posting",
+    )
+    split = "), packed AS ("
+    if split not in query or "p.segment, p.digest" not in query:
+        raise RuntimeError("Cambió el contrato del manifiesto.")
+    return (
+        query.split(split)[0]  # noqa: S608 — SQL fijo del motor, sin parámetros interpolados
+        + """)
+        SELECT t.ready AND b.fits AS usable, t.n, t.mean,
+               m.lexeme, m.df, m.data, m.segment, m.digest
+        FROM totals t CROSS JOIN budget b
+        LEFT JOIN matches m ON t.ready AND b.fits
+        ORDER BY m.lexeme, m.segment NULLS LAST
+    """
+    )
+
+
+def manifest_rows(
+    session: Session, query: str, params: dict[str, Any], cache: ByteCache
+) -> tuple[Rows, dict[str, int]]:
+    # Ambas lecturas se ejecutan en la misma instantánea RR de sample. Cada clave
+    # procede del manifiesto autorizado recién consultado, también para los hits.
+    raw = session.execute(text(query), params).all()
+    first = raw[0]
+    stats = {"hits": 0, "misses": 0, "loaded_bytes": 0, "partial_bytes": 0}
+    if not first.usable:
+        return Rows(
+            [SimpleNamespace(usable=False, n=first.n, mean=first.mean, df=None, data=None)]
+        ), stats
+    blocks: dict[ManifestKey, bytes] = {}
+    missing: list[ManifestKey] = []
+    for row in raw:
+        if row.segment is None:
+            stats["partial_bytes"] += len(row.data or b"")
+            continue
+        key = (
+            params["organization_id"],
+            params["index_id"],
+            row.lexeme,
+            row.segment,
+            row.df,
+            bytes(row.digest),
+        )
+        data = cache.get((key[0], key[1], key[4], key[5]))
+        if data is None:
+            missing.append(key)
+            stats["misses"] += 1
+        else:
+            blocks[key] = data
+            stats["hits"] += 1
+    if missing:
+        # No se reciben claves del exterior ni se hace lectura de un segmento no
+        # autorizado. La instantánea y las huellas ligan esta lectura al manifiesto.
+        found = session.execute(
+            text("""
+                SELECT p.lexeme, p.segment, p.df, p.digest, p.data
+                FROM segment_posting p JOIN
+                    unnest(CAST(:lexemes AS text[]), CAST(:segments AS bigint[]),
+                           CAST(:dfs AS bigint[]), CAST(:digests AS bytea[]))
+                    AS m(lexeme, segment, df, digest)
+                    USING (lexeme, segment, df, digest)
+                WHERE p.organization_id = :organization_id AND p.index_id = :index_id
+            """),
+            {
+                **params,
+                "lexemes": [k[2] for k in missing],
+                "segments": [k[3] for k in missing],
+                "dfs": [k[4] for k in missing],
+                "digests": [k[5] for k in missing],
+            },
+        )
+        expected = set(missing)
+        for row in found:
+            key = (
+                params["organization_id"],
+                params["index_id"],
+                row.lexeme,
+                row.segment,
+                row.df,
+                bytes(row.digest),
+            )
+            if key not in expected:
+                raise RuntimeError("Bloque fuera del manifiesto.")
+            data = bytes(row.data)
+            cache.put((key[0], key[1], key[4], key[5]), data)
+            blocks[key] = data
+            stats["loaded_bytes"] += len(data)
+            expected.remove(key)
+        if expected:
+            raise RuntimeError("Bloques autorizados ausentes.")
+    grouped: dict[str, list[bytes]] = {}
+    dfs: dict[str, int] = {}
+    for row in raw:
+        if row.df is None:
+            continue
+        data = (
+            bytes(row.data)
+            if row.segment is None
+            else blocks[
+                (
+                    params["organization_id"],
+                    params["index_id"],
+                    row.lexeme,
+                    row.segment,
+                    row.df,
+                    bytes(row.digest),
+                )
+            ]
+        )
+        grouped.setdefault(row.lexeme, []).append(data)
+        dfs[row.lexeme] = dfs.get(row.lexeme, 0) + row.df
+    return Rows(
+        [
+            SimpleNamespace(
+                usable=True, n=first.n, mean=first.mean, df=dfs[lexeme], data=b"".join(parts)
+            )
+            for lexeme, parts in grouped.items()
+        ]
+        or [SimpleNamespace(usable=True, n=first.n, mean=first.mean, df=None, data=None)]
+    ), stats
+
+
 class SegmentProfile(Profile):
-    def __init__(self, session: Session, variant: str, visibility: Visibility, *, explain: bool):
+    def __init__(
+        self,
+        session: Session,
+        variant: str,
+        visibility: Visibility,
+        *,
+        explain: bool,
+        cache: ByteCache | None = None,
+    ):
         super().__init__(session, "actual", visibility, explain=explain)
-        self.segmented = variant == "segmentos"
+        self.segmented = variant != "actual"
+        self.cache = cache
+        self.cache_stats: dict[str, int] = {}
 
     def execute(self, statement: Any, params: dict[str, Any]) -> Rows:
+        if self.cache is not None and "matches AS MATERIALIZED" in statement.text:
+            query = manifest_sql(statement.text)
+            if self.explain:
+                self.plans["blocks"] = self.session.scalar(
+                    text("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + query), params
+                )
+            started = time.perf_counter()
+            rows, self.cache_stats = manifest_rows(self.session, query, params, self.cache)
+            self.stages["blocks"] = (time.perf_counter() - started) * 1000
+            self.occurrences = sum(row.df or 0 for row in rows)
+            return rows
         if self.segmented:
             statement = text(segment_sql(statement.text))
         return super().execute(statement, params)
 
 
 def sample(
-    index: uuid.UUID, scope: Visibility, query: str, variant: str, *, explain: bool = False
+    index: uuid.UUID,
+    scope: Visibility,
+    query: str,
+    variant: str,
+    *,
+    explain: bool = False,
+    cache: ByteCache | None = None,
 ) -> tuple[list[Hit], dict[str, Any], dict[str, Any]]:
+    if variant == "cache-fria":
+        cache = ByteCache()
+    if variant == "cache-caliente" and cache is None:
+        raise ValueError("La prueba caliente requiere un almacén explícito.")
     started = time.perf_counter()
     with transaction() as session:
         session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
-        profile = SegmentProfile(session, variant, scope, explain=explain)
+        profile = SegmentProfile(session, variant, scope, explain=explain, cache=cache)
         ranking = lexical_packed.search(
             cast(Session, profile), index, "simple", query, limit=50, visibility=scope
         )
@@ -198,6 +414,7 @@ def sample(
             "occurrences": profile.occurrences,
             "candidates": profile.candidates,
             "fallback": profile.fallback,
+            "cache": profile.cache_stats,
         },
         profile.plans,
     )
@@ -213,6 +430,20 @@ def measure(
     query_count: int = 50,
     concurrencies: tuple[int, ...] = (1, 10, 50),
 ) -> None:
+    shared_cache = ByteCache()
+
+    def compare_sample(
+        scope: Visibility, q: str, variant: str, *, explain: bool = False
+    ) -> tuple[list[Hit], dict[str, Any], dict[str, Any]]:
+        return sample(
+            index,
+            scope,
+            q,
+            variant,
+            explain=explain,
+            cache=shared_cache if variant == "cache-caliente" else None,
+        )
+
     scopes = {
         "publica": Visibility(organization),
         "ana": Visibility(organization, ("ana",)),
@@ -231,7 +462,7 @@ def measure(
     for variant in VARIANTS:
         for name, scope in scopes.items():
             matched = [
-                equivalent(expected, sample(index, scope, q, variant)[0])
+                equivalent(expected, compare_sample(scope, q, variant)[0])
                 for q, expected in zip(questions, references[name], strict=True)
             ]
             report["equivalence"][f"{variant}/{name}"] = all(matched)
@@ -239,8 +470,8 @@ def measure(
                 output.write_text(json.dumps(report, indent=2) + "\n")
                 raise RuntimeError(f"Ranking distinto: {variant}/{name}")
         for kind, question in (("comun", questions[0]), ("rara", questions[1])):
-            report["plans"][f"{variant}/{kind}"] = sample(
-                index, scopes["publica"], question, variant, explain=True
+            report["plans"][f"{variant}/{kind}"] = compare_sample(
+                scopes["publica"], question, variant, explain=True
             )[2]
     for kind, indices in (
         ("comun", list(range(0, len(questions), 2))),
@@ -255,7 +486,7 @@ def measure(
                     i = indices[number % len(indices)]
                     started = time.perf_counter()
                     try:
-                        found, row, _ = sample(index, scopes["publica"], questions[i], variant)
+                        found, row, _ = compare_sample(scopes["publica"], questions[i], variant)
                         if not equivalent(references["publica"][i], found):
                             raise RuntimeError("Ranking distinto en carga")
                         return {**row, "status": 200, "ids": [str(x.chunk_id) for x in found]}
@@ -277,10 +508,25 @@ def measure(
                     "concurrency": concurrency,
                     **aggregate(results, time.perf_counter() - started),
                 }
+                result["cache"] = {
+                    key: sum(row.get("cache", {}).get(key, 0) for row in results)
+                    for key in ("hits", "misses", "loaded_bytes", "partial_bytes")
+                }
                 report["measurements"].append(result)
                 print("SEGMENTO_CARGA", json.dumps(result), flush=True)
                 output.write_text(json.dumps(report, indent=2) + "\n")
+    report["cache"] = {
+        **shared_cache.stats(),
+        "byte_limit": CACHE_BYTES,
+        "entry_limit": CACHE_ENTRIES,
+    }
     report["postgres_peak_cgroup_bytes"] = pg_memory()
+    try:
+        import resource
+
+        report["python_peak_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+    except ImportError:
+        report["python_peak_rss_bytes"] = None
     output.write_text(json.dumps(report, indent=2) + "\n")
     print(
         "SEGMENTO_RESULTADO",
