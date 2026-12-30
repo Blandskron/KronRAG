@@ -1,0 +1,282 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Cámara fotográfica Patio",
+    "facts": [
+      "La cámara Patio X2 tiene un sensor de 24 megapíxeles.",
+      "La caja incluye una correa de algodón.",
+      "La batería alcanza 350 fotografías.",
+      "La garantía del obturador es de dos años."
+    ],
+    "answers": [
+      "24 megapíxeles",
+      "correa de algodón",
+      "350 fotografías",
+      "dos años"
+    ],
+    "positive": [
+      "¿Qué resolución tiene el sensor de la Patio X2?",
+      "¿Qué correa se incluye al comprarla?",
+      "¿Cuántas fotografías alcanza la batería?",
+      "¿Cuánto dura la garantía del obturador?"
+    ],
+    "negative": [
+      "¿Qué resolución tiene el sensor de la Patio X3?",
+      "¿Qué estuche se incluye al comprarla?",
+      "¿Cuánto tarda en cargarse la batería?",
+      "¿Cuánto dura la garantía del sensor?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Plan lavandería Fresia",
+    "facts": [
+      "El plan Fresia prepagado cubre 14 prendas por semana.",
+      "La bolsa de retiro es de tela impermeable.",
+      "Las entregas se efectúan el sábado antes del mediodía.",
+      "La reparación de cierres tiene un valor de 2.400 pesos."
+    ],
+    "answers": [
+      "14 prendas",
+      "tela impermeable",
+      "sábado antes del mediodía",
+      "2.400 pesos"
+    ],
+    "positive": [
+      "¿Cuántas prendas semanales cubre el plan prepagado Fresia?",
+      "¿De qué material es la bolsa de retiro?",
+      "¿Cuándo se entregan las prendas?",
+      "¿Cuánto cuesta reparar un cierre?"
+    ],
+    "negative": [
+      "¿Cuántas prendas semanales cubre el plan básico Fresia?",
+      "¿De qué material son las perchas?",
+      "¿Cuándo se retiran las prendas?",
+      "¿Cuánto cuesta reemplazar un botón?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Taller torno Antuco",
+    "facts": [
+      "La inscripción al taller de torno Antuco cuesta 38.000 pesos.",
+      "El torno disponible tiene disco de 28 centímetros.",
+      "El precio incluye arcilla blanca.",
+      "La sesión individual dura 110 minutos."
+    ],
+    "answers": [
+      "38.000 pesos",
+      "28 centímetros",
+      "arcilla blanca",
+      "110 minutos"
+    ],
+    "positive": [
+      "¿Cuál es el precio de inscripción al taller Antuco?",
+      "¿Qué diámetro tiene el disco del torno?",
+      "¿Qué tipo de arcilla está incluido?",
+      "¿Cuánto dura la sesión individual?"
+    ],
+    "negative": [
+      "¿Cuál es el precio de inscripción al taller de esmalte?",
+      "¿Qué altura tiene el torno?",
+      "¿Qué esmalte está incluido?",
+      "¿Cuánto dura la sesión grupal?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Maleta Cordón",
+    "facts": [
+      "La maleta Cordón 55 tiene capacidad de 39 litros.",
+      "El cierre es de combinación de tres cifras.",
+      "La cubierta exterior es de policarbonato.",
+      "Se incluyen cuatro ruedas dobles."
+    ],
+    "answers": [
+      "39 litros",
+      "tres cifras",
+      "policarbonato",
+      "cuatro ruedas dobles"
+    ],
+    "positive": [
+      "¿Cuántos litros admite la maleta Cordón 55?",
+      "¿De cuántas cifras es la combinación del cierre?",
+      "¿De qué material es la cubierta exterior?",
+      "¿Qué tipo de ruedas incluye la maleta?"
+    ],
+    "negative": [
+      "¿Cuántos litros admite la maleta Cordón 65?",
+      "¿De cuántas cifras es el código de identificación?",
+      "¿De qué material es el forro interior?",
+      "¿Qué tipo de asa incluye la maleta?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Visita al huerto Níspero",
+    "facts": [
+      "La visita diurna del huerto Níspero comienza a las 10:35.",
+      "El itinerario incluye una degustación de peras.",
+      "Las entradas se retiran en la puerta C.",
+      "La tarifa de acompañante adulto es de 6.200 pesos."
+    ],
+    "answers": [
+      "10:35",
+      "degustación de peras",
+      "puerta C",
+      "6.200 pesos"
+    ],
+    "positive": [
+      "¿A qué hora comienza la visita diurna de Níspero?",
+      "¿Qué degustación forma parte del itinerario?",
+      "¿Dónde se retiran las entradas?",
+      "¿Cuánto paga un acompañante adulto?"
+    ],
+    "negative": [
+      "¿A qué hora comienza la visita nocturna de Níspero?",
+      "¿Qué desayuno forma parte del itinerario?",
+      "¿Dónde se devuelve el equipo de visita?",
+      "¿Cuánto paga un acompañante infantil?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Cafetera Estepa",
+    "facts": [
+      "La cafetera Estepa E7 dispone de depósito de 1,4 litros.",
+      "La presión de extracción alcanza 15 bar.",
+      "Se entrega un filtro reutilizable.",
+      "La desconexión automática ocurre tras nueve minutos."
+    ],
+    "answers": [
+      "1,4 litros",
+      "15 bar",
+      "filtro reutilizable",
+      "nueve minutos"
+    ],
+    "positive": [
+      "¿Qué capacidad tiene el depósito de la Estepa E7?",
+      "¿Qué presión alcanza al extraer café?",
+      "¿Qué filtro viene con la cafetera?",
+      "¿Cuándo se desconecta automáticamente?"
+    ],
+    "negative": [
+      "¿Qué capacidad tiene el depósito de la Estepa E9?",
+      "¿Qué presión alcanza al vaporizar leche?",
+      "¿Qué molino viene con la cafetera?",
+      "¿Cuándo termina el precalentamiento?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Servicio de reparación Laurel",
+    "facts": [
+      "La reparación de pantalla del modelo Laurel 4 tiene tarifa de 69.500 pesos.",
+      "La evaluación técnica se entrega en 24 horas hábiles.",
+      "El taller otorga seis meses de garantía de mano de obra.",
+      "La pieza retirada se devuelve dentro de una bolsa sellada."
+    ],
+    "answers": [
+      "69.500 pesos",
+      "24 horas hábiles",
+      "seis meses",
+      "bolsa sellada"
+    ],
+    "positive": [
+      "¿Cuánto cuesta reparar la pantalla del Laurel 4?",
+      "¿En cuánto tiempo entregan la evaluación?",
+      "¿Cuánto dura la garantía de mano de obra?",
+      "¿Cómo se entrega la pieza retirada?"
+    ],
+    "negative": [
+      "¿Cuánto cuesta reparar la pantalla del Laurel 6?",
+      "¿En cuánto tiempo entregan el teléfono reparado?",
+      "¿Cuánto dura la garantía de las piezas?",
+      "¿Cómo se entrega el teléfono reparado?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Ruta fluvial Mirlo",
+    "facts": [
+      "El embarque de la ruta Mirlo parte del muelle siete.",
+      "El viaje de ida tarda 95 minutos.",
+      "La cubierta dispone de 22 asientos reservados.",
+      "Se proporciona un chaleco por pasajero."
+    ],
+    "answers": [
+      "muelle siete",
+      "95 minutos",
+      "22 asientos reservados",
+      "un chaleco"
+    ],
+    "positive": [
+      "¿De qué muelle sale la ruta Mirlo?",
+      "¿Cuánto tarda el trayecto de ida?",
+      "¿Cuántos asientos reservados tiene la cubierta?",
+      "¿Qué equipo se proporciona por pasajero?"
+    ],
+    "negative": [
+      "¿De qué muelle sale la ruta Cisne?",
+      "¿Cuánto tarda el trayecto de regreso?",
+      "¿Cuántos asientos accesibles tiene la cubierta?",
+      "¿Qué comida se proporciona por pasajero?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Suscripción de semillas",
+    "facts": [
+      "La caja mensual Olivillo contiene ocho variedades de semillas.",
+      "La guía de cultivo está disponible en formato impreso.",
+      "El envío se realiza el día 12 de cada mes.",
+      "El plan anual tiene un descuento del 11 por ciento."
+    ],
+    "answers": [
+      "ocho variedades",
+      "formato impreso",
+      "día 12 de cada mes",
+      "11 por ciento"
+    ],
+    "positive": [
+      "¿Cuántas variedades contiene la caja mensual Olivillo?",
+      "¿En qué formato se entrega la guía de cultivo?",
+      "¿Cuándo se efectúa el envío?",
+      "¿Qué descuento tiene el plan anual?"
+    ],
+    "negative": [
+      "¿Cuántas variedades contiene la caja trimestral Olivillo?",
+      "¿En qué formato se entrega la factura?",
+      "¿Cuándo se cobra la suscripción?",
+      "¿Qué descuento tiene el plan semestral?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Bicicleta plegable Queltehue",
+    "facts": [
+      "La Queltehue Mini usa un marco de acero cromado.",
+      "El cambio trasero ofrece ocho velocidades.",
+      "La bolsa para transporte se vende por separado.",
+      "El peso máximo para el ciclista es de 105 kilogramos."
+    ],
+    "answers": [
+      "acero cromado",
+      "ocho velocidades",
+      "por separado",
+      "105 kilogramos"
+    ],
+    "positive": [
+      "¿De qué material es el marco de la Queltehue Mini?",
+      "¿Cuántas velocidades ofrece el cambio trasero?",
+      "¿Se incluye la bolsa de transporte o se vende aparte?",
+      "¿Qué peso máximo admite para el ciclista?"
+    ],
+    "negative": [
+      "¿De qué material es el marco de la Queltehue Max?",
+      "¿Cuántas velocidades ofrece el cambio delantero?",
+      "¿Se incluye el casco o se vende aparte?",
+      "¿Qué peso máximo admite en el portaequipajes?"
+    ]
+  }
+]

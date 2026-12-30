@@ -1,0 +1,282 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Laboratorio de acústica",
+    "facts": [
+      "La práctica de resonancia se realiza con un diapasón de 440 hercios.",
+      "El protocolo exige tres mediciones consecutivas.",
+      "El registro de resultados se entrega en una planilla ODS.",
+      "La supervisión comienza a las 14:50."
+    ],
+    "answers": [
+      "440 hercios",
+      "tres mediciones",
+      "planilla ODS",
+      "14:50"
+    ],
+    "positive": [
+      "¿Qué frecuencia tiene el diapasón de resonancia?",
+      "¿Cuántas mediciones consecutivas se piden?",
+      "¿En qué formato se entrega el registro?",
+      "¿A qué hora comienza la supervisión?"
+    ],
+    "negative": [
+      "¿Qué frecuencia tiene el generador de ondas?",
+      "¿Cuántos instrumentos se piden?",
+      "¿En qué formato se entrega el informe final?",
+      "¿A qué hora concluye la supervisión?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Seminario de patrimonio",
+    "facts": [
+      "La primera sesión sobre mosaicos se impartirá el 3 de mayo.",
+      "El material de lectura es un inventario de monumentos.",
+      "El producto final es una ficha de catalogación.",
+      "La presentación individual dura siete minutos."
+    ],
+    "answers": [
+      "3 de mayo",
+      "inventario de monumentos",
+      "ficha de catalogación",
+      "siete minutos"
+    ],
+    "positive": [
+      "¿Qué fecha tiene la primera sesión de mosaicos?",
+      "¿Qué se debe leer para la sesión?",
+      "¿Qué producto final se prepara?",
+      "¿Cuánto dura la presentación individual?"
+    ],
+    "negative": [
+      "¿Qué fecha tiene la primera sesión de cerámica?",
+      "¿Qué video se debe ver para la sesión?",
+      "¿Qué producto intermedio se prepara?",
+      "¿Cuánto dura la presentación grupal?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Práctica de óptica",
+    "facts": [
+      "El montaje utiliza una lente convergente de 150 milímetros.",
+      "La pantalla está montada en un soporte magnético.",
+      "Se anotan las posiciones en centímetros.",
+      "La actividad debe realizarse en parejas."
+    ],
+    "answers": [
+      "150 milímetros",
+      "soporte magnético",
+      "centímetros",
+      "en parejas"
+    ],
+    "positive": [
+      "¿Cuál es la distancia focal de la lente convergente?",
+      "¿Cómo se sostiene la pantalla?",
+      "¿En qué unidad se anotan las posiciones?",
+      "¿Cómo se agrupan los participantes?"
+    ],
+    "negative": [
+      "¿Cuál es la distancia focal de la lente divergente?",
+      "¿Cómo se sostiene la fuente?",
+      "¿En qué unidad se anotan las intensidades?",
+      "¿Cómo se elige a los participantes?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Curso de edición documental",
+    "facts": [
+      "El editor recomendado en la unidad inicial es Scribus.",
+      "El diseño usa una página de tamaño A5.",
+      "La tipografía base es Liberation Serif.",
+      "La consigna exige entregar un archivo PDF."
+    ],
+    "answers": [
+      "Scribus",
+      "A5",
+      "Liberation Serif",
+      "archivo PDF"
+    ],
+    "positive": [
+      "¿Qué editor se recomienda al inicio?",
+      "¿Qué tamaño tiene la página del diseño?",
+      "¿Qué tipografía se usa como base?",
+      "¿Qué archivo exige la consigna de entrega?"
+    ],
+    "negative": [
+      "¿Qué editor se recomienda en la unidad avanzada?",
+      "¿Qué tamaño tiene la página de la portada?",
+      "¿Qué tipografía se usa en los títulos?",
+      "¿Qué archivo exige la consigna de edición?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Taller de astronomía de campo",
+    "facts": [
+      "La observación del cúmulo comienza a las 21:40.",
+      "La sesión utiliza un ocular de 25 milímetros.",
+      "El cuaderno de campo incluye un croquis de la constelación.",
+      "El grupo se reúne junto a la cúpula Este."
+    ],
+    "answers": [
+      "21:40",
+      "25 milímetros",
+      "croquis de la constelación",
+      "cúpula Este"
+    ],
+    "positive": [
+      "¿A qué hora se inicia la observación del cúmulo?",
+      "¿Qué longitud focal tiene el ocular?",
+      "¿Qué dibujo se incluye en el cuaderno?",
+      "¿En qué lugar se reúne el grupo?"
+    ],
+    "negative": [
+      "¿A qué hora se inicia la observación lunar?",
+      "¿Qué diámetro tiene el objetivo?",
+      "¿Qué fotografía se incluye en el cuaderno?",
+      "¿En qué lugar se guarda el telescopio?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Laboratorio de botánica",
+    "facts": [
+      "El ensayo de germinación de avena exige 18 semillas.",
+      "El sustrato lleva arena lavada.",
+      "El riego se aplica cada dos días.",
+      "El gráfico solicitado muestra altura frente a tiempo."
+    ],
+    "answers": [
+      "18 semillas",
+      "arena lavada",
+      "cada dos días",
+      "altura frente a tiempo"
+    ],
+    "positive": [
+      "¿Cuántas semillas exige el ensayo de avena?",
+      "¿Qué se incorpora al sustrato?",
+      "¿Cada cuánto se aplica el riego?",
+      "¿Qué variables muestra el gráfico solicitado?"
+    ],
+    "negative": [
+      "¿Cuántas semillas exige el ensayo de trigo?",
+      "¿Qué fertilizante se incorpora al sustrato?",
+      "¿Cada cuánto se cambia el sustrato?",
+      "¿Qué variables muestra la tabla solicitada?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Curso de restauración digital",
+    "facts": [
+      "La unidad de reducción de ruido usa Audacity.",
+      "La frecuencia de muestreo indicada es de 48 kilohercios.",
+      "La exportación se realiza en WAV sin compresión.",
+      "La revisión de pares se abre el miércoles."
+    ],
+    "answers": [
+      "Audacity",
+      "48 kilohercios",
+      "WAV sin compresión",
+      "miércoles"
+    ],
+    "positive": [
+      "¿Qué programa se usa para reducir ruido?",
+      "¿Qué frecuencia de muestreo se indica?",
+      "¿En qué formato se exporta la grabación?",
+      "¿Qué día comienza la revisión de pares?"
+    ],
+    "negative": [
+      "¿Qué programa se usa para editar video?",
+      "¿Qué frecuencia de corte se indica?",
+      "¿En qué formato se entrega la transcripción?",
+      "¿Qué día termina la revisión de pares?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Módulo de estadística aplicada",
+    "facts": [
+      "El ejercicio inicial emplea una muestra de 26 observaciones.",
+      "Se pide representar un diagrama de caja.",
+      "El intervalo de confianza requerido es del 90 por ciento.",
+      "Los cálculos se explican en un cuaderno Jupyter."
+    ],
+    "answers": [
+      "26 observaciones",
+      "diagrama de caja",
+      "90 por ciento",
+      "cuaderno Jupyter"
+    ],
+    "positive": [
+      "¿Cuántas observaciones usa el ejercicio inicial?",
+      "¿Qué representación se solicita?",
+      "¿Qué nivel de confianza se requiere?",
+      "¿Dónde deben explicarse los cálculos?"
+    ],
+    "negative": [
+      "¿Cuántas observaciones usa el examen final?",
+      "¿Qué representación se solicita en el ejercicio siguiente?",
+      "¿Qué nivel de significación se requiere?",
+      "¿Dónde deben explicarse las conclusiones finales?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Seminario de museografía",
+    "facts": [
+      "La maqueta de la sala Brisa utiliza escala 1:25.",
+      "La cartela principal se imprime en papel mate.",
+      "La actividad se expone durante doce minutos.",
+      "El docente de seguimiento es Camila Soto."
+    ],
+    "answers": [
+      "1:25",
+      "papel mate",
+      "doce minutos",
+      "Camila Soto"
+    ],
+    "positive": [
+      "¿Qué escala tiene la maqueta de Brisa?",
+      "¿En qué papel se imprime la cartela?",
+      "¿Cuánto dura la exposición de la actividad?",
+      "¿Quién es la docente de seguimiento?"
+    ],
+    "negative": [
+      "¿Qué escala tiene la maqueta de Aurora?",
+      "¿En qué papel se imprime el catálogo?",
+      "¿Cuánto dura la ronda de preguntas?",
+      "¿Quién es la coordinadora del seminario?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Laboratorio de programación gráfica",
+    "facts": [
+      "El proyecto de partículas se desarrolla con p5.js.",
+      "El lienzo inicial mide 640 por 480 píxeles.",
+      "El ejemplo usa una paleta de cinco colores.",
+      "La entrega se realiza mediante un enlace al repositorio."
+    ],
+    "answers": [
+      "p5.js",
+      "640 por 480 píxeles",
+      "cinco colores",
+      "enlace al repositorio"
+    ],
+    "positive": [
+      "¿Con qué biblioteca se hace el proyecto de partículas?",
+      "¿Qué dimensiones tiene el lienzo inicial?",
+      "¿Cuántos colores utiliza la paleta?",
+      "¿Cómo se entrega el proyecto?"
+    ],
+    "negative": [
+      "¿Con qué biblioteca se hace el proyecto de audio?",
+      "¿Qué dimensiones tiene la imagen de exportación?",
+      "¿Cuántos colores utiliza el fondo?",
+      "¿Cómo se entrega la memoria escrita?"
+    ]
+  }
+]
