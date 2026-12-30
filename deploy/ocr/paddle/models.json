@@ -1,0 +1,272 @@
+{
+  "layout_detection": {
+    "name": "PP-DocLayout_plus-L",
+    "revision": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "71ad672ce4071f97eded25c22f9c452180d034b8bd7ffad91a1f53843fb189a0",
+        "bytes": 7121
+      },
+      "config.json": {
+        "sha256": "adc92346e7ecc5d54dc9ed224c754c9237f56e5d88b0c9208db08cb315d66c09",
+        "bytes": 6074
+      },
+      "inference.json": {
+        "sha256": "99bd09c0a1b9e88d35c65c305b91711d98055fc94b4a6eecd50da02e04729384",
+        "bytes": 1081621
+      },
+      "inference.pdiparams": {
+        "sha256": "24ca3e2e442164505e250deef59f7ee9a54ea12dd32875c9cd6155d959dc97da",
+        "bytes": 129307978
+      },
+      "inference.yml": {
+        "sha256": "d60f782a16f96afb27e8280399899a94c3e9ffc694ffb2f913ea00af1c522f1e",
+        "bytes": 1838
+      }
+    }
+  },
+  "region_detection": {
+    "name": "PP-DocBlockLayout",
+    "revision": "f270657da59d956ab69ffc2c4722fe1f557bf17b",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "b3b4c774584539a8196a51370af6970cae3a3562f36364fde5bb1d1c229201b5",
+        "bytes": 3668
+      },
+      "config.json": {
+        "sha256": "77b3ed49207f2e36f3973c59c23343b4d26ce993749f15b69452fc04941658d7",
+        "bytes": 5684
+      },
+      "inference.json": {
+        "sha256": "abea237f1e53d3dc3bf7ea1321dfebe78552a6070e567dfc94028b622fd575e8",
+        "bytes": 1081363
+      },
+      "inference.pdiparams": {
+        "sha256": "0ab733dcabfee41517b68b37fde4c696129b88096a93f8b9d8feaa43c27c8942",
+        "bytes": 128841073
+      },
+      "inference.yml": {
+        "sha256": "3d3d5035825b1a2de3348c646e463798d85b9f8c7c5155a81757172261036e1b",
+        "bytes": 1619
+      }
+    }
+  },
+  "text_detection": {
+    "name": "PP-OCRv5_server_det",
+    "revision": "ca867c897ecbca8873081573a802ad70d499cb94",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "4fd4cf7c6fc3239ede7274c3877e7a0c4424ffa7f56b2775e4e7961c24b1f107",
+        "bytes": 15912
+      },
+      "config.json": {
+        "sha256": "436bf19010fe3879477e8599a870a0ec8ccd14ca39056805ec4ed20ab318ec04",
+        "bytes": 2871
+      },
+      "inference.json": {
+        "sha256": "af5876933d8806a1b50d895867e0781e135cd92ff37381992828fc8d1b842d28",
+        "bytes": 402480
+      },
+      "inference.pdiparams": {
+        "sha256": "183146fe9d9910352f68482f623bcbbb9fa7b9e8fa1463b9ad288cef00524d2d",
+        "bytes": 87932887
+      },
+      "inference.yml": {
+        "sha256": "28fb721efc3634fc8aa677e474b9602cb815a91cf569ef357a7a553d7b3ce685",
+        "bytes": 903
+      }
+    }
+  },
+  "text_recognition": {
+    "name": "latin_PP-OCRv5_mobile_rec",
+    "revision": "ab2cd5cc5fa6309be2e5acdfe66eca2c2c127d57",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "897e932f55386124163c5d051ee42a7481fad52ea447c9e3b009d22e5424bada",
+        "bytes": 7085
+      },
+      "config.json": {
+        "sha256": "e0f5ccc44fe86254956f27746058bc4cf88d86145668cecf22ba5dd962483c80",
+        "bytes": 17742
+      },
+      "inference.json": {
+        "sha256": "820b2ee8e5072de5156c3d55124c2b03c82ef278d59f453f857c0789bacb4da1",
+        "bytes": 217712
+      },
+      "inference.pdiparams": {
+        "sha256": "53cdc8b481a7394bb108f96d0fb3432b0a8f392e22c7d18f06dbb2d42b8b25f9",
+        "bytes": 7965915
+      },
+      "inference.yml": {
+        "sha256": "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84",
+        "bytes": 6817
+      }
+    }
+  },
+  "table_classification": {
+    "name": "PP-LCNet_x1_0_table_cls",
+    "revision": "2fa6323e7dab88fa883081db1460995f46af2922",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "ab8d4e04a6d2d5adeae5efeed08fe3b33d1bda8f363116ce1bea8d1c22fbca38",
+        "bytes": 11629
+      },
+      "config.json": {
+        "sha256": "3ba2c2754d073d0e91b54fa11bcfff987dead2f94d7a8d3d57c1804071b176ab",
+        "bytes": 2539
+      },
+      "inference.json": {
+        "sha256": "43401e76ed7b0e34787533016ea4ec9193d5b5964c3f948991fc5b531651ef33",
+        "bytes": 104441
+      },
+      "inference.pdiparams": {
+        "sha256": "d0224afd9cfddf22da17407c6c78491baaa1f25922fbb312c9b0d2037c802db0",
+        "bytes": 6743918
+      },
+      "inference.yml": {
+        "sha256": "891b1f4b0ccddaf6aca0fce8c8a38e5ab5da9f62fb9adaa7c75e161ee03bb787",
+        "bytes": 762
+      }
+    }
+  },
+  "wired_table_structure_recognition": {
+    "name": "SLANeXt_wired",
+    "revision": "763069fcda6a065f2171753205a32bf899a88d15",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "6e5529b446ac4ece9afdbabc006407b849171921a0687665199ca6be06fdc504",
+        "bytes": 12912
+      },
+      "config.json": {
+        "sha256": "1379eb21de34e69e3c5e68492304751db7f139037487c2c62133cdb22233993d",
+        "bytes": 4948
+      },
+      "inference.json": {
+        "sha256": "5b872f08e74f628ca1db8405db147e82e6e0c7cb358e101fd01cdafc946632d8",
+        "bytes": 959302
+      },
+      "inference.pdiparams": {
+        "sha256": "ff0362a30f707fa7d27d8453c4396b992fca287377a42d01515bca6eeb3908f5",
+        "bytes": 364771513
+      },
+      "inference.yml": {
+        "sha256": "abbbd1b4dc6b1a2e9cd34c035514da53a1a6b1ec267292b0b8802025650a33bf",
+        "bytes": 2066
+      }
+    }
+  },
+  "wireless_table_structure_recognition": {
+    "name": "SLANeXt_wireless",
+    "revision": "1b73e05c752d2e0763b5d205846dec23122e5808",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "e931fc5d2be31ea6f8518d0b2285e1213b8d68d140380f3a8183763c37ead666",
+        "bytes": 13142
+      },
+      "config.json": {
+        "sha256": "af459c24c87f3af37d6515f4a875b120d5da53ae61152514e1831d80f21c3387",
+        "bytes": 4951
+      },
+      "inference.json": {
+        "sha256": "5b872f08e74f628ca1db8405db147e82e6e0c7cb358e101fd01cdafc946632d8",
+        "bytes": 959302
+      },
+      "inference.pdiparams": {
+        "sha256": "6bf0568e24638491c75920954a92583d8c0d46aa76a2a635fb2fa666ffb618ff",
+        "bytes": 364771513
+      },
+      "inference.yml": {
+        "sha256": "58d1d7fdffd3e58cfec98571b817ea012f2107d644bd4f8e4607fae84f1923a6",
+        "bytes": 2069
+      }
+    }
+  },
+  "wired_table_cells_detection": {
+    "name": "RT-DETR-L_wired_table_cell_det",
+    "revision": "e2bd53c06b3a815d86acbf5c6779dada58819cfe",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "400b7336ab11edafd5c00fb2ceff791f2e50bc99ccc7fbe3e3e48832ae97a463",
+        "bytes": 14392
+      },
+      "config.json": {
+        "sha256": "411eaf19f4cbdfcc5bf4da8aaf15eeb57e7e98213cb721cdb890ec0fa2c1930e",
+        "bytes": 5695
+      },
+      "inference.json": {
+        "sha256": "abea237f1e53d3dc3bf7ea1321dfebe78552a6070e567dfc94028b622fd575e8",
+        "bytes": 1081363
+      },
+      "inference.pdiparams": {
+        "sha256": "357321c2845f0a035e8d118622649685a3cdb89d28b09a64e45a5a3df7a9fedc",
+        "bytes": 128841073
+      },
+      "inference.yml": {
+        "sha256": "edf6d6180f2b9e3e666c744ee5ded38a72c6ef9056cd193250e3e55ba268acef",
+        "bytes": 1630
+      }
+    }
+  },
+  "wireless_table_cells_detection": {
+    "name": "RT-DETR-L_wireless_table_cell_det",
+    "revision": "25ca86356a601c877476bb0dcc5fd09153d9d64d",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "ddba71f68d0baeb0154ecfd7da506cf7a994403cd3628a56a6df80d1f60067a9",
+        "bytes": 15124
+      },
+      "config.json": {
+        "sha256": "cf38c6c63c0c5c5b1598c19019cd4d4e6af35a14667c6ec2656aeb215b7e97e1",
+        "bytes": 5698
+      },
+      "inference.json": {
+        "sha256": "abea237f1e53d3dc3bf7ea1321dfebe78552a6070e567dfc94028b622fd575e8",
+        "bytes": 1081363
+      },
+      "inference.pdiparams": {
+        "sha256": "c0f8c9ea07be8916ece73a8acf807bd21aed3ef11969b319c2dccb2406774c34",
+        "bytes": 128841073
+      },
+      "inference.yml": {
+        "sha256": "f2d0f00ea42aacc162f72a35cf54330e392a7d669e9a1b43896d3bd77a512621",
+        "bytes": 1633
+      }
+    }
+  },
+  "table_orientation_classify": {
+    "name": "PP-LCNet_x1_0_doc_ori",
+    "revision": "d3b95a6dff5fe8a94f2748e12b61cb26818a0df8",
+    "license": "apache-2.0",
+    "files": {
+      "README.md": {
+        "sha256": "e38ea9c16eba0e14e12216418085e8974481d7c0fc3aed4e7df5cf1869c2c97a",
+        "bytes": 6850
+      },
+      "config.json": {
+        "sha256": "e49f6be2fe4034232b05fb80d983a7b9bde4592d4a52812129c9a348057d3147",
+        "bytes": 2561
+      },
+      "inference.json": {
+        "sha256": "3580978602f309c3554508dd85d4fe09b73a7e0d80d7f9e63258f5b72c390c69",
+        "bytes": 104441
+      },
+      "inference.pdiparams": {
+        "sha256": "e8d6e7c5d264507e40e58a655779059d616b20d7441ea22047d829eb3931989c",
+        "bytes": 6754166
+      },
+      "inference.yml": {
+        "sha256": "9e195eb729a8173588cd0e8a852c8b373aa606e79e77b4ac7d8346f5426caf26",
+        "bytes": 766
+      }
+    }
+  }
+}

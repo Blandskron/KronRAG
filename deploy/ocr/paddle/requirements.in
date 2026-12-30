@@ -1,0 +1,7 @@
+paddlepaddle==3.3.1
+paddleocr[doc-parser]==3.8.0
+paddlex==3.8.0
+huggingface-hub @ https://files.pythonhosted.org/packages/cb/bd/1a875e0d592d447cbc02805fd3fe0f497714d6a2583f59d14fa9ebad96eb/huggingface_hub-0.36.0-py3-none-any.whl
+tokenizers==0.22.2
+fsspec==2026.6.0
+hf-xet==1.2.0
