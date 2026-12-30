@@ -512,6 +512,14 @@ El preset Tesseract de Docling se verificó con 40 llamadas CLI spa en cada
 comparación; pierde la forma en nueve tablas de la segunda y seis de la
 tercera. Se mantienen los umbrales. T3-14, T3-07 y T3-15 siguen abiertas;
 no se añade peso a la imagen base.
+La [quinta comparación](evaluacion.md#resultado-del-quinto-patrón-ocr-30-12-2026)
+de Docling EasyOCR y PP-StructureV3 tampoco cumple R8. Docling tiene
+CER ≤ 5 % en las tres clases, forma 13/16; Paddle consigue CER de
+columnas 0,3526 % pero CER de tablas 15,9257 %, forma 11/16 y 39/40
+páginas procesadas. El límite del detector permite completar el ensayo
+sin superar 8 GiB, no corrige las tablas. Se mantiene OCR opcional sin
+extractor seleccionado; no combinar ganadores a posteriori. Reabrir
+investigación solo con hipótesis materialmente nueva y corpus no visto.
 
 ### ADR-39
 

@@ -957,7 +957,6 @@ páginas procesadas. No prueba documentos reales ni constituye una selección
 de extractor hasta disponer de los resultados. La imagen aislada y su
 coste de instalación se evalúan antes de pensar en integración.
 
-
 Primer intento de ejecución ([CI 52772048550](https://github.com/Blandskron/KronRAG/actions/runs/52772048550)):
 Docling completó las 40 páginas y la imagen Paddle se construyó e inició
 sus modelos fijados. PP-StructureV3 falló antes de devolver la primera
@@ -973,3 +972,44 @@ a 200 dpi, corpus, control, pesos, límite de memoria y todos los criterios.
 El artefacto parcial 18250227382 (SHA-256
 `5a03ada6f0f126c0eb9894579b9104517d2fc647c73d75110a07771382711c86`)
 no acredita R8.
+
+
+#### Resultado del quinto patrón OCR (30-12-2026)
+
+[CI de comparación](https://github.com/Blandskron/KronRAG/actions/runs/52775963275),
+job 163352412592, commit de prueba `09315c9aea3af317c74f33b0d90b10e7d012b9c2`.
+Se ejecutó con la corrección de memoria, sin modificar los 40 casos
+ni los criterios. Pasaron las seis comprobaciones comunes y el OCR clásico.
+El [artefacto completo](https://github.com/Blandskron/KronRAG/actions/runs/52775963275/artifacts/18252059705)
+contiene el corpus y los resultados por página, ZIP SHA-256
+`1408213e3cb9aa59465436e3384f6e87ee19399b0ce84b65850042d2dc80c950`.
+
+| Candidato | CER simple | CER columnas | CER tablas | CER global | Éxito | Forma / exactas | Celdas exactas | Falsas |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| Docling EasyOCR | 3,9468 % | 4,1287 % | 1,9022 % | 3,4967 % | 40/40 | 13/16 / 11/16 | 351/410 | 0 |
+| PP-StructureV3 | 1,0370 % | 0,3526 % | 15,9257 % | 4,5593 % | 39/40 | 11/16 / 7/16 | 228/410 | 0 |
+
+| Tipo de tabla | Docling CER | Docling forma / exactas / celdas | Paddle CER | Paddle forma / exactas / celdas |
+|---|---:|---|---:|---|
+| Cuadrícula (8) | 1,1649 % | 8/8 / 7/8 / 200/201 | 0,1344 % | 8/8 / 7/8 / 200/201 |
+| Horizontales (4) | 3,6044 % | 3/4 / 3/4 / 93/111 | 29,3378 % | 2/4 / 0/4 / 19/111 |
+| Sin bordes (4) | 1,5511 % | 2/4 / 1/4 / 58/98 | 33,4854 % | 1/4 / 0/4 / 9/98 |
+
+| Candidato | p50 simple / columnas / tablas (ms) | p50 global (ms) | Tiempo total (s) | Pico memoria (bytes) | Imagen (bytes) |
+|---|---|---:|---:|---:|---:|
+| Docling | 22040,53 / 22048,53 / 23021,69 | 22042,53 | 877,61 | 7584464896 | 8843625951 |
+| Paddle | 20766,41 / 21305,89 / 28795,46 | 21696,94 | 964,46 | 5800161280 | 3325682202 |
+
+Paddle: construcción 80,46 s, arranque 5,02 s. Se mantienen versiones
+3.8.0/3.3.1/3.8.0 de PaddleOCR/PaddlePaddle/PaddleX. El fallo de memoria
+se resolvió en el entorno del ensayo; no acredita compatibilidad de
+producción ni una licencia de redistribución de todas las dependencias.
+
+**Decisión:** ninguno cumple R8. Docling obtiene CER ≤ 5 % en todas las
+clases, pero pierde tres formas; Paddle mejora lectura de columnas y
+reduce el peso, pero falla en tablas horizontales y sin bordes, y una
+página no se procesó. No seleccionar un extractor ni combinar ganadores
+por clase a partir de este conjunto reservado. No activar OCR ni cerrar
+T3-14, T3-07 o T3-15. Los cinco patrones independientes evidencian que una
+nueva comparación necesita una hipótesis materialmente diferente y un
+corpus nuevo; no repetir ajustes sobre las mismas pruebas.
