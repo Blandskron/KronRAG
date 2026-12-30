@@ -1,5 +1,6 @@
 """Comprueba el prototipo únicamente contra datos sintéticos y un PostgreSQL efímero."""
 
+import hashlib
 import json
 import uuid
 
@@ -7,7 +8,7 @@ import pytest
 from sqlalchemy import text
 
 from deploy.measure_bm25 import equivalent
-from deploy.segment_bm25 import build, run, sample, segment_sql
+from deploy.segment_bm25 import ByteCache, build, manifest_sql, run, sample, segment_sql
 from kronrag.core.db import transaction
 from kronrag.retrieval import lexical
 from kronrag.stores import Visibility
@@ -15,6 +16,37 @@ from kronrag.stores import Visibility
 
 def test_non_block_statement_unchanged():
     assert segment_sql("SELECT 1") == "SELECT 1"
+    assert manifest_sql("SELECT 1") == "SELECT 1"
+
+
+def test_byte_cache_bounds_namespace_digest_and_eviction():
+    owner, index = uuid.uuid4(), uuid.uuid4()
+
+    def key(data, org=owner, idx=index):
+        return org, idx, len(data) // 16, hashlib.sha256(data).digest()
+
+    cache = ByteCache(byte_limit=32, entry_limit=2)
+    a, b, c = b"a" * 16, b"b" * 16, b"c" * 16
+    cache.put(key(a), a)
+    cache.put(key(b), b)
+    assert cache.get(key(a)) == a
+    assert cache.get(key(a, org=uuid.uuid4())) is None
+    assert cache.get(key(a, idx=uuid.uuid4())) is None
+    assert cache.get(key(c)) is None
+    cache.put(key(c), c)
+    assert cache.get(key(b)) is None
+    assert cache.stats() == {"bytes": 32, "peak_bytes": 32, "entries": 2}
+    large = b"x" * 48
+    cache.put(key(large), large)
+    assert cache.get(key(large)) is None
+    with pytest.raises(RuntimeError, match="manifiesto"):
+        cache.put(key(a), b)
+    assert cache.get(key(a)) == a
+    one = ByteCache(byte_limit=100, entry_limit=1)
+    one.put(key(a), a)
+    one.put(key(b), b)
+    assert one.stats()["entries"] == 1
+    assert one.get(key(a)) is None
 
 
 @pytest.fixture
@@ -54,10 +86,14 @@ def test_segments_scope_revocation_dirty_rollback(api, organization, work, segme
         )
     build(owner, index, size=32)
 
-    def compare(scope, q="gato perro"):
+    cache = ByteCache()
+
+    def compare(scope, q="gato perro", variant="segmentos"):
         with transaction() as session:
             reference = lexical.search(session, index, "simple", q, limit=50, visibility=scope)
-        found, info, _ = sample(index, scope, q, "segmentos")
+        found, info, _ = sample(
+            index, scope, q, variant, cache=cache if variant == "cache-caliente" else None
+        )
         assert equivalent(reference, found)
         return found, info
 
@@ -70,8 +106,14 @@ def test_segments_scope_revocation_dirty_rollback(api, organization, work, segme
         Visibility(uuid.uuid4()),
     ):
         for q in ("gato perro", "CT202400123", "sin-coincidencias"):
-            compare(scope, q)
+            for variant in ("segmentos", "cache-fria", "cache-caliente"):
+                compare(scope, q, variant)
 
+    _, warm = compare(Visibility(owner), variant="cache-caliente")
+    assert warm["cache"]["hits"] > 0
+    assert warm["cache"]["misses"] == 0
+    _, denied = compare(Visibility(uuid.uuid4()), variant="cache-caliente")
+    assert denied["cache"]["hits"] == denied["cache"]["misses"] == 0
     # La ACL inicial no se usa para decidir visibilidad. Tras revocar un miembro
     # de un segmento mixto de forma dinámica, solo se recuperan los permitidos.
     with transaction() as session:
@@ -80,7 +122,11 @@ def test_segments_scope_revocation_dirty_rollback(api, organization, work, segme
         )
         assert session.scalar(text("SELECT valid FROM segment_state"))
     compare(Visibility(owner))
+    _, partial = compare(Visibility(owner), variant="cache-caliente")
+    assert partial["cache"]["hits"] == partial["cache"]["misses"] == 0
+    assert partial["cache"]["partial_bytes"] > 0
     compare(Visibility(owner, ("otro",)))
+    compare(Visibility(owner, ("otro",)), variant="cache-caliente")
     # Invalidación transaccional y rollback: no se reutiliza ningún segmento sucio.
     with transaction() as session:
         session.execute(text("UPDATE chunk SET length=length+1 WHERE document_id=:id"), {"id": doc})
@@ -94,6 +140,9 @@ def test_segments_scope_revocation_dirty_rollback(api, organization, work, segme
         assert not session.scalar(text("SELECT valid FROM segment_state"))
     _, info = compare(Visibility(owner, ("otro",)))
     assert info["fallback"]
+    _, dirty = compare(Visibility(owner, ("otro",)), variant="cache-caliente")
+    assert dirty["fallback"]
+    assert dirty["cache"]["hits"] == dirty["cache"]["misses"] == 0
 
 
 def test_segment_report_smoke(segment_experiment, tmp_path):
@@ -101,7 +150,12 @@ def test_segment_report_smoke(segment_experiment, tmp_path):
     run("repetido", output, count=40, base_count=2, query_count=2, concurrencies=(1,))
     report = json.loads(output.read_text())
     assert report["count_total"] == 60
-    assert len(report["equivalence"]) == 6
+    assert len(report["equivalence"]) == 12
     assert all(report["equivalence"].values())
-    assert len(report["measurements"]) == 4
+    assert len(report["measurements"]) == 8
     assert all(row["ok"] == row["requests"] == 2 for row in report["measurements"])
+    cold = [r for r in report["measurements"] if r["variant"] == "cache-fria"]
+    warm = [r for r in report["measurements"] if r["variant"] == "cache-caliente"]
+    assert sum(r["cache"]["misses"] for r in cold) > 0
+    assert sum(r["cache"]["hits"] for r in warm) > 0
+    assert report["cache"]["peak_bytes"] <= report["cache"]["byte_limit"]
