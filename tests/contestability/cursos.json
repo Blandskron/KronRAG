@@ -1,0 +1,222 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Taller de cartografía",
+    "facts": [
+      "El plano se orienta primero con la flecha de norte.",
+      "La cuadrícula del ejercicio emplea intervalos de 500 metros.",
+      "El informe indica la escala junto a la leyenda.",
+      "El alumnado contrasta coordenadas por parejas."
+    ],
+    "positive": [
+      "¿Qué elemento uso para orientar primero el plano?",
+      "¿Cada cuánto están separadas las líneas de la cuadrícula?",
+      "¿Dónde anoto la escala?",
+      "¿Cómo se organiza la verificación de coordenadas?"
+    ],
+    "negative": [
+      "¿Cuál es la longitud del recorrido del mapa?",
+      "¿Qué proyección cartográfica utilizan en el ejercicio?",
+      "¿Qué tamaño tiene el plano del ejercicio?",
+      "¿Qué instrumento se exige para medir la distancia?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Práctica de microscopía",
+    "facts": [
+      "La preparación se coloca con la etiqueta hacia la izquierda.",
+      "El objetivo de inicio es de cuatro aumentos.",
+      "La lente se limpia con papel óptico.",
+      "El cuaderno registra el orden de observación."
+    ],
+    "positive": [
+      "¿Hacia qué lado va la etiqueta?",
+      "¿Con qué aumento se empieza?",
+      "¿Qué material uso al limpiar la lente?",
+      "¿Qué orden debe anotarse en el cuaderno?"
+    ],
+    "negative": [
+      "¿Cuál es el aumento del objetivo final?",
+      "¿Qué colorante debe emplearse en la preparación?",
+      "¿Qué material de cubierta tiene la preparación?",
+      "¿Cuántas observaciones registra cada estudiante?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Curso de música digital",
+    "facts": [
+      "La sesión conserva las pistas originales en una carpeta Fuentes.",
+      "La mezcla de práctica emplea un metrónomo a 84 pulsos por minuto.",
+      "El archivo de intercambio es WAV.",
+      "El estudiante entrega una captura del medidor de nivel."
+    ],
+    "positive": [
+      "¿Dónde se conservan las pistas originales?",
+      "¿A qué tempo está el metrónomo?",
+      "¿Qué formato de intercambio se utiliza?",
+      "¿Qué captura entrega el estudiante?"
+    ],
+    "negative": [
+      "¿Cuál es la frecuencia de muestreo del WAV?",
+      "¿Cuántos minutos dura la mezcla final?",
+      "¿Cuántas pistas originales tiene la sesión?",
+      "¿Cuál es el nivel límite del medidor?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Laboratorio de tejido",
+    "facts": [
+      "La muestra de prueba se monta con doce puntos.",
+      "Las agujas se guardan con las puntas protegidas.",
+      "El patrón incluye una marca al final de cada fila.",
+      "La revisión se realiza sobre una fotografía plana."
+    ],
+    "positive": [
+      "¿Cuántos puntos se montan para la muestra?",
+      "¿Cómo se guardan las agujas?",
+      "¿Dónde está la marca de referencia del patrón?",
+      "¿Cómo debe ser la fotografía para revisión?"
+    ],
+    "negative": [
+      "¿De qué fibra debe ser el hilo?",
+      "¿Qué diámetro tienen las agujas?",
+      "¿Cuántas filas tiene la muestra?",
+      "¿Qué fecha se entrega la fotografía?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Práctica de acuarela",
+    "facts": [
+      "La primera capa se aplica con el papel húmedo.",
+      "Se usa un pincel redondo para el contorno.",
+      "El trabajo se identifica con código del módulo.",
+      "Las pruebas de color se dejan secar antes de comparar."
+    ],
+    "positive": [
+      "¿En qué estado está el papel al aplicar la primera capa?",
+      "¿Qué forma de pincel se usa en el contorno?",
+      "¿Con qué código identifico mi trabajo?",
+      "¿Cuándo comparamos las pruebas de color?"
+    ],
+    "negative": [
+      "¿Qué gramaje debe tener el papel?",
+      "¿Cuál es la duración de la práctica?",
+      "¿Qué pigmento se emplea en el contorno?",
+      "¿Cuántas capas debe tener el trabajo?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Taller de fotografía estenopeica",
+    "facts": [
+      "La cámara del ejercicio usa una caja de cartón negra.",
+      "El orificio se ubica en el centro de la tapa.",
+      "La bitácora registra la hora de exposición.",
+      "El negativo se identifica antes del revelado."
+    ],
+    "positive": [
+      "¿De qué material es la caja de la cámara?",
+      "¿Dónde está situado el orificio?",
+      "¿Qué dato temporal debe anotarse en la bitácora?",
+      "¿Cuándo debe identificarse el negativo?"
+    ],
+    "negative": [
+      "¿Qué diámetro exacto debe tener el orificio?",
+      "¿Cuántos segundos dura la exposición recomendada?",
+      "¿Qué tipo de reactivos requiere el revelado?",
+      "¿Qué longitud de cartón se necesita para la caja?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Laboratorio de sedimentación",
+    "facts": [
+      "El alumnado coloca grava en el fondo del cilindro.",
+      "La segunda capa contiene arena lavada.",
+      "El docente fotografía el cilindro al final de la jornada.",
+      "Los resultados se ordenan por identificador de muestra."
+    ],
+    "positive": [
+      "¿Qué material va en el fondo?",
+      "¿Qué material forma la segunda capa?",
+      "¿Quién hace la foto final?",
+      "¿Por qué identificador se organizan los resultados?"
+    ],
+    "negative": [
+      "¿Qué cantidad de arena se debe colocar?",
+      "¿Cuál es la altura del cilindro?",
+      "¿Cuál es el diámetro del cilindro?",
+      "¿Cuánto tiempo transcurre entre cada capa?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Curso de títeres",
+    "facts": [
+      "El títere de mano se construye sobre una plantilla ovalada.",
+      "Los ojos se sujetan con hilo de algodón.",
+      "La escena de práctica usa una pantalla de tela.",
+      "Cada grupo registra un ensayo sin público."
+    ],
+    "positive": [
+      "¿Qué forma tiene la plantilla?",
+      "¿Con qué se fijan los ojos?",
+      "¿De qué material es la pantalla de práctica?",
+      "¿Cómo debe ser el ensayo registrado?"
+    ],
+    "negative": [
+      "¿Cuántos minutos dura la escena de práctica?",
+      "¿Cuántos integrantes tiene cada grupo?",
+      "¿Qué color deben tener los ojos?",
+      "¿Qué día se presenta la escena final?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Práctica de orientación nocturna",
+    "facts": [
+      "La brújula se sostiene alejada del poste metálico.",
+      "El punto de regreso está marcado con una luz amarilla.",
+      "Los equipos anotan el rumbo en el cuaderno de campo.",
+      "La señal de fin consiste en dos silbatos cortos."
+    ],
+    "positive": [
+      "¿De qué objeto se mantiene separada la brújula?",
+      "¿Qué color tiene la señal de regreso?",
+      "¿Dónde registran el rumbo?",
+      "¿Cómo se anuncia el final?"
+    ],
+    "negative": [
+      "¿Cuál es la distancia hasta el punto de regreso?",
+      "¿Qué rumbo inicial deben seguir los equipos?",
+      "¿Cuántos puntos de control tiene el recorrido?",
+      "¿Qué hora comienza la orientación?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Laboratorio de sombras",
+    "facts": [
+      "La linterna del experimento se sitúa en el soporte fijo.",
+      "La pantalla de observación es de papel translúcido.",
+      "Cada posición de la figura se marca con una etiqueta numerada.",
+      "El informe compara los contornos a partir de fotografías."
+    ],
+    "positive": [
+      "¿Dónde se coloca la linterna?",
+      "¿De qué material es la pantalla?",
+      "¿Cómo se marca cada posición?",
+      "¿Qué material se usa para comparar contornos?"
+    ],
+    "negative": [
+      "¿Cuántos lúmenes tiene la linterna?",
+      "¿Qué separación hay entre linterna y pantalla?",
+      "¿Qué forma geométrica debe tener la figura?",
+      "¿Cuántas fotografías debe incluir el informe?"
+    ]
+  }
+]

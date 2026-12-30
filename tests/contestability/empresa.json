@@ -1,0 +1,222 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Etiquetado de activos",
+    "facts": [
+      "Cada escáner recibe una etiqueta naranja al salir de la bodega.",
+      "El custodio coteja el número de serie cada trimestre.",
+      "Los lectores de códigos averiados se guardan en el armario E4.",
+      "La baja requiere una fotografía de la etiqueta."
+    ],
+    "positive": [
+      "¿De qué color identifican los escáneres al entregarlos?",
+      "¿Cada cuánto controla el custodio la serie?",
+      "¿Dónde dejan los lectores que no funcionan?",
+      "¿Qué evidencia acompaña el retiro definitivo?"
+    ],
+    "negative": [
+      "¿Cuánto cuesta reponer una etiqueta naranja?",
+      "¿Cuál es el plazo para reparar un lector del armario E4?",
+      "¿Qué número de serie tiene el último escáner entregado?",
+      "¿Quién autoriza la baja del escáner?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Sala de muestras",
+    "facts": [
+      "Las muestras de adhesivo se conservan a 19 grados Celsius.",
+      "El registrador se calibra los martes.",
+      "La llave de la sala se recoge en el puesto Beta.",
+      "Los visitantes firman un acuerdo de manipulación antes de entrar."
+    ],
+    "positive": [
+      "¿A qué temperatura quedan los adhesivos?",
+      "¿Qué día calibran el registrador?",
+      "¿Dónde retiro la llave?",
+      "¿Qué documento firma quien visita la sala?"
+    ],
+    "negative": [
+      "¿Cuál es la humedad de conservación de los adhesivos?",
+      "¿Qué sanción recibe un visitante que no firma?",
+      "¿Cuál es el fabricante del registrador?",
+      "¿En qué horario atiende el puesto Beta?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Traducción interna",
+    "facts": [
+      "Las fichas técnicas se solicitan por el buzón Idiomas.",
+      "El equipo revisa las traducciones al portugués el jueves.",
+      "Las traducciones a japonés requieren validación de un segundo lector.",
+      "El formato final es PDF con texto seleccionable."
+    ],
+    "positive": [
+      "¿Por qué canal pido traducir una ficha técnica?",
+      "¿Qué día revisan el portugués?",
+      "¿Qué control adicional exige el japonés?",
+      "¿En qué formato se guarda la versión final?"
+    ],
+    "negative": [
+      "¿Cuánto cuesta la traducción al japonés?",
+      "¿Cuántas horas demora la revisión al portugués?",
+      "¿Qué idioma tiene prioridad en caso de urgencia?",
+      "¿Quién autoriza la solicitud de una ficha traducida?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Mantenimiento de bombas",
+    "facts": [
+      "Las bombas pequeñas se lubrican con aceite grado L7.",
+      "El punto de prueba hidráulico está detrás del tablero azul.",
+      "La detención programada se anuncia mediante el aviso M-21.",
+      "El relevo confirma el cierre en la bitácora digital."
+    ],
+    "positive": [
+      "¿Qué grado de lubricante usan las bombas pequeñas?",
+      "¿Dónde está la conexión de prueba?",
+      "¿Qué aviso identifica una parada planificada?",
+      "¿Quién confirma el cierre de mantenimiento?"
+    ],
+    "negative": [
+      "¿Qué lubricante requieren las bombas grandes?",
+      "¿Cuál es la presión máxima de la prueba hidráulica?",
+      "¿Qué día se hace la detención programada?",
+      "¿Quién redacta el aviso M-21?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Ingreso de prototipos",
+    "facts": [
+      "El formulario PR-6 identifica prototipos que ingresan al laboratorio.",
+      "Los prototipos verdes se almacenan en el nivel dos.",
+      "Solo calidad puede liberar una unidad para una exhibición.",
+      "El préstamo se cierra al cotejar el número de lote."
+    ],
+    "positive": [
+      "¿Qué formulario identifica un prototipo entrante?",
+      "¿En qué nivel queda un prototipo verde?",
+      "¿Qué área puede liberar un prototipo para mostrarlo?",
+      "¿Qué dato cotejan al terminar el préstamo?"
+    ],
+    "negative": [
+      "¿En qué nivel se guarda un prototipo rojo?",
+      "¿Cuántos días dura el préstamo para exhibición?",
+      "¿Cuál es la capacidad máxima del nivel dos?",
+      "¿Qué color identifica un prototipo devuelto?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Custodia de llaves técnicas",
+    "facts": [
+      "El gabinete de llaves del taller se abre con dos custodios presentes.",
+      "La llave de prueba K9 no puede salir del taller.",
+      "Los cambios de custodia se registran en el libro plateado.",
+      "El duplicado inutilizado se entrega a reciclaje metálico."
+    ],
+    "positive": [
+      "¿Cuántos custodios deben estar presentes para abrir el gabinete?",
+      "¿Puede retirarse la K9 fuera del taller?",
+      "¿En qué libro anotan un traspaso de custodia?",
+      "¿Dónde se entrega un duplicado inutilizado?"
+    ],
+    "negative": [
+      "¿Cuál es el código secreto de apertura del gabinete?",
+      "¿Durante cuántos años se conserva el libro plateado?",
+      "¿Qué tipo de metal se usa para fabricar las llaves K9?",
+      "¿Quién administra el contrato de reciclaje metálico?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Resguardo de negativos fotográficos",
+    "facts": [
+      "Los negativos de inspección se guardan en sobres de papel sin ácido.",
+      "La caja del año anterior tiene una marca triangular.",
+      "La consulta de una caja se hace en la estación Lima.",
+      "El inventario registra la fecha de digitalización."
+    ],
+    "positive": [
+      "¿Qué clase de sobre protege los negativos?",
+      "¿Cómo distingo la caja del periodo anterior?",
+      "¿Dónde se consultan las cajas?",
+      "¿Qué fecha aparece en el inventario?"
+    ],
+    "negative": [
+      "¿Qué resolución se utiliza para digitalizar negativos?",
+      "¿A qué temperatura se conserva la caja marcada con triángulo?",
+      "¿Cuánto mide un sobre de negativos?",
+      "¿Quién puede autorizar la consulta de negativos?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Reserva de bancos de ensayo",
+    "facts": [
+      "Los bancos de ensayo serie Z se reservan en el calendario Taller.",
+      "Las pruebas con agua se hacen únicamente en el banco Z4.",
+      "El informe de una reserva cancelada conserva el identificador de prueba.",
+      "El turno de cierre deja el banco sin carga eléctrica."
+    ],
+    "positive": [
+      "¿Dónde reservo un banco serie Z?",
+      "¿Qué banco corresponde a pruebas con agua?",
+      "¿Qué identificador se mantiene si se cancela?",
+      "¿Cómo deja el banco quien termina el turno?"
+    ],
+    "negative": [
+      "¿Cuál es el límite de masa del banco Z4?",
+      "¿Cómo se reserva un banco de serie Y?",
+      "¿Dónde se hacen las pruebas con aceite?",
+      "¿Cuánto cuesta cancelar una reserva del banco?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Control de resinas",
+    "facts": [
+      "Los recipientes de resina tipo J reciben una banda violeta.",
+      "El lote abierto se pesa al finalizar cada turno.",
+      "La ficha de seguridad está junto a la balanza R2.",
+      "Las mezclas sobrantes se devuelven a gestión ambiental."
+    ],
+    "positive": [
+      "¿Qué marca distingue la resina J?",
+      "¿Cuándo pesan un lote abierto?",
+      "¿Dónde encuentro la ficha?",
+      "¿Qué equipo recibe el sobrante de mezcla?"
+    ],
+    "negative": [
+      "¿Cuál es la vida útil de un recipiente J abierto?",
+      "¿Qué color tiene la resina tipo H?",
+      "¿Cuál es el peso máximo de resina en una mezcla?",
+      "¿Qué turno tiene el encargado de la balanza R2?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Monitoreo acústico",
+    "facts": [
+      "Los micrófonos de referencia se verifican con el calibrador C8.",
+      "El archivo de ruido contiene el identificador del punto de medición.",
+      "El recorrido del sector este comienza por la sala 14.",
+      "El operador reporta las interrupciones en la ficha A9."
+    ],
+    "positive": [
+      "¿Qué calibrador se usa para micrófonos de referencia?",
+      "¿Qué identificador debe contener el archivo?",
+      "¿Dónde empieza el recorrido este?",
+      "¿Qué ficha registra una interrupción?"
+    ],
+    "negative": [
+      "¿Cuál es el nivel máximo de ruido admisible?",
+      "¿Dónde inicia el recorrido del sector oeste?",
+      "¿Cuánto tarda el calibrador C8 en estabilizarse?",
+      "¿Cuál es el formato de archivo del ruido?"
+    ]
+  }
+]

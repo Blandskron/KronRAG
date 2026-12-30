@@ -1,0 +1,222 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Servicio de reparación Boreal",
+    "facts": [
+      "Boreal recibe hornos de sobremesa de hasta 25 litros.",
+      "El diagnóstico se entrega por el portal de servicio.",
+      "El retiro de un horno requiere una orden de entrega impresa.",
+      "Boreal no recibe equipos empotrados."
+    ],
+    "positive": [
+      "¿Cuál es la capacidad máxima del horno admitido?",
+      "¿Dónde recibo el diagnóstico?",
+      "¿Qué documento necesito al retirar el horno?",
+      "¿Admiten hornos empotrados?"
+    ],
+    "negative": [
+      "¿Cuál es el precio del diagnóstico?",
+      "¿Cuántos días tarda la reparación?",
+      "¿Qué marca de horno recibe Boreal?",
+      "¿Cuál es el horario de retiro?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Alquiler de iluminación Delta",
+    "facts": [
+      "El kit Delta compacto contiene dos focos portátiles.",
+      "Los cables devueltos se enrollan por separado.",
+      "La reserva comienza al confirmar el depósito en la oficina.",
+      "El kit no incluye trípodes."
+    ],
+    "positive": [
+      "¿Cuántos focos trae el kit compacto?",
+      "¿Cómo devuelvo los cables?",
+      "¿Cuándo se inicia mi reserva?",
+      "¿Vienen trípodes incluidos?"
+    ],
+    "negative": [
+      "¿Cuál es el valor del depósito?",
+      "¿Cuántos watts tiene cada foco?",
+      "¿Cuántos metros mide el cable del kit?",
+      "¿Cómo se cancela una reserva ya confirmada?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Membresía de taller Mosaico",
+    "facts": [
+      "La membresía Mosaico permite acceso al área de cerámica.",
+      "La inducción incluye el manejo del torno manual.",
+      "El socio recibe su tarjeta en recepción.",
+      "El esmalte especial se solicita al encargado del horno."
+    ],
+    "positive": [
+      "¿A qué zona da acceso la membresía?",
+      "¿Qué equipo enseñan durante la inducción?",
+      "¿Dónde entregan la tarjeta de socio?",
+      "¿A quién pido esmalte especial?"
+    ],
+    "negative": [
+      "¿Qué cuesta la membresía mensual?",
+      "¿La membresía permite acceso al área de carpintería?",
+      "¿Cuándo caduca una tarjeta de socio?",
+      "¿Cuántas horas de torno incluye la membresía?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Despacho de macetas Acacia",
+    "facts": [
+      "Las macetas Acacia de barro se envían en cajas individuales.",
+      "El código de rastreo aparece en el comprobante digital.",
+      "Las piezas rotas se fotografían antes de abrir una reclamación.",
+      "No se despachan macetas con tierra húmeda."
+    ],
+    "positive": [
+      "¿Cómo embalan una maceta de barro?",
+      "¿Dónde encuentro el código de seguimiento?",
+      "¿Qué debo hacer con una pieza rota antes de reclamar?",
+      "¿Pueden despachar una maceta con tierra húmeda?"
+    ],
+    "negative": [
+      "¿Cuál es el coste de despacho?",
+      "¿Cuál es el diámetro de la maceta Acacia?",
+      "¿Qué empresa realiza el despacho?",
+      "¿Cuántos días hay para reclamar una rotura?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Consultas de restauración Ámbar",
+    "facts": [
+      "Ámbar restaura marcos de madera y metal.",
+      "La evaluación empieza cuando se recibe una fotografía frontal.",
+      "El presupuesto lleva la firma del restaurador.",
+      "Los marcos con vidrio suelto deben llegar protegidos."
+    ],
+    "positive": [
+      "¿De qué materiales aceptan marcos?",
+      "¿Qué inicia la evaluación?",
+      "¿Quién firma el presupuesto?",
+      "¿Cómo entrego un marco con vidrio suelto?"
+    ],
+    "negative": [
+      "¿Cuántos meses dura la garantía de restauración?",
+      "¿Se restauran marcos de plástico?",
+      "¿Qué días recibe Ámbar las fotografías?",
+      "¿Cuál es el tiempo estimado de evaluación del marco?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Reserva de kayaks Litoral",
+    "facts": [
+      "El kayak Litoral individual incluye un remo ajustable.",
+      "La ficha de salida se firma en la caseta P3.",
+      "El chaleco se elige por medida de pecho.",
+      "Los kayaks con grietas quedan fuera de servicio."
+    ],
+    "positive": [
+      "¿Qué tipo de remo incluye el kayak individual?",
+      "¿Dónde firmo antes de salir?",
+      "¿Qué medida determina mi chaleco?",
+      "¿Qué hacen si un kayak tiene una grieta?"
+    ],
+    "negative": [
+      "¿Cuál es el precio por hora del kayak individual?",
+      "¿Qué incluye el kayak Litoral doble?",
+      "¿Cuántos kilómetros puedo recorrer con el kayak individual?",
+      "¿Cuál es la edad mínima para firmar la ficha de salida?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Catálogo de mosaicos Cedro",
+    "facts": [
+      "El mosaico Cedro N2 termina en superficie mate.",
+      "La muestra física se presta con el registro C14.",
+      "El vendedor identifica el lote en la orden.",
+      "Las piezas de distinto lote no se mezclan en una caja."
+    ],
+    "positive": [
+      "¿Qué acabado tiene el modelo N2?",
+      "¿Qué registro se usa para prestar una muestra?",
+      "¿Qué identificador incluye la orden del vendedor?",
+      "¿Pueden mezclar lotes en la misma caja?"
+    ],
+    "negative": [
+      "¿Cuál es el acabado del modelo N3?",
+      "¿Qué resistencia térmica ofrece el mosaico N2?",
+      "¿Cuántas piezas trae una caja del modelo N2?",
+      "¿Cuánto cuesta el préstamo de la muestra?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Servicio de bordado Prisma",
+    "facts": [
+      "Prisma borda nombres en fundas de algodón.",
+      "La corrección del diseño se aprueba en una prueba digital.",
+      "El hilo metálico requiere una aguja especial.",
+      "La entrega se identifica con el número de pedido."
+    ],
+    "positive": [
+      "¿Sobre qué tipo de funda bordan nombres?",
+      "¿En qué formato apruebo una corrección?",
+      "¿Qué necesita el hilo metálico?",
+      "¿Qué número identifica la entrega?"
+    ],
+    "negative": [
+      "¿Cuánto cuesta bordar una funda?",
+      "¿Qué tonos de hilo metálico están disponibles?",
+      "¿Cuánto demora la aprobación de la prueba digital?",
+      "¿Cuántas letras puede tener el nombre bordado?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Programa de arriendo de proyectores Faro",
+    "facts": [
+      "Faro entrega el proyector M5 junto a una bolsa acolchada.",
+      "El arrendatario devuelve el equipo antes de firmar la inspección.",
+      "Los adaptadores se contabilizan en una lista separada.",
+      "La lente se cubre con su tapa durante el transporte."
+    ],
+    "positive": [
+      "¿Qué bolsa acompaña el M5?",
+      "¿Qué ocurre antes de firmar la inspección?",
+      "¿Cómo registran los adaptadores?",
+      "¿Cómo protejo la lente al transportar el equipo?"
+    ],
+    "negative": [
+      "¿Cuál es la luminosidad del M5?",
+      "¿Cuál es la tarifa por retraso en la devolución?",
+      "¿Qué dimensiones tiene la bolsa acolchada del M5?",
+      "¿Cuántos adaptadores incluye el arriendo?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Suscripción de semillas Aurora",
+    "facts": [
+      "Aurora entrega la caja de estación en el punto Nube.",
+      "Las semillas sensibles viajan en un sobre opaco.",
+      "La lista de variedades figura dentro de la caja.",
+      "No se sustituye una variedad sin consentimiento del suscriptor."
+    ],
+    "positive": [
+      "¿Dónde se recoge la caja de estación?",
+      "¿Qué sobre protege las semillas sensibles?",
+      "¿Dónde consulto las variedades incluidas?",
+      "¿Pueden sustituir una variedad sin avisarme?"
+    ],
+    "negative": [
+      "¿Cuántas semillas contiene cada caja?",
+      "¿Cuál es el precio anual de la suscripción?",
+      "¿Cuándo debe renovarse la suscripción de semillas?",
+      "¿Qué variedades específicas trae la caja de estación?"
+    ]
+  }
+]

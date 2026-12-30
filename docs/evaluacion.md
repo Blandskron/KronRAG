@@ -222,6 +222,44 @@ documento y sin reutilizar los 180 ejemplos de prueba ya observados para selecci
 Publicar también el coste y la latencia; no superar R7 a costa de disminuir R6 o de relajar
 R10. T6-24 sigue abierta como requisito de lanzamiento; pueden avanzar tareas independientes.
 
+### Protocolo de contestabilidad explícita, 30-12-2026
+
+Experimento definido antes de medir, sin reutilizar las preguntas de T6-24 ya observadas.
+Tres conjuntos ficticios (empresa, comercial y cursos), cada uno con 5 documentos y
+20 preguntas contestables más 20 no contestables en ajuste; otros 5 documentos y
+40 preguntas totalmente diferentes en prueba. Los negativos incluyen entidades y
+variantes ajenas o datos no especificados. Son documentos breves sintéticos; no
+representan precisión en producción ni preguntas de múltiples fuentes.
+
+La señal se mide con la recuperación híbrida real de KronRAG (E5 integrado,
+top 10, sin reranking) y Granite 4.0 Micro Q4_K_M en llama.cpp local. Se fijan
+las huellas existentes de ambos modelos, tokenizador e imagen del servidor.
+Las tarjetas originales son [E5 (MIT)](https://huggingface.co/intfloat/multilingual-e5-small)
+y [Granite GGUF (Apache-2.0)](https://huggingface.co/ibm-granite/granite-4.0-micro-GGUF);
+el ensayo descarga los pesos, no los redistribuye ni modifica la imagen del producto.
+
+La pregunta y pasajes recuperados son datos no fiables; se envía solo texto
+enumerado, sin etiquetas, respuestas esperadas ni metadatos de ajuste/prueba.
+El modelo decide si hay evidencia suficiente y, únicamente si la hay, proporciona
+un fragmento literal de un pasaje. La señal es 1 para veredicto positivo con cita
+literal válida, 0 para ausencia explícita con respuesta estructuralmente válida;
+si falla el proveedor, hay advertencias o el JSON/cita no es válido, es unknown,
+no un rechazo acertado. La validez literal no garantiza que la cita sea pertinente;
+se publica también su coincidencia con el pasaje anotado, sin usarla para elegir el
+umbral. Sin pasajes, se conserva la abstención existente. El umbral se escoge en
+ajuste únicamente mediante el algoritmo de calibración ya existente. Se registra
+la curva en ambos cortes, tasa de unknown, recall por documento/pasaje, nDCG,
+latencia de recuperación y del verificador, coste del proveedor y tokens.
+Los criterios se mantienen: detección ≥80% y falsos rechazos ≤5% en cada prueba.
+No se modifica el comportamiento del producto ni se configura automáticamente
+un perfil, incluso si el ensayo cumple. Una señal que coincida con el tramo
+anotado aún requiere pruebas sobre otros datos y revisión de comprensión.
+
+~~~bash
+uv run --locked python deploy/calibrate_answerability.py carpeta --set empresa
+# Repetir en entornos independientes para comercial y cursos.
+~~~
+
 ## Medido con modelos reales
 
 El 24 de diciembre de 2026, en un portátil con Intel Core i7-1165G7 (4 núcleos), sin tarjeta gráfica. Los modelos corren ahí mismo, con llama.cpp o dentro de KronRAG. La configuración es la de fábrica. Entre corchetes, el intervalo del 95 % de la diferencia con la búsqueda híbrida.
