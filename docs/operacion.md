@@ -555,3 +555,48 @@ Ana y organización ajena, y se prueban filtros, revocación y estado sucio
 en el caso pequeño de PostgreSQL. T5-10 y R10 permanecen abiertos: sería
 necesaria evidencia de API completa y nueva prueba de escalas antes de
 habilitar un candidato. No se modifica el límite de p95 ni la imagen.
+
+#### Resultados de segmentos (PR #58, 30-12-2026 UTC)
+
+[CI de comparación](https://github.com/Blandskron/KronRAG/actions/runs/52721883705),
+commit probado `9c107901e880dbc0dd4b8573177762a9883b3bcf`, PostgreSQL real
+y 4 CPU por runner. Ambos corpus tuvieron 119 980 fragmentos en 1000 bases,
+100 000 en la principal, y 40 segmentos. El corpus repetido tenía 1000
+plantillas y el distinto 100 000. Las 1200/1200 consultas bajo carga y las
+120 comparaciones previas de ranking y puntuación fueron equivalentes
+al BM25 exacto. No hubo errores ni fallback en la carga; la matriz PostgreSQL
+habitual verifica también filtro por atributos, documento, identificador
+externo, revocación posterior a la agrupación, rollback e invalidación.
+
+| Consulta | Variante | p95 repetido (ms, 1/10/50) | p95 distinto (ms, 1/10/50) |
+|---|---|---|---|
+| comun | actual | 110,34 / 585,18 / 2151,82 | 122,00 / 646,81 / 2646,13 |
+| comun | segmentos | 63,59 / 402,70 / 1569,86 | 77,56 / 508,74 / 1732,35 |
+| rara | actual | 60,60 / 240,64 / 940,00 | 70,67 / 310,22 / 1185,65 |
+| rara | segmentos | 26,35 / 141,40 / 572,55 | 32,82 / 197,42 / 708,80 |
+
+A diez clientes, el p95 común transaccional baja de 585,18 a 402,70 ms
+(repetido, 31,18 %) y de 646,81 a 508,74 ms (distinto, 21,35 %).
+La etapa SQL de bloques p95 pasa de 401,36/455,88 a 216,66/293,15 ms;
+el residual p95 es 209,04/229,08 ms con segmentos y la resolución UUID
+23,71/23,50 ms; los percentiles de etapas no se suman.
+
+| Corpus | Carga (s) | Construcción (s) | Postings por documento (B) | Postings de segmentos (B) | Miembros (B) | Catálogo + estado (B) | Pico PostgreSQL (B) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Repetido | 100,05 | 9,44 | 960765952 | 107528192 | 1032192 | 49152 | 3581562880 |
+| Distinto | 130,39 | 12,67 | 963420160 | 155893760 | 1040384 | 49152 | 3690803200 |
+
+Artefactos con planes y latencias:
+
+- [Repetido](https://github.com/Blandskron/KronRAG/actions/runs/52721883705/artifacts/18228782947), SHA256 `ec6e0b9b6fe5d9d000df61dc432e39669f4c3eac5cfcec7b94b5aebc0c9febe6`.
+- [Distinto](https://github.com/Blandskron/KronRAG/actions/runs/52721883705/artifacts/18228883159), SHA256 `0611323ca216205ba9e85dfe2c74b042fc8f040cf7bec28e8e08eb44010af499`.
+
+**Decisión:** no activar los segmentos en el producto. Ambos corpus comunes
+superan 200 ms con diez clientes incluso sin API; la prueba no demuestra
+R10 (híbrida completa ≤ 500 ms) ni la medición al millón. El coste de
+mantener y recomponer segmentos con escrituras no se ha medido: los triggers
+globales que invalidan el ensayo no son un diseño productivo. Es una mejora
+parcial útil como evidencia para investigar el coste combinado de la
+transferencia de bloques y el cálculo concurrente. No se incorpora una
+migración ni se relajan los gates de T5-10/R10. Se puede avanzar OCR y otros
+trabajos independientes mientras se evalúa otra estrategia de recuperación.
