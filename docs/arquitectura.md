@@ -465,6 +465,12 @@ de bge-reranker-v2-m3 cumple Recall@10 en prueba, pero no R7 en ninguno de los t
 y añade varios segundos por consulta en CPU. No se habilita de fábrica. La siguiente
 medición buscará una señal explícita de contestabilidad con nueva prueba reservada;
 no se rebaja R7 ni se reutilizan sus respuestas para ajustar. Se conserva ADR-36.
+El [ensayo de contestabilidad con Granite](evaluacion.md#resultado-del-protocolo-de-contestabilidad-pr-52)
+también falla en los tres nuevos cortes (0% detección con umbral elegido en ajuste),
+con p95 total de 12,8–19,9 s en CPU. No se adopta el verificador ni se cambia la
+política. Siguiente ensayo con una señal de respuesta nula extractiva, pesos
+verificados y un nuevo conjunto reservado; sin reutilizar las pruebas ni bajar
+umbrales. T6-24 sigue abierta.
 
 ### ADR-38
 
