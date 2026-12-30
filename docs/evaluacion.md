@@ -853,3 +853,65 @@ unknown, nunca detecciones de no contestabilidad. Se cuentan exactitud
 de citas, recall, latencias, coste de proveedor y huellas. No se combina
 el dato esperado con la decisión ni se ajusta el protocolo viendo prueba.
 El ensayo no habilita ninguna política de producción.
+
+#### Resultado de verificación NLI (PR #62)
+
+[CI real](https://github.com/Blandskron/KronRAG/actions/runs/52746398165),
+commit probado `ba0b80e4044d77e946a3cbaf87870913c4231814`. Los tres trabajos
+terminaron; 240 preguntas, con cuatro resultados desconocidos en la señal
+principal, sin desconocidos en ajuste. La CI habitual
+[52746398013](https://github.com/Blandskron/KronRAG/actions/runs/52746398013)
+terminó verde tras reejecutar por un timeout de Playwright en la referencia
+API con pgvector 0.8.7, sin cambiar pruebas ni el código de consola.
+
+Señal primaria (producto de puntuación QA y probabilidad de implicación).
+Cada columna de conteo se refiere a 20 positivas y 20 negativas por corte.
+FR: falso rechazo; desconocido no cuenta como detección.
+
+| Dominio | Umbral elegido en ajuste | Ajuste: detectadas / FR / desconocidas | Prueba: detectadas / FR / desconocidas | Detección / FR | R7 |
+|---|---:|---|---|---|---|
+| Empresa | 0,9913358776067487 | 17 / 1 / 0 | 15 / 1 / 2 | 75 % / 5 % | No |
+| Comercial | 0,994058520723319 | 19 / 0 / 0 | 17 / 0 / 0 | 85 % / 0 % | Sí |
+| Cursos | 0,9373340465537925 | 13 / 1 / 0 | 12 / 0 / 2 | 60 % / 0 % | No |
+
+Controles predeclarados en el mismo corpus (umbral propio, elegido solo
+en ajuste). No se selecciona una estrategia posterior a la prueba.
+
+| Dominio | Control | Umbral | Ajuste: detectadas / FR / desconocidas | Prueba: detectadas / FR / desconocidas |
+|---|---|---:|---|---|
+| Empresa | QA | 0,9950060668425621 | 14 / 1 / 0 | 16 / 1 / 0 |
+| Empresa | NLI | 0,9945904016494752 | 14 / 1 / 0 | 8 / 1 / 2 |
+| Empresa | Base | 0,8172790000000001 | 5 / 0 / 0 | 5 / 1 / 0 |
+| Comercial | QA | 0,9995697399707343 | 18 / 1 / 0 | 18 / 6 / 0 |
+| Comercial | NLI | 0,9967027306556703 | 15 / 1 / 0 | 15 / 1 / 0 |
+| Comercial | Base | 0,8063610000000001 | 6 / 0 / 0 | 6 / 2 / 0 |
+| Cursos | QA | 0,9508670392533453 | 7 / 1 / 0 | 10 / 0 / 0 |
+| Cursos | NLI | 0,9819745421409608 | 11 / 1 / 0 | 8 / 0 / 2 |
+| Cursos | Base | 0,8057500000000001 | 2 / 0 / 0 | 2 / 0 / 0 |
+
+La recuperación obtuvo Recall@10 de documento y pasaje 1,00 en prueba
+en los tres dominios. Las citas literales se comprobaron contra las
+respuestas anotadas, sin usar la anotación para elegir candidato.
+
+| Dominio | nDCG@10 doc/pasaje | Citas QA exactas / aceptadas exactas (sobre 20) | p95 total (ms) | p95 verificación (ms) | p95 recuperación (ms) | Ensayo (s) |
+|---|---|---|---:|---:|---:|---:|
+| Empresa | 1,0000 / 1,0000 | 15 / 15 | 7939,371 | 7907,738 | 52,368 | 573,27 |
+| Comercial | 0,9815 / 0,9815 | 14 / 14 | 4736,011 | 4701,523 | 47,951 | 370,80 |
+| Cursos | 0,9815 / 0,9815 | 14 / 14 | 6641,801 | 6597,253 | 44,548 | 492,83 |
+
+Coste de proveedor externo cero; no es coste de cómputo cero. Modelos,
+dependencias, curvas de calibración, tiempos y preguntas sintéticas
+por caso están en los artefactos (SHA256 del ZIP):
+
+- [Empresa](https://github.com/Blandskron/KronRAG/actions/runs/52746398165/artifacts/18239414041): `d7e9d1d5e9057a05291ecdeeec9b7f10193d716d64bf18f804ef942f244cb80b`.
+- [Comercial](https://github.com/Blandskron/KronRAG/actions/runs/52746398165/artifacts/18239905929): `7a9019c83120005cebe814708bc81ffeea9be9637c08f1cbeedc1db4c358e737`.
+- [Cursos](https://github.com/Blandskron/KronRAG/actions/runs/52746398165/artifacts/18239431804): `79a044bd8e425d505268d9b4df27617bbfd09906706494012886307750e1d361`.
+
+**Decisión:** la señal combinada aporta evidencia de mejora en el dominio
+comercial; no generaliza a los otros dos, tiene cuatro desconocidos y
+una latencia mayor a la del lector extractivo solo. El control QA cumple
+en empresa pero no en comercial/cursos; no se elige retroactivamente
+un control por dominio a partir de la prueba. No se activa la política ni
+se declara R7 completo. Mantener ADR-36, T6-24 pendiente y nueva evaluación
+solo con una hipótesis concreta (por ejemplo, fidelidad de proposiciones
+o correspondencia de pregunta y atributo) y documentos no vistos.
