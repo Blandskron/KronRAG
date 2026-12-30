@@ -28,6 +28,9 @@ def main() -> None:
             device="cpu",
             cpu_threads=4,
             enable_mkldnn=False,
+            # Límite del detector en CPU; no modifica el PDF ni las etiquetas.
+            text_det_limit_side_len=960,
+            text_det_limit_type="max",
             use_doc_orientation_classify=False,
             use_doc_unwarping=False,
             use_textline_orientation=False,

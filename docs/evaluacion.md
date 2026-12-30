@@ -956,3 +956,20 @@ CER ≤ 5 % en cada clase, 16/16 estructuras, sin tablas falsas y 40/40
 páginas procesadas. No prueba documentos reales ni constituye una selección
 de extractor hasta disponer de los resultados. La imagen aislada y su
 coste de instalación se evalúan antes de pensar en integración.
+
+
+Primer intento de ejecución ([CI 52772048550](https://github.com/Blandskron/KronRAG/actions/runs/52772048550)):
+Docling completó las 40 páginas y la imagen Paddle se construyó e inició
+sus modelos fijados. PP-StructureV3 falló antes de devolver la primera
+página: el detector solicitó 22 481 141 760 bytes de memoria, por encima
+del límite de 8 GiB. No se obtuvo ninguna predicción del candidato.
+La configuración [PaddleX 3.8.0](https://github.com/PaddlePaddle/PaddleX/blob/v3.8.0/paddlex/configs/pipelines/PP-StructureV3.yaml)
+permite por defecto hasta 4000 píxeles en el detector. Se fija ahora el
+límite máximo de 960 píxeles mediante la
+[API oficial 3.8.0](https://github.com/PaddlePaddle/PaddleOCR/blob/v3.8.0/paddleocr/_pipelines/pp_structurev3.py),
+tanto para OCR general como para OCR de tablas. Es una corrección de
+recursos, no ajuste basado en predicciones. Se preservan rasterización
+a 200 dpi, corpus, control, pesos, límite de memoria y todos los criterios.
+El artefacto parcial 18250227382 (SHA-256
+`5a03ada6f0f126c0eb9894579b9104517d2fc647c73d75110a07771382711c86`)
+no acredita R8.
