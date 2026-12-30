@@ -210,7 +210,7 @@ Sin esto no se puede defender ninguna mejora de los ciclos siguientes.
 
 | ID | Objetivo y alcance | P | Depende | Pts | Se acepta cuando | Prueba y evidencia |
 |---|---|---|---|---|---|---|
-| T6-24 | Validar abstención (R7) con señal de contestabilidad. El reordenador real no alcanzó R7 | P0 | — | 5 | En tres conjuntos nuevos reservados: detección ≥80 %, falsos rechazos ≤5 %, umbral elegido solamente en ajuste. Predefinir señal y corpus antes de medir; no ajustar con la prueba ya observada. Si falla, seguir en unknown y mantener el gate R7 | [Medición del reordenador](docs/evaluacion.md#calibración-con-reordenador-real-29-12-2026); curvas, coste y latencia de cada experimento |
+| T6-24 | Validar abstención (R7) con señal de contestabilidad. El reordenador real no alcanzó R7 | P0 | — | 5 | En tres conjuntos nuevos reservados: detección ≥80 %, falsos rechazos ≤5 %, umbral elegido solamente en ajuste. Predefinir señal y corpus antes de medir; no ajustar con la prueba ya observada. Si falla, seguir en unknown y mantener el gate R7 | [Medición del reordenador](docs/evaluacion.md#calibración-con-reordenador-real-29-12-2026); curvas, coste y latencia de cada experimento; [protocolo de contestabilidad](docs/evaluacion.md#protocolo-de-contestabilidad-explícita-30-12-2026) |
 
 ### 0.6.0: documentos reales
 
