@@ -260,6 +260,62 @@ uv run --locked python deploy/calibrate_answerability.py carpeta --set empresa
 # Repetir en entornos independientes para comercial y cursos.
 ~~~
 
+#### Resultado del protocolo de contestabilidad (PR #52)
+
+[CI real 52672091614](https://github.com/Blandskron/KronRAG/actions/runs/52672091614),
+commit de prueba `457c06d04df1aba4170b685772fb12b21a0a0390`, tres runners CPU x86_64
+de cuatro hilos. Se procesaron las 240 preguntas, 120 de ajuste y 120 de prueba,
+con la señal fijada antes de medir. Se conserva el detalle por consulta y la curva
+en cada artefacto. Los tres trabajos terminaron correctamente; **R7 no cumple en
+ningún conjunto**.
+
+| Conjunto | Umbral Granite (ajuste) | Detectadas sin respuesta (prueba, n=20) | Falsos rechazos (n=20) | Unknown (n=40) | Citas que coinciden con tramo anotado (n=20) | Recall documento/pasaje | nDCG documento/pasaje |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Empresa | 0 | 0 (0%) | 0 (0%) | 0 | 19 | 1,00 / 1,00 | 0,9815 / 0,9815 |
+| Comercial | 0 | 0 (0%) | 0 (0%) | 1 | 17 | 1,00 / 1,00 | 0,9815 / 0,9815 |
+| Cursos | 0 | 0 (0%) | 0 (0%) | 0 | 13 | 1,00 / 1,00 | 0,9446 / 0,9446 |
+
+El umbral 0 se seleccionó con ajuste (detección 0 y falsos rechazos 0 en
+los tres; unknown respectivamente 0/0/1). Como la regla es «score < umbral»,
+ninguna nota 0 o 1 resulta insuficiente con ese umbral. No equivale a decir
+que el modelo contestó afirmativamente a todas las preguntas. No se selecciona
+otro umbral con las etiquetas de prueba. Una coincidencia de cita no certifica
+la respuesta ni demuestra que el modelo reconozca ausencia.
+
+| Línea base, señal semántica | Umbral (ajuste) | Detección (ajuste/prueba) | Falsos rechazos (ajuste/prueba) |
+|---|---:|---:|---:|
+| Empresa | 0,7971140000000001 | 4/20 / 0/20 | 1/20 / 0/20 |
+| Comercial | 0,7902300000000001 | 1/20 / 1/20 | 0/20 / 0/20 |
+| Cursos | 0,8157200000000001 | 3/20 / 7/20 | 0/20 / 2/20 |
+
+| Conjunto | Tiempo del ensayo (s) | Recuperación p50/p95 prueba (ms) | Verificador p50/p95 prueba (ms) | Total p50/p95 prueba (ms) |
+|---|---:|---:|---:|---:|
+| Empresa | 994,72 | 24,697 / 41,195 | 11403,761 / 12821,404 | 11433,283 / 12845,247 |
+| Comercial | 1241,42 | 32,353 / 38,859 | 16009,292 / 17504,876 | 16043,171 / 17533,119 |
+| Cursos | 1557,84 | 31,673 / 71,243 | 18122,302 / 19844,128 | 18174,780 / 19882,401 |
+
+Coste de proveedor USD 0 (local; no incluye cómputo). Los percentiles no se
+suman; la latencia del verificador domina. No son mediciones R10 a carga real.
+Huellas de los pesos/tokenizador y prompt en los artefactos; prompt SHA256
+`cbeae3b31e5f987f85d682e1eb86c4403491eb391d8ec75ef0dfb7689818b3e3`.
+
+Artefactos con registros, curvas, utilización de tokens y huellas:
+
+- [Empresa](https://github.com/Blandskron/KronRAG/actions/runs/52672091614/artifacts/18208788603) SHA256 `f525c47a5554998015885bda9e1fb908ed9e62c5329abd07736cb89acde17d8a`; corpus `010eebd18a98873a8976c7616f91b701ec955fb1f387ad6f743aaaaab5596cbb`.
+- [Comercial](https://github.com/Blandskron/KronRAG/actions/runs/52672091614/artifacts/18209268301) SHA256 `15e8e9195dcdafd7c3623e40e81369c39eec05d9c96292e7d207c0b55fe3d012`; corpus `dbf3ce1b28e74110ce9f38d0f4d3cfb1c5a6ed3da6d7c08ce696bff2a764e524`.
+- [Cursos](https://github.com/Blandskron/KronRAG/actions/runs/52672091614/artifacts/18209418174) SHA256 `443d44b9d1dddf9bddcffa493b4420862a3647790ed96c1d6921a6296d5e3613`; corpus `826fcdeea76d1f236d5f3573506303a4cc6ab4ac9c1b8882542021c3848358a9`.
+
+**Decisión:** mantener el contrato `unknown` sin perfil calibrado. El modelo
+generativo probado no justifica una política nueva: no alcanza R7, y añade
+segundos de cómputo. El siguiente candidato a evaluar es un modelo extractivo
+multilingüe entrenado para preguntas sin respuesta (diferencia de logit de
+respuesta nula frente a tramo), independiente de la nota de relevancia.
+Predefinir selección, límites de segmentos, combinación entre pasajes y
+calibración en un corpus nuevo reservado; comprobar huellas, licencias y
+latencia antes de integrarlo. No reutilizar prueba observada ni afirmar
+generalización a otros dominios. Se conservan R7, R6, R10 y T6-24; puede
+avanzar mientras tanto la evaluación de OCR T3-14.
+
 ## Medido con modelos reales
 
 El 24 de diciembre de 2026, en un portátil con Intel Core i7-1165G7 (4 núcleos), sin tarjeta gráfica. Los modelos corren ahí mismo, con llama.cpp o dentro de KronRAG. La configuración es la de fábrica. Entre corchetes, el intervalo del 95 % de la diferencia con la búsqueda híbrida.
