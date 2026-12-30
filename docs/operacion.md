@@ -526,3 +526,32 @@ fresca. No se adopta esa estructura sin medir equivalencia, carga, actualizació
 borrado, aislamiento y luego la API real en tres escalas. Se puede avanzar
 T6-24 o T3-14 de forma independiente; no se admite una candidata 1.0 antes de
 cumplir los límites.
+
+
+#### Ensayo de segmentos BM25 (T5-10, protocolo previo)
+
+La consulta de bloques sigue dominando el perfil anterior. Se ensaya, en
+una base desechable, una variante adicional que empaqueta por término y
+segmentos de hasta 128 documentos agrupados inicialmente por ACL para
+localidad física. Esta agrupación **no autoriza**: cada consulta vuelve
+a resolver los documentos visibles mediante la condición SQL del producto.
+Solo se lee un bloque de segmento cuando todos sus miembros están visibles
+en la misma instantánea; para segmentos parciales o ausentes se usa la
+ruta por documento, sin duplicar aportaciones. El IDF, media, presupuesto,
+cálculo, desempate por UUID y fallback exacto son los del motor original.
+Nunca se entregan bloques de segmentos parcial o totalmente prohibidos
+a Python. Una modificación de los derivados invalida todos los segmentos
+del ensayo en su transacción; rollback restaura el estado. No se instala
+un trigger ni una tabla de este prototipo en el producto; una futura
+implementación deberá resolver recomposición por segmento y concurrencia
+de escritura sin bloqueo global.
+
+[Guion de ensayo](../deploy/segment_bm25.py), mismos dos corpus de
+100 000 fragmentos principales y 999 bases secundarias de 20, consultas
+comunes y raras, 1/10/50 clientes. Se mide tiempo transaccional de ranking,
+etapas SQL, planes, construcción, almacenamiento extra y errores; se
+comprueba igualdad de ranking/score contra SQL exacto para ámbitos públicos,
+Ana y organización ajena, y se prueban filtros, revocación y estado sucio
+en el caso pequeño de PostgreSQL. T5-10 y R10 permanecen abiertos: sería
+necesaria evidencia de API completa y nueva prueba de escalas antes de
+habilitar un candidato. No se modifica el límite de p95 ni la imagen.

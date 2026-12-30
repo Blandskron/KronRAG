@@ -1,0 +1,54 @@
+name: Comparación BM25 segmentos
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/segment_bm25.py'
+      - 'tests/test_bm25_segments.py'
+      - '.github/workflows/bm25-segments.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: [repetido, distinto]
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --shm-size=3g
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.12.8"
+      - run: |
+          nproc
+          free -h
+          df -h
+          uv run --locked python -m deploy.segment_bm25 "$CORPUS" segment-report.json
+        env:
+          CORPUS: ${{ matrix.corpus }}
+          KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+          KRONRAG_SCALE_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGOPTIONS: "-c maintenance_work_mem=2GB -c max_parallel_maintenance_workers=2"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: segments-${{ matrix.corpus }}
+          path: segment-report.json
+          retention-days: 30
