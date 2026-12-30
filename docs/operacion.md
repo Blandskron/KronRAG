@@ -473,3 +473,56 @@ Artefactos detallados:
 - [1 000 000](https://github.com/Blandskron/KronRAG/actions/runs/52650969545/artifacts/18203245500), SHA256 `1f95d6eb691428a5fe4bf0d2a329708d5e58a3f2dea45a7468aed03a3be3a5c8`, pico Python 397758464 B / PostgreSQL 14520913920 B.
 
 A cien mil y diez clientes el p95 léxico cae aproximadamente 74 % comparado con la ejecución #48, pero sigue por encima de 200 ms; el híbrido tampoco cumple los 500 ms de R10. A un millón no se observa mejora principal; una hipótesis es el fallback por volumen de ocurrencias, aún no medido. El recall HNSW sintético a un millón varía entre ejecuciones y no se presenta como mejora de calidad. La etapa siguiente perfila únicamente en base efímera, con ambos corpus de T5-10 y la misma carga: tiempos de consulta de bloques, resolución UUID, ruta exacta, residual Python/conexión, ocurrencias, candidatos y frecuencia de fallback. Compara la consulta actual, CTE sin materializar y join directo de documentos autorizados, antes y después de reordenar físicamente `lexical_posting` por su PK. Se registran planes ANALYZE BUFFERS, tamaño y coste de CLUSTER; CLUSTER bloquea la tabla, no se propone ejecutarlo en producción ni se garantiza que su localidad dure con ingesta. No cambia el motor del producto, no se recorta el corpus ni se ajustan los umbrales.
+
+#### Perfil transaccional (PR #50, 30-12-2026 UTC)
+
+[Ejecutado en CI](https://github.com/Blandskron/KronRAG/actions/runs/52659539415),
+commit de prueba `3f807cfe236b7cdea34cfe4c85da112bf67c4001`, PostgreSQL real, 4 CPU por runner. En ambos corpus (100 000 fragmentos principales y 999 bases de 20) las 1800 consultas de cada perfil fueron equivalentes a la consulta exacta; 3600/3600 correctas, sin fallback en esta carga. Se probaron además ámbitos público, usuario Ana y ajeno. Son tiempos de la función léxica en transacción, **no de la API**.
+
+| Localidad | SQL | Consulta | p95 repetido (ms, 1/10/50) | p95 distinto (ms, 1/10/50) |
+|---|---|---|---|---|
+| ingesta | actual | comun | 108,87 / 616,63 / 2318,10 | 104,42 / 601,00 / 2270,89 |
+| ingesta | actual | rara | 65,83 / 264,66 / 1064,11 | 59,16 / 271,81 / 1039,01 |
+| ingesta | sin-materializar | comun | 156,21 / 822,57 / 3537,66 | 148,63 / 823,46 / 3024,40 |
+| ingesta | sin-materializar | rara | 92,94 / 480,11 / 1756,91 | 85,66 / 417,96 / 1721,04 |
+| ingesta | join-directo | comun | 568,01 / 1903,85 / 8856,65 | 496,04 / 1804,51 / 7603,30 |
+| ingesta | join-directo | rara | 538,11 / 1636,56 / 7598,22 | 476,40 / 1474,92 / 6595,83 |
+| agrupado | actual | comun | 103,56 / 586,54 / 2256,58 | 91,98 / 572,62 / 1987,46 |
+| agrupado | actual | rara | 46,81 / 269,82 / 1020,21 | 42,04 / 236,91 / 862,17 |
+| agrupado | sin-materializar | comun | 143,60 / 808,13 / 3431,92 | 130,63 / 785,18 / 2756,33 |
+| agrupado | sin-materializar | rara | 78,22 / 390,96 / 1686,51 | 66,18 / 402,95 / 1424,46 |
+| agrupado | join-directo | comun | 8422,82 / 19699,31 / 34783,83 | 7172,10 / 14512,08 / 54788,45 |
+| agrupado | join-directo | rara | 8366,21 / 18927,86 / 33884,94 | 6912,35 / 13066,59 / 24671,35 |
+
+A diez clientes con términos comunes, la consulta actual en orden de ingesta
+tarda p95 616,63/601,00 ms (repetido/distinto); la consulta de bloques domina
+el perfil (461,04/446,07 ms), frente a resolución UUID 24,95/39,18 ms y residual
+184,84/237,40 ms (incluye NumPy, conexión y transacción; los percentiles no se
+suman). En términos raros la consulta de bloques sigue dominando
+(255,33/253,56 ms). Los máximos de ocurrencias son 189 000/189 703 en comunes
+y 16 800/15 830 en raras; el máximo de candidatos al desempate es 100/51 y
+200/348 respectivamente. No se atribuye el coste a la resolución UUID.
+
+| Corpus | Ingesta (s) | CLUSTER (s) | Almacenamiento antes/después (B) | Pico PostgreSQL/Python (B) |
+|---|---:|---:|---:|---:|
+| Repetido | 130,47 | 13,38 | 961544192 / 881303552 | 4400123904 / 913240064 |
+| Distinto | 129,08 | 16,28 | 963264512 / 881786880 | 4393402368 / 1197916160 |
+
+Artefactos con las mediciones y planes completos ANALYZE BUFFERS:
+
+- [Repetido](https://github.com/Blandskron/KronRAG/actions/runs/52659539415/artifacts/18204157227), SHA256 `1f72e60247c3832e19ca8bb4998d7130df5f3a356f56a31148dbd9b959d54b8c`.
+- [Distinto](https://github.com/Blandskron/KronRAG/actions/runs/52659539415/artifacts/18204971010), SHA256 `da21daf3deb2e31d4b680bb80fdc02b90fb0c008c47191a7d632b64f314be2e7`.
+
+**Decisión:** mantener la consulta actual. CLUSTER reduce modestamente el
+p95 común a diez clientes (586,54/572,62 ms) pero no justifica bloquear una
+tabla de producción ni alcanza 200 ms. Ni desmaterializar ni el join directo
+mejoran; este último puede ser mucho peor tras reordenar. T5-10 y R10 continúan
+pendientes. La próxima intervención de rendimiento evaluará reducir la
+amplificación de lectura/ensamblaje SQL con bloques por término y segmento,
+sin mezclar organizaciones ni índices. Antes de calcular se debe aplicar el
+ámbito autorizado en la misma instantánea, incluidos IDF y media; conservar
+invalidación transaccional, fallback exacto, límites de memoria y revalidación
+fresca. No se adopta esa estructura sin medir equivalencia, carga, actualización,
+borrado, aislamiento y luego la API real en tres escalas. Se puede avanzar
+T6-24 o T3-14 de forma independiente; no se admite una candidata 1.0 antes de
+cumplir los límites.
