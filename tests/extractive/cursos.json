@@ -1,0 +1,282 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Diplomado cartografía",
+    "facts": [
+      "El curso de cartografía práctica inicia el 9 de abril.",
+      "La herramienta utilizada es QGIS.",
+      "Se exige un proyecto de mapa temático.",
+      "La sesión final dura 90 minutos."
+    ],
+    "positive": [
+      "¿Qué día inicia el curso de cartografía práctica?",
+      "¿Qué herramienta se usa?",
+      "¿Qué proyecto se exige?",
+      "¿Cuánto dura la sesión final?"
+    ],
+    "answers": [
+      "9 de abril",
+      "QGIS",
+      "mapa temático",
+      "90 minutos"
+    ],
+    "negative": [
+      "¿Cuándo inicia cartografía avanzada?",
+      "¿Qué versión de QGIS se utiliza?",
+      "¿Cuántas capas debe tener el mapa?",
+      "¿A qué hora será la sesión final?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Seminario gestión cultural",
+    "facts": [
+      "El seminario de gestión cultural se realiza en aula B-13.",
+      "La lectura previa es un catálogo de exposiciones.",
+      "La actividad se entrega en parejas.",
+      "El registro de asistencia cierra a las 10:20."
+    ],
+    "positive": [
+      "¿En qué aula se realiza el seminario?",
+      "¿Qué lectura previa se pide?",
+      "¿Cómo se entrega la actividad?",
+      "¿A qué hora cierra la asistencia?"
+    ],
+    "answers": [
+      "B-13",
+      "catálogo de exposiciones",
+      "en parejas",
+      "10:20"
+    ],
+    "negative": [
+      "¿Dónde será el seminario de gestión deportiva?",
+      "¿Quién escribió el catálogo?",
+      "¿Cuántas páginas tiene la actividad?",
+      "¿Cuánto cuesta inscribirse?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Práctica química analítica",
+    "facts": [
+      "La práctica de nitratos utiliza una muestra de 25 mililitros.",
+      "La técnica indicada es espectrofotometría.",
+      "Se registra un blanco por cada grupo.",
+      "El informe se entrega el viernes siguiente."
+    ],
+    "positive": [
+      "¿Qué volumen de muestra se utiliza?",
+      "¿Qué técnica se emplea?",
+      "¿Cuántos blancos debe registrar cada grupo?",
+      "¿Cuándo se entrega el informe?"
+    ],
+    "answers": [
+      "25 mililitros",
+      "espectrofotometría",
+      "un blanco",
+      "viernes siguiente"
+    ],
+    "negative": [
+      "¿Qué volumen se usa en la práctica de fosfatos?",
+      "¿Qué longitud de onda se emplea?",
+      "¿Cuántas personas integran cada grupo?",
+      "¿En qué formato se entrega el informe?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Programa escritura técnica",
+    "facts": [
+      "El módulo de escritura técnica contempla seis encuentros.",
+      "El texto final debe tener 800 palabras.",
+      "La pauta se publica en el espacio Taller.",
+      "La devolución es individual."
+    ],
+    "positive": [
+      "¿Cuántos encuentros contempla el módulo?",
+      "¿Qué longitud debe tener el texto final?",
+      "¿Dónde se publica la pauta?",
+      "¿Cómo se hace la devolución?"
+    ],
+    "answers": [
+      "seis",
+      "800 palabras",
+      "Taller",
+      "individual"
+    ],
+    "negative": [
+      "¿Cuántos encuentros contempla escritura creativa?",
+      "¿Qué tipografía se exige?",
+      "¿En qué plataforma está Taller?",
+      "¿Qué nota mínima se requiere?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Curso de restauración",
+    "facts": [
+      "La práctica de papel antiguo requiere guantes de nitrilo.",
+      "El secado se realiza sobre una malla plástica.",
+      "Se permiten grupos de hasta tres estudiantes.",
+      "La mesa de trabajo se reserva con 24 horas de anticipación."
+    ],
+    "positive": [
+      "¿Qué guantes se requieren?",
+      "¿Sobre qué superficie se seca el papel?",
+      "¿Cuántos estudiantes admite un grupo?",
+      "¿Con qué anticipación se reserva la mesa?"
+    ],
+    "answers": [
+      "nitrilo",
+      "malla plástica",
+      "tres",
+      "24 horas"
+    ],
+    "negative": [
+      "¿Qué guantes requiere restauración de metal?",
+      "¿Cuánto dura el secado?",
+      "¿Qué edad tienen los papeles?",
+      "¿Qué sistema se usa para reservar?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Técnicas de entrevista",
+    "facts": [
+      "El curso de entrevista etnográfica empieza el 6 de julio.",
+      "La actividad principal es una transcripción de audio.",
+      "La entrega se evalúa con una rúbrica de 50 puntos.",
+      "El coloquio se realiza en el auditorio Arrayán."
+    ],
+    "positive": [
+      "¿Cuándo empieza entrevista etnográfica?",
+      "¿Qué actividad principal se realiza?",
+      "¿Cuántos puntos tiene la rúbrica?",
+      "¿En qué auditorio será el coloquio?"
+    ],
+    "answers": [
+      "6 de julio",
+      "transcripción de audio",
+      "50 puntos",
+      "Arrayán"
+    ],
+    "negative": [
+      "¿Cuándo empieza entrevista clínica?",
+      "¿Cuánto dura el audio?",
+      "¿Cuántos puntos se necesitan para aprobar?",
+      "¿En qué piso está el auditorio?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Laboratorio de electrónica",
+    "facts": [
+      "La práctica de amplificación se alimenta con 5 voltios.",
+      "El montaje se hace sobre protoboard.",
+      "Se exige una fotografía del circuito terminado.",
+      "La corrección se realiza los miércoles."
+    ],
+    "positive": [
+      "¿Con qué tensión se alimenta la práctica?",
+      "¿Sobre qué soporte se monta el circuito?",
+      "¿Qué evidencia se exige?",
+      "¿Qué día se realiza la corrección?"
+    ],
+    "answers": [
+      "5 voltios",
+      "protoboard",
+      "fotografía del circuito terminado",
+      "miércoles"
+    ],
+    "negative": [
+      "¿Qué tensión usa la práctica de potencia?",
+      "¿Qué modelo de amplificador se emplea?",
+      "¿Qué tamaño debe tener la fotografía?",
+      "¿A qué hora se realiza la corrección?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Seminario arquitectura",
+    "facts": [
+      "El seminario de patrimonio utiliza planos del barrio Fresno.",
+      "La presentación tiene un máximo de 12 diapositivas.",
+      "La revisión preliminar será el 17 de agosto.",
+      "El jurado se reúne en la sala Lago."
+    ],
+    "positive": [
+      "¿De qué barrio son los planos?",
+      "¿Cuántas diapositivas como máximo se permiten?",
+      "¿Cuándo será la revisión preliminar?",
+      "¿En qué sala se reúne el jurado?"
+    ],
+    "answers": [
+      "barrio Fresno",
+      "12 diapositivas",
+      "17 de agosto",
+      "sala Lago"
+    ],
+    "negative": [
+      "¿De qué año son los planos?",
+      "¿Cuánto dura la presentación oral?",
+      "¿Cuándo será la revisión definitiva?",
+      "¿Quién integra el jurado?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Formación en accesibilidad",
+    "facts": [
+      "El taller de accesibilidad web se desarrolla en cuatro jornadas.",
+      "La prueba práctica usa navegación por teclado.",
+      "Se debe entregar una lista de incidencias.",
+      "La asistencia se registra mediante código de sesión."
+    ],
+    "positive": [
+      "¿Cuántas jornadas tiene el taller?",
+      "¿Qué tipo de navegación usa la prueba?",
+      "¿Qué documento se entrega?",
+      "¿Cómo se registra la asistencia?"
+    ],
+    "answers": [
+      "cuatro jornadas",
+      "navegación por teclado",
+      "lista de incidencias",
+      "código de sesión"
+    ],
+    "negative": [
+      "¿Cuántas jornadas tiene accesibilidad móvil?",
+      "¿Qué lector de pantalla se utiliza?",
+      "¿Cuántas incidencias como mínimo se exigen?",
+      "¿Cuál es el código de sesión?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Certificado gestión hídrica",
+    "facts": [
+      "El curso de gestión hídrica termina el 22 de noviembre.",
+      "El examen escrito dura 45 minutos.",
+      "El portafolio debe incluir un esquema de cuenca.",
+      "El certificado se descarga en el portal Marisma."
+    ],
+    "positive": [
+      "¿Cuándo termina gestión hídrica?",
+      "¿Cuánto dura el examen escrito?",
+      "¿Qué esquema debe incluir el portafolio?",
+      "¿Dónde se descarga el certificado?"
+    ],
+    "answers": [
+      "22 de noviembre",
+      "45 minutos",
+      "esquema de cuenca",
+      "Marisma"
+    ],
+    "negative": [
+      "¿Cuándo termina gestión energética?",
+      "¿Cuántas preguntas tiene el examen?",
+      "¿Qué cuenca se asignará?",
+      "¿Cuánto cuesta descargar el certificado?"
+    ]
+  }
+]

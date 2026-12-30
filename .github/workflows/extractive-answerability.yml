@@ -1,0 +1,58 @@
+name: Contestabilidad extractiva
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/calibrate_extractive.py'
+      - 'deploy/extractive_worker.py'
+      - 'pyproject.toml'
+      - 'tests/extractive/**'
+      - 'tests/test_extractive_benchmark.py'
+      - '.github/workflows/extractive-answerability.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extractive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [empresa, comercial, cursos]
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.12.8"
+      - name: Instalar lector experimental en entorno separado
+        run: |
+          uv venv --python 3.12 --seed "$RUNNER_TEMP/qa-env"
+          "$RUNNER_TEMP/qa-env/bin/python" deploy/extractive_worker.py --help
+          # Rueda oficial fijada por SHA256: el resolvedor de CI omitió Hub dos veces.
+          "$RUNNER_TEMP/qa-env/bin/python" -m pip install --index-url https://pypi.org/simple 'huggingface-hub @ https://files.pythonhosted.org/packages/cb/bd/1a875e0d592d447cbc02805fd3fe0f497714d6a2583f59d14fa9ebad96eb/huggingface_hub-0.36.0-py3-none-any.whl#sha256=7bcc9ad17d5b3f07b57c78e79d527102d08313caa278a641993acddcb894548d'
+          uv pip install --python "$RUNNER_TEMP/qa-env/bin/python" --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.1+cpu'
+          uv pip install --python "$RUNNER_TEMP/qa-env/bin/python" 'transformers==4.57.3' 'huggingface-hub==0.36.0' 'sentencepiece==0.2.1' 'protobuf==6.33.2'
+          uv pip check --python "$RUNNER_TEMP/qa-env/bin/python"
+          "$RUNNER_TEMP/qa-env/bin/python" -c 'import sys, torch, transformers, huggingface_hub; from transformers import AutoModelForQuestionAnswering, AutoTokenizer; assert sys.prefix != sys.base_prefix; print(sys.prefix, torch.__version__, transformers.__version__, huggingface_hub.__version__)'
+      - run: uv run --locked python deploy/calibrate_extractive.py extractive-models --set "${{ matrix.set }}" --worker-python "$RUNNER_TEMP/qa-env/bin/python"
+        env:
+          KRONRAG_TEST_DATABASE: postgresql://postgres@127.0.0.1:5432
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: extractive-${{ matrix.set }}
+          path: extractive-models/extractive.json
+          retention-days: 30

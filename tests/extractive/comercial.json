@@ -1,0 +1,282 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Bicicleta Lirio",
+    "facts": [
+      "La bicicleta Lirio 7 tiene ruedas de 27,5 pulgadas.",
+      "El cuadro es de aluminio 6061.",
+      "Se entrega con guardabarros delantero.",
+      "La garantía del cuadro dura 30 meses."
+    ],
+    "positive": [
+      "¿Qué tamaño de rueda tiene la Lirio 7?",
+      "¿De qué material es el cuadro?",
+      "¿Qué guardabarros incluye?",
+      "¿Cuánto dura la garantía del cuadro?"
+    ],
+    "answers": [
+      "27,5 pulgadas",
+      "aluminio 6061",
+      "guardabarros delantero",
+      "30 meses"
+    ],
+    "negative": [
+      "¿Qué ruedas usa la Lirio 9?",
+      "¿Cuál es el peso total de la bicicleta?",
+      "¿Incluye luces traseras?",
+      "¿Cuánto dura la garantía de los frenos?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Servicio de enmarcado",
+    "facts": [
+      "El marco Ventisca se fabrica en madera de raulí.",
+      "El vidrio incluido tiene 3 milímetros de grosor.",
+      "La entrega estándar tarda seis días hábiles.",
+      "El acabado disponible es nogal oscuro."
+    ],
+    "positive": [
+      "¿Qué madera se usa en el marco Ventisca?",
+      "¿Qué grosor tiene el vidrio?",
+      "¿Cuánto tarda la entrega estándar?",
+      "¿Qué acabado está disponible?"
+    ],
+    "answers": [
+      "raulí",
+      "3 milímetros",
+      "seis días hábiles",
+      "nogal oscuro"
+    ],
+    "negative": [
+      "¿Qué madera usa el marco Aurora?",
+      "¿El vidrio bloquea rayos UV?",
+      "¿Cuánto tarda la entrega urgente?",
+      "¿Hay acabado natural?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Entrada a museo",
+    "facts": [
+      "La entrada nocturna del museo Bruma cuesta 8.600 pesos.",
+      "El acceso se realiza por calle Dalia.",
+      "La última visita comienza a las 20:15.",
+      "El cupo de cada recorrido es de 14 personas."
+    ],
+    "positive": [
+      "¿Cuál es el precio de la entrada nocturna?",
+      "¿Por qué calle se entra al museo?",
+      "¿A qué hora empieza la última visita?",
+      "¿Cuántas personas admite cada recorrido?"
+    ],
+    "answers": [
+      "8.600 pesos",
+      "calle Dalia",
+      "20:15",
+      "14 personas"
+    ],
+    "negative": [
+      "¿Cuánto cuesta la entrada diurna?",
+      "¿Qué número tiene el acceso de calle Dalia?",
+      "¿A qué hora abre el museo?",
+      "¿Cuál es la edad mínima?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Alquiler de equipos",
+    "facts": [
+      "El proyector Mirlo admite entradas HDMI.",
+      "La batería auxiliar se alquila por separado.",
+      "La devolución debe hacerse en la sucursal Puerto.",
+      "El depósito reembolsable es de 45.000 pesos."
+    ],
+    "positive": [
+      "¿Qué entrada admite el proyector Mirlo?",
+      "¿Cómo se alquila la batería auxiliar?",
+      "¿En qué sucursal se devuelve?",
+      "¿De cuánto es el depósito reembolsable?"
+    ],
+    "answers": [
+      "HDMI",
+      "por separado",
+      "sucursal Puerto",
+      "45.000 pesos"
+    ],
+    "negative": [
+      "¿Qué resolución nativa tiene el proyector?",
+      "¿Cuánto dura la batería auxiliar?",
+      "¿Qué horario tiene la sucursal Puerto?",
+      "¿Cuál es el recargo por devolución tardía?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Servicio de lavandería",
+    "facts": [
+      "El plan Rocío cubre 8 kilos por carga.",
+      "La recogida se hace los martes.",
+      "Los textiles delicados se procesan en frío.",
+      "La bolsa se devuelve en el mostrador 2."
+    ],
+    "positive": [
+      "¿Cuántos kilos cubre el plan Rocío?",
+      "¿Qué día se recoge la ropa?",
+      "¿A qué temperatura se procesan los textiles delicados?",
+      "¿Dónde se devuelve la bolsa?"
+    ],
+    "answers": [
+      "8 kilos",
+      "martes",
+      "en frío",
+      "mostrador 2"
+    ],
+    "negative": [
+      "¿Cuántos kilos cubre el plan Niebla?",
+      "¿A qué hora se recoge la ropa?",
+      "¿Qué detergente se utiliza?",
+      "¿Cuánto cuesta el plan?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Suscripción de alimentos",
+    "facts": [
+      "La cesta Olivo se entrega cada dos semanas.",
+      "Incluye tres variedades de legumbres.",
+      "La dirección de entrega puede cambiarse hasta el lunes.",
+      "El cobro se realiza mediante tarjeta de débito."
+    ],
+    "positive": [
+      "¿Con qué frecuencia se entrega la cesta Olivo?",
+      "¿Cuántas variedades de legumbres incluye?",
+      "¿Hasta qué día puede cambiarse la dirección?",
+      "¿Qué medio de pago se utiliza?"
+    ],
+    "answers": [
+      "cada dos semanas",
+      "tres",
+      "lunes",
+      "tarjeta de débito"
+    ],
+    "negative": [
+      "¿Con qué frecuencia se entrega la cesta Laurel?",
+      "¿Cuáles son las variedades de legumbres?",
+      "¿A qué hora vence el plazo del lunes?",
+      "¿Cuál es el precio mensual?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Lámparas textiles",
+    "facts": [
+      "La lámpara Cuarzo lleva pantalla de lino.",
+      "La base mide 18 centímetros de diámetro.",
+      "El interruptor está en el cable.",
+      "Se recomienda una ampolleta E14."
+    ],
+    "positive": [
+      "¿De qué material es la pantalla de Cuarzo?",
+      "¿Qué diámetro tiene la base?",
+      "¿Dónde está el interruptor?",
+      "¿Qué tipo de ampolleta se recomienda?"
+    ],
+    "answers": [
+      "lino",
+      "18 centímetros",
+      "en el cable",
+      "E14"
+    ],
+    "negative": [
+      "¿De qué material es la base?",
+      "¿Qué altura tiene la lámpara?",
+      "¿Cuánto mide el cable?",
+      "¿Cuál es la potencia máxima?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Taller de relojería",
+    "facts": [
+      "El diagnóstico de un reloj Nacar tarda 72 horas.",
+      "El pulido exterior no está incluido.",
+      "Se entrega un comprobante numerado.",
+      "La recepción se realiza en la mesa 5."
+    ],
+    "positive": [
+      "¿Cuánto tarda el diagnóstico del reloj Nacar?",
+      "¿Qué servicio queda fuera del diagnóstico?",
+      "¿Qué documento recibe el cliente?",
+      "¿En qué mesa se recibe el reloj?"
+    ],
+    "answers": [
+      "72 horas",
+      "pulido exterior",
+      "comprobante numerado",
+      "mesa 5"
+    ],
+    "negative": [
+      "¿Cuánto tarda el diagnóstico del reloj Ágata?",
+      "¿Cuánto cuesta el pulido exterior?",
+      "¿Qué numeración tiene el próximo comprobante?",
+      "¿En qué día cierra el taller?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Transporte de plantas",
+    "facts": [
+      "El envío Jardín Claro admite macetas de hasta 24 centímetros.",
+      "Las plantas se inmovilizan con cartón corrugado.",
+      "La ruta cubre la provincia del Lago.",
+      "El servicio se solicita con tres días de anticipación."
+    ],
+    "positive": [
+      "¿Cuál es el tamaño máximo de maceta?",
+      "¿Con qué se inmovilizan las plantas?",
+      "¿Qué provincia cubre la ruta?",
+      "¿Con cuánta anticipación se solicita?"
+    ],
+    "answers": [
+      "24 centímetros",
+      "cartón corrugado",
+      "provincia del Lago",
+      "tres días"
+    ],
+    "negative": [
+      "¿Qué altura máxima tienen las plantas?",
+      "¿El cartón es reciclado?",
+      "¿Qué ruta cubre la provincia del Valle?",
+      "¿Cuál es el costo por maceta?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Clases de música",
+    "facts": [
+      "La tarifa Coral incluye cuatro clases individuales.",
+      "Las sesiones duran 35 minutos.",
+      "Las partituras se entregan en formato impreso.",
+      "El estudio asignado es el número 3."
+    ],
+    "positive": [
+      "¿Cuántas clases individuales incluye Coral?",
+      "¿Cuánto dura cada sesión?",
+      "¿En qué formato se entregan las partituras?",
+      "¿Qué estudio corresponde a Coral?"
+    ],
+    "answers": [
+      "cuatro",
+      "35 minutos",
+      "impreso",
+      "número 3"
+    ],
+    "negative": [
+      "¿Cuántas clases incluye la tarifa Aria?",
+      "¿Qué instrumentos se enseñan?",
+      "¿Qué tamaño tienen las partituras impresas?",
+      "¿En qué piso está el estudio?"
+    ]
+  }
+]

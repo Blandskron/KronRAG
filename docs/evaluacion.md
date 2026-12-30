@@ -641,3 +641,34 @@ incluya celdas vacías/multilínea, alineaciones y tablas sin bordes. Revisar
 licencias de artefactos concretos antes de seleccionarlo. No ajustar los
 umbrales ni los patrones de los tres ensayos observados. Este experimento
 no instala ni publica pesos ni modifica el extractor en uso.
+
+### Contestabilidad extractiva (protocolo previo a la medición)
+
+T6-24: tercer candidato, sin cambiar ADR-36 ni la política productiva. El
+[modelo XLM-RoBERTa base SQuAD2 de deepset](https://huggingface.co/deepset/xlm-roberta-base-squad2/tree/a5fab9908c8d856e8c583fd41ba6d92444e46477)
+se ajustó en SQuAD 2.0 con preguntas sin respuesta. Su ficha declara CC BY 4.0;
+se cita al autor, se conserva la ficha y no se redistribuye el peso. No damos
+por validado el español por tratarse de un encoder multilingüe. La revisión y
+la huella SHA-256 de cada archivo están fijadas en
+[el guion de medición](../deploy/calibrate_extractive.py). Solo safetensors,
+no pickle ni código remoto. Torch y Transformers están en un entorno de
+prueba separado; el worker carga los archivos locales con red de Hub apagada.
+
+Se fijan antes de ejecutar 240 preguntas nuevas en
+[tests/extractive](../tests/extractive), tres dominios, 40 por cada corte
+(20 contestables, 20 preguntas sobre datos no presentes), cinco documentos
+diferentes por corte, sin reutilizar documentos o textos de ajustes previos.
+La recuperación es híbrida E5, top 10 sin reordenar, desde una base real por
+corte. El lector recibe la pregunta y textos recuperados, no sus etiquetas,
+ni partición ni respuesta anotada. Usa logits inicio+fin del mejor tramo
+válido del contexto menos logits de CLS; considera ventanas de hasta 384
+subtokens, solapamiento 128, máximos 30 subtokens por tramo y 64 ventanas por
+consulta. Máximo margen entre los pasajes, sigmoid monotónica como puntuación,
+no una probabilidad de veracidad. Las citas son literales por offsets; una
+ventana inválida o respuesta incompleta del motor es unknown. No se ajusta
+con prueba; umbral solo en ajuste con el calibrador existente. Se publican
+curva, detección y falso rechazo, unknown, recall y nDCG, aciertos exactos de
+cita (también los aceptados por el umbral), latencia separada y coste de
+proveedor cero (no incluye cómputo). R7 requiere ≥80 % detección y ≤5 % de
+falsos rechazos en cada conjunto. Un acierto en estos sintéticos no equivale
+a aceptación de la imagen final ni justifica activación automática.
