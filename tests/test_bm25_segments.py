@@ -1,11 +1,13 @@
 """Comprueba el prototipo únicamente contra datos sintéticos y un PostgreSQL efímero."""
 
+import json
 import uuid
 
+import pytest
 from sqlalchemy import text
 
 from deploy.measure_bm25 import equivalent
-from deploy.segment_bm25 import build, sample, segment_sql
+from deploy.segment_bm25 import build, run, sample, segment_sql
 from kronrag.core.db import transaction
 from kronrag.retrieval import lexical
 from kronrag.stores import Visibility
@@ -15,7 +17,25 @@ def test_non_block_statement_unchanged():
     assert segment_sql("SELECT 1") == "SELECT 1"
 
 
-def test_segments_scope_revocation_dirty_rollback(api, organization, work):
+@pytest.fixture
+def segment_experiment(database):
+    """Las tablas del ensayo nunca deben escapar a otras pruebas de migraciones."""
+    yield
+    with transaction() as session:
+        session.execute(text("DROP TRIGGER IF EXISTS invalidate_segment_state ON lexical_document"))
+        session.execute(
+            text("DROP TRIGGER IF EXISTS invalidate_segment_postings ON lexical_posting")
+        )
+        session.execute(text("DROP FUNCTION IF EXISTS invalidate_segment_experiment()"))
+        session.execute(
+            text(
+                "DROP TABLE IF EXISTS segment_posting, segment_catalog, "
+                "segment_member, segment_state"
+            )
+        )
+
+
+def test_segments_scope_revocation_dirty_rollback(api, organization, work, segment_experiment):
     base = api.base(language="simple")
     doc = uuid.UUID(
         api.text(
@@ -74,3 +94,14 @@ def test_segments_scope_revocation_dirty_rollback(api, organization, work):
         assert not session.scalar(text("SELECT valid FROM segment_state"))
     _, info = compare(Visibility(owner, ("otro",)))
     assert info["fallback"]
+
+
+def test_segment_report_smoke(segment_experiment, tmp_path):
+    output = tmp_path / "segments.json"
+    run("repetido", output, count=40, base_count=2, query_count=2, concurrencies=(1,))
+    report = json.loads(output.read_text())
+    assert report["count_total"] == 60
+    assert len(report["equivalence"]) == 6
+    assert all(report["equivalence"].values())
+    assert len(report["measurements"]) == 4
+    assert all(row["ok"] == row["requests"] == 2 for row in report["measurements"])

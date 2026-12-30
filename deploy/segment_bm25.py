@@ -291,11 +291,18 @@ def measure(
         raise RuntimeError("La comparación tuvo fallos; consultar resultados.")
 
 
-def run(corpus: str, output: Path) -> None:
+def run(
+    corpus: str,
+    output: Path,
+    *,
+    count: int = 100_000,
+    base_count: int = 1000,
+    query_count: int = 50,
+    concurrencies: tuple[int, ...] = (1, 10, 50),
+) -> None:
     from kronrag.access import services
     from kronrag.core.models import KnowledgeBase, KnowledgeIndex
 
-    count, base_count = 100_000, 1000
     pattern = Pattern()
     if corpus == "distinto":
         pattern.templates.extend(pattern.body() for _ in range(count - len(pattern.templates)))
@@ -322,7 +329,6 @@ def run(corpus: str, output: Path) -> None:
                 status="active",
                 language="simple",
                 chunking={},
-                retrieval={},
                 dimensions=384,
             )
             session.add(index)
@@ -371,7 +377,15 @@ def run(corpus: str, output: Path) -> None:
         "measurements": [],
     }
     output.parent.mkdir(parents=True, exist_ok=True)
-    measure(pairs[0][1], organization, pattern.questions, output, report)
+    measure(
+        pairs[0][1],
+        organization,
+        pattern.questions,
+        output,
+        report,
+        query_count=query_count,
+        concurrencies=concurrencies,
+    )
 
 
 def main() -> None:
