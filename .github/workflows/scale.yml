@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'deploy/measure_scale.py'
+      - 'kronrag/retrieval/lexical*.py'
+      - 'kronrag/retrieval/service.py'
       - 'tests/test_scale_measure.py'
       - '.github/workflows/scale.yml'
   workflow_dispatch:
