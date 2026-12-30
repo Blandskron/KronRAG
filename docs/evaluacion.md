@@ -565,3 +565,26 @@ La CI repite el conjunto de referencia con [vectores grabados](../tests/recorded
 - bge-m3 y el reordenado con SQAC, y nada con tarjeta gráfica.
 - Calidad en Ollama y TEI más allá del recorrido de compatibilidad; modelos externos como OpenAI, Azure o Cohere.
 - Otros idiomas.
+
+### Tercer patrón de OCR por regiones (protocolo previo a la medición)
+
+En T3-14 se comparan de nuevo los cuatro controles de la segunda prueba y
+Tesseract por regiones en las mismas 40 páginas nuevas: 12 de texto, 12 a
+columnas y 16 con tablas (8 cuadrículas, 4 horizontales, 4 sin bordes).
+[Generador](../deploy/ocr_third_corpus.py), tres fuentes DejaVu, tamaños y
+alineaciones mixtos, separación variable, compresión JPEG y ligero desenfoque.
+Las referencias se guardan fuera del directorio montado en el contenedor.
+El candidato [por regiones](../deploy/ocr_regions.py) usa líneas visibles o
+espacios repetidos entre bloques, no conoce títulos, textos, número de filas
+o columnas esperados. Es deliberadamente limitado a una tabla rectangular
+por página; sin cuadrícula exige al menos tres filas y tres columnas. No
+supone que pueda resolver celdas fusionadas, vacías o multilínea.
+
+Antes de medir fijamos el corpus, los criterios y el algoritmo. Se conservan
+R8 (CER ≤5 % en cada tipo nítido y tabla con fila y columna), celdas exactas,
+falsas tablas, tiempo, pico de memoria y tamaño; se reportan todos los fallos.
+No se modifica la prueba después de observarla y no se activa el candidato
+en producto. La CI conserva las huellas del corpus, fuentes, datos de español
+y licencias de paquetes Debian concretos; las licencias de pesos de Docling
+son independientes de la licencia del código y deberán verificarse antes de
+seleccionar esa opción. Sin publicación ni redistribución de modelos.
