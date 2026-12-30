@@ -600,3 +600,58 @@ parcial útil como evidencia para investigar el coste combinado de la
 transferencia de bloques y el cálculo concurrente. No se incorpora una
 migración ni se relajan los gates de T5-10/R10. Se puede avanzar OCR y otros
 trabajos independientes mientras se evalúa otra estrategia de recuperación.
+
+#### Resultados de manifiestos (PR #64, 30-12-2026 UTC)
+
+[CI de comparación](https://github.com/Blandskron/KronRAG/actions/runs/52761020617),
+commit probado `d26692b94aaf69867461bf0f9e88dad17c5947cc`, PostgreSQL real,
+4 CPU por runner. Mismos dos corpus de 119 980 fragmentos (100 000 principales,
+999 bases de 20) y 40 segmentos; plantillas 1000/100 000. Las 2400/2400
+consultas bajo carga y las 240 comparaciones previas (12 combinaciones de
+variante/ámbito por corpus, diez consultas por combinación) fueron equivalentes
+a la referencia exacta en ranking y puntuación; sin fallback ni errores bajo carga.
+Las [dos matrices PostgreSQL de CI](https://github.com/Blandskron/KronRAG/actions/runs/52761020578)
+verificaron estado sucio y rollback, revocación, aislamiento, filtros y límites.
+
+| Consulta | Variante | p95 repetido (ms, 1/10/50) | p95 distinto (ms, 1/10/50) |
+|---|---|---|---|
+| comun | actual | 102,99 / 568,63 / 2115,18 | 145,13 / 713,50 / 3234,31 |
+| comun | segmentos | 61,38 / 392,74 / 1467,40 | 81,47 / 502,37 / 2139,50 |
+| comun | cache-fria | 58,40 / 367,87 / 1236,16 | 90,78 / 603,41 / 2198,29 |
+| comun | cache-caliente | 45,96 / 293,88 / 1112,43 | 71,04 / 538,63 / 1599,71 |
+| rara | actual | 52,97 / 244,00 / 976,30 | 82,04 / 439,01 / 1578,18 |
+| rara | segmentos | 24,45 / 126,14 / 586,70 | 45,42 / 241,73 / 956,51 |
+| rara | cache-fria | 25,58 / 145,68 / 626,19 | 47,22 / 282,47 / 1031,70 |
+| rara | cache-caliente | 23,12 / 159,90 / 562,83 | 44,73 / 229,84 / 932,60 |
+
+A diez clientes, la variante caliente reduce el p95 de consultas comunes frente
+al actual 48,32 % en el corpus repetido y 24,51 % en el distinto;
+frente a segmentos sin caché mejora 25,17 % en el repetido pero empeora
+7,22 % en el distinto. El p95 de la etapa bloques caliente es
+124,82/251,32 ms y residual 174,29/278,37 ms (repetido/distinto), frente a
+203,31/267,53 y 206,99/298,15 ms sin caché. Los percentiles no se suman.
+Por cada cohorte de 50 consultas comunes la caché fría lee 148576000/148637440 B;
+la caliente registra 5400 hits y cero misses o bytes leídos en ambas. Con raras
+son 3600 hits y cero misses en caliente, 7888000/7702560 B en frío. El
+precalentamiento usa las consultas de equivalencia; no representa un tráfico
+realista de claves cambiantes. No se almacenan resultados ni ACL.
+
+| Corpus | Carga (s) | Construcción (s) | Postings por documento (B) | Postings de segmentos + huellas (B) | Miembros (B) | Catálogo + estado (B) | Pico PostgreSQL (B) | Pico RSS Python (B) | Pico caché útil (B), entradas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Repetido | 115,05 | 10,70 | 962936832 | 116441088 | 1040384 | 49152 | 3660865536 | 956686336 | 4571200, 680 |
+| Distinto | 142,69 | 15,47 | 964395008 | 173555712 | 1032192 | 49152 | 3651301376 | 1133023232 | 4572688, 680 |
+
+El pico RSS es de todo el proceso (no mide el coste aislado de la caché).
+[Artefacto repetido](https://github.com/Blandskron/KronRAG/actions/runs/52761020617/artifacts/18246105861),
+SHA256 `be61595ed58dd8178cbf016ce6a923c9c44f08b14509fa90fc523566d115b0be`;
+[distinto](https://github.com/Blandskron/KronRAG/actions/runs/52761020617/artifacts/18246035395),
+SHA256 `e404e2a687df2dee0b1ecafa2abb42fd8a7f10d56273635ba38912f78ef896cc`.
+
+**Decisión:** se confirma que evitar la transferencia de bloques puede ayudar,
+pero no basta para el límite de 200 ms. No se activa ninguna caché o manifiesto
+en producto; faltan una variante que alcance el objetivo, diseño de invalidación
+por segmento, evaluación de tráfico real y prueba de API híbrida en tres escalas.
+T5-10/R10 continúan pendientes. El cuello de botella combina SQL y cómputo
+concurrente aun con todos los hits; no basta con aumentar memoria ni con
+repetir el mismo experimento. Exigir una hipótesis nueva y comprobable antes de
+otra iteración.
