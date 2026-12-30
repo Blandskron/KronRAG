@@ -475,8 +475,12 @@ tampoco supera R7: detecta 100%, 95% y 35% con falsos rechazos del 15%, 10%
 y 0%, respectivamente. Aunque el p95 total es 0,52–0,94 s en corpus pequeño,
 no cumple ambos requisitos por dominio ni se adopta como política ni modelo
 de imagen. Una futura señal debe evaluar suficiencia de la cita y
-correspondencia pregunta-entidad con nuevo conjunto reservado. Se mantiene
-ADR-36 y el estado unknown; T6-24 sigue abierta.
+correspondencia pregunta-entidad con nuevo conjunto reservado. La [verificación
+NLI de una proposición](evaluacion.md#resultado-de-verificación-nli-pr-62)
+combinada con el lector cumple en comercial (85 % detección, 0 % FR), pero
+no en empresa (75 %/5 %) ni cursos (60 %/0 %); cuatro desconocidos y p95
+4,74–7,94 s. No se adopta una política específica por dominio elegida sobre
+el conjunto de prueba. Se mantiene ADR-36 y el estado unknown; T6-24 sigue abierta.
 
 ### ADR-38
 
