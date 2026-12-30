@@ -24,7 +24,7 @@ from kronrag.providers import Target
 from kronrag.providers.embeddings import embeddings
 from kronrag.providers.openai_compatible import OpenAICompatible
 from kronrag.retrieval import evidence as evidence_policy
-from kronrag.retrieval import filters, lexical
+from kronrag.retrieval import filters, lexical_packed
 from kronrag.retrieval.config import RetrievalConfig
 from kronrag.retrieval.fusion import fuse
 from kronrag.stores import Hit, IndexRef, Visibility
@@ -351,6 +351,8 @@ def _search(actor: Actor, query: Query) -> Outcome:
     rankings: list[tuple[float, list[Hit]]] = []
     signals: dict[uuid.UUID, dict[str, dict[str, float]]] = {}
     with transaction() as session:
+        # Una sola instantánea para estadísticas, bloques y mapeo a UUID.
+        session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
         for base in bases:
             config = base.config
             found: list[tuple[str, float, list[Hit]]] = []
@@ -368,7 +370,7 @@ def _search(actor: Actor, query: Query) -> Outcome:
                 found.append(("semantic", config.semantic_weight, hits))
             if config.mode != "semantic":
                 with _stage("lexical"):
-                    hits = lexical.search(
+                    hits = lexical_packed.search(
                         session,
                         base.index.id,
                         base.language,
@@ -388,6 +390,8 @@ def _search(actor: Actor, query: Query) -> Outcome:
         reranking = any(base.reranker for base in bases)
         depth = max(config.top_k, config.rerank) if reranking else config.top_k
         fused = fuse(rankings, k=config.rrf_k)[:depth]
+    # No usar la instantánea anterior para entregar texto: pudo cambiar el permiso.
+    with transaction() as session:
         rows = _load(session, visibility, [chunk_id for chunk_id, _ in fused])
     if reranking:
         order = [chunk_id for chunk_id, _ in fused]
