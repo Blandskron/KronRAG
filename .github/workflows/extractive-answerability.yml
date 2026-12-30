@@ -5,6 +5,7 @@ on:
     paths:
       - 'deploy/calibrate_extractive.py'
       - 'deploy/extractive_worker.py'
+      - 'pyproject.toml'
       - 'tests/extractive/**'
       - 'tests/test_extractive_benchmark.py'
       - '.github/workflows/extractive-answerability.yml'
@@ -40,6 +41,7 @@ jobs:
       - name: Instalar lector experimental en entorno separado
         run: |
           uv venv --python 3.12 --seed "$RUNNER_TEMP/qa-env"
+          "$RUNNER_TEMP/qa-env/bin/python" deploy/extractive_worker.py --help
           uv pip install --python "$RUNNER_TEMP/qa-env/bin/python" --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.1+cpu'
           uv pip install --python "$RUNNER_TEMP/qa-env/bin/python" 'transformers==4.57.3' 'sentencepiece==0.2.1' 'protobuf==6.33.2'
       - run: uv run --locked python deploy/calibrate_extractive.py extractive-models --set "${{ matrix.set }}" --worker-python "$RUNNER_TEMP/qa-env/bin/python"

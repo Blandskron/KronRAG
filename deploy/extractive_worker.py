@@ -136,7 +136,7 @@ def main(folder: Path) -> None:
         try:
             item = json.loads(line)
             answer = reader.read(item["query"], item["passages"])
-        except ValueError, RuntimeError, KeyError, TypeError, IndexError:
+        except (ValueError, RuntimeError, KeyError, TypeError, IndexError):
             answer = {"score": None, "reason": "inference_error"}
         print(json.dumps(answer, ensure_ascii=False, allow_nan=False), flush=True)
 

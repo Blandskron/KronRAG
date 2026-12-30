@@ -86,6 +86,10 @@ markers = [
 line-length = 100
 target-version = "py314"
 
+[tool.ruff.per-file-target-version]
+# El lector experimental se ejecuta en un entorno separado CPython 3.12.
+"deploy/extractive_worker.py" = "py312"
+
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 # Los textos en español usan comillas, guiones y letras que RUF toma por ambiguas.
