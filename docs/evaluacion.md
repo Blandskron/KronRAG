@@ -814,3 +814,42 @@ de segmentación que aporte geometría suficiente, especialmente para
 cuadrículas incompletas/celdas vacías, en un quinto patrón independiente.
 Solo tras cumplir R8 y revisar licencias concretas se puede elegir.
 T3-14, T3-07 y T3-15 permanecen abiertas.
+
+#### Protocolo: verificar la proposición del lector extractivo (T6-24)
+
+La cita literal no garantiza que responda la pregunta, como mostraron los
+tres ensayos anteriores. Nuevo corte reservado: 240 preguntas en tres
+dominios, cada uno con cinco documentos de ajuste y cinco de prueba, cuatro
+preguntas contestables y cuatro no contestables por documento.
+Datos de [verification](../tests/verification), separados del corpus previo;
+no se muestran etiquetas, citas esperadas ni identificadores al modelo.
+
+[Ensayo](../deploy/calibrate_verification.py):
+recuperación híbrida E5 top 10, lector extractivo XLM-R base SQuAD2 con
+margen de tramo frente a CLS, reformulación de pregunta y tramo literal
+como una sola proposición mediante Granite 4.0 Micro local Q4 (mismo
+artefacto y servidor llama.cpp del ensayo anterior). El reformulador no
+recibe los pasajes, no decide si la proposición es cierta y no tiene
+herramientas. Se valida JSON, longitud, respuesta literal y ausencia de
+números nuevos; esto no garantiza fidelidad semántica de la reformulación,
+que se conserva para evaluar. El [clasificador NLI multilingüe
+mDeBERTa](https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-mnli-xnli)
+comprueba la implicación frente al **mismo pasaje** donde está el tramo.
+Se fija revisión `8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c`
+(MIT según ficha), pesos safetensors y tokenizador con huellas verificadas
+antes de cargar; no se redistribuyen pesos ni se ejecuta código remoto.
+El lector y NLI ejecutan Python 3.12 y las dependencias del ensayo
+extractivo, en procesos separados con modelos locales y modo offline.
+Granite, lector y embeddings conservan sus artefactos comprobados antes.
+
+Se predeclara el producto de la puntuación extractiva y la probabilidad
+NLI de implicación como señal principal, sin afirmar que sea probabilidad
+calibrada. Se publican además curvas independientes extractiva, NLI y
+evidencia base como diagnóstico. En cada dominio se elige umbral solo con
+ajuste (máximo de detección sujeto a ≤5 % de falsos rechazos). R7 exige
+≥80 % de detección y ≤5 % de falsos rechazos en prueba y ninguna decisión
+desconocida en los dos cortes: errores de reformulación y NLI son
+unknown, nunca detecciones de no contestabilidad. Se cuentan exactitud
+de citas, recall, latencias, coste de proveedor y huellas. No se combina
+el dato esperado con la decisión ni se ajusta el protocolo viendo prueba.
+El ensayo no habilita ninguna política de producción.

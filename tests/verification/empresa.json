@@ -1,0 +1,282 @@
+[
+  {
+    "split": "ajuste",
+    "title": "Distribución de tarjetas",
+    "facts": [
+      "Las tarjetas de visitante se obtienen en la caseta del oriente.",
+      "Su renovación se solicita el último jueves de cada mes.",
+      "La tarjeta azul permite acceso hasta la sala de espera.",
+      "La devolución queda registrada bajo el código VS-81."
+    ],
+    "answers": [
+      "caseta del oriente",
+      "último jueves de cada mes",
+      "sala de espera",
+      "VS-81"
+    ],
+    "positive": [
+      "¿Dónde se recogen las tarjetas de visitante?",
+      "¿Cuándo se pide renovar una tarjeta de visitante?",
+      "¿Hasta qué lugar permite llegar la tarjeta azul?",
+      "¿Con qué código se registra la devolución?"
+    ],
+    "negative": [
+      "¿Dónde se recogen las tarjetas de empleados?",
+      "¿Cuándo vence una tarjeta de visitante?",
+      "¿Hasta qué lugar permite llegar la tarjeta roja?",
+      "¿Con qué código se registra una pérdida?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Mantención de ascensores",
+    "facts": [
+      "La cabina del edificio Ancla se revisa cada ocho semanas.",
+      "El técnico deja un sello verde en el tablero.",
+      "El certificado se conserva en la carpeta MT-42.",
+      "El trabajo se realiza después de las 18:45."
+    ],
+    "answers": [
+      "ocho semanas",
+      "sello verde",
+      "MT-42",
+      "después de las 18:45"
+    ],
+    "positive": [
+      "¿Con qué intervalo se inspecciona la cabina de Ancla?",
+      "¿Qué señal deja el técnico en el tablero?",
+      "¿Cuál es la carpeta del certificado?",
+      "¿A partir de qué hora puede realizarse el trabajo?"
+    ],
+    "negative": [
+      "¿Con qué intervalo se inspecciona la cabina del edificio Faro?",
+      "¿Qué señal deja el supervisor en el tablero?",
+      "¿Cuál es la carpeta de las facturas?",
+      "¿A qué hora finaliza el trabajo?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Retiro de herramientas",
+    "facts": [
+      "Para retirar el taladro radial se exige una orden firmada.",
+      "Las brocas deben devolverse en el cajón siete.",
+      "La inspección del taladro la realiza el encargado de bodega.",
+      "Los préstamos pueden durar hasta tres turnos."
+    ],
+    "answers": [
+      "orden firmada",
+      "cajón siete",
+      "encargado de bodega",
+      "tres turnos"
+    ],
+    "positive": [
+      "¿Qué documento se pide al retirar el taladro radial?",
+      "¿En qué cajón se devuelven las brocas?",
+      "¿Quién realiza la inspección del taladro?",
+      "¿Cuánto es lo máximo que dura un préstamo?"
+    ],
+    "negative": [
+      "¿Qué documento se pide al retirar la sierra circular?",
+      "¿En qué cajón se devuelven las llaves inglesas?",
+      "¿Quién repara el taladro?",
+      "¿Cuánto cuesta un turno de préstamo?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Respaldo de comunicaciones",
+    "facts": [
+      "La copia del buzón de soporte se genera en la madrugada del lunes.",
+      "El archivo resultante se cifra con AES-256.",
+      "La retención de cada copia es de 45 días.",
+      "El equipo de Continuidad comprueba la restauración."
+    ],
+    "answers": [
+      "madrugada del lunes",
+      "AES-256",
+      "45 días",
+      "Continuidad"
+    ],
+    "positive": [
+      "¿Cuándo se produce la copia del buzón de soporte?",
+      "¿Cuál es el cifrado del archivo?",
+      "¿Durante cuánto tiempo se retiene una copia?",
+      "¿Qué equipo comprueba la recuperación?"
+    ],
+    "negative": [
+      "¿Cuándo se produce la copia del buzón de ventas?",
+      "¿Cuál es el algoritmo de compresión del archivo?",
+      "¿Durante cuánto tiempo se retienen los correos eliminados?",
+      "¿Qué equipo contrata el servicio de almacenamiento?"
+    ]
+  },
+  {
+    "split": "ajuste",
+    "title": "Entrega de uniformes",
+    "facts": [
+      "El turno de tarde recibe los uniformes en el salón Álamo.",
+      "Se entrega una chaqueta por semestre.",
+      "El comprobante de retiro es el formulario UE-31.",
+      "Las solicitudes pendientes se responden los martes."
+    ],
+    "answers": [
+      "salón Álamo",
+      "una chaqueta",
+      "UE-31",
+      "martes"
+    ],
+    "positive": [
+      "¿Dónde recibe uniformes el personal de tarde?",
+      "¿Cuántas chaquetas se entregan cada semestre?",
+      "¿Qué formulario acredita el retiro de uniforme?",
+      "¿Qué día se responde lo pendiente?"
+    ],
+    "negative": [
+      "¿Dónde reciben uniformes los trabajadores del turno de noche?",
+      "¿Cuántas camisas se entregan cada semestre?",
+      "¿Qué formulario acredita el cambio de talla?",
+      "¿Qué día se entregan las prendas pendientes?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Registro de contratistas",
+    "facts": [
+      "El contratista que ingresa al patio Austral debe presentar su permiso temporal.",
+      "El formulario de inducción lleva el número 264.",
+      "La inducción presencial dura cuarenta minutos.",
+      "La credencial provisional se devuelve a Vigilancia."
+    ],
+    "answers": [
+      "permiso temporal",
+      "264",
+      "cuarenta minutos",
+      "Vigilancia"
+    ],
+    "positive": [
+      "¿Qué debe presentar un contratista para ingresar al patio Austral?",
+      "¿Qué número identifica el formulario de inducción?",
+      "¿Cuánto dura la inducción presencial?",
+      "¿A quién se devuelve la credencial provisional?"
+    ],
+    "negative": [
+      "¿Qué debe presentar un contratista para ingresar al taller Norte?",
+      "¿Qué número identifica el formulario de egreso?",
+      "¿Cuánto dura la inducción virtual?",
+      "¿Quién aprueba la credencial provisional?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Gestión de muestras",
+    "facts": [
+      "Las muestras de arcilla se guardan a 12 grados Celsius.",
+      "El recipiente autorizado es de vidrio ámbar.",
+      "La ficha del lote se identifica por SM-903.",
+      "Los lunes se comprueba la integridad del sello."
+    ],
+    "answers": [
+      "12 grados Celsius",
+      "vidrio ámbar",
+      "SM-903",
+      "lunes"
+    ],
+    "positive": [
+      "¿A qué temperatura se conserva la arcilla?",
+      "¿De qué material es el recipiente autorizado?",
+      "¿Cuál es el código de la ficha del lote?",
+      "¿Qué día se comprueba el sello?"
+    ],
+    "negative": [
+      "¿A qué temperatura se conserva el yeso?",
+      "¿De qué material es el embalaje de transporte?",
+      "¿Cuál es el código de la ficha del recipiente?",
+      "¿Qué día se renueva el sello?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Acceso al auditorio",
+    "facts": [
+      "El auditorio Mirador tiene sesenta y ocho plazas.",
+      "La llave se retira en secretaría académica.",
+      "El uso se permite entre las 09:10 y las 17:20.",
+      "El micrófono inalámbrico pertenece al inventario AV-570."
+    ],
+    "answers": [
+      "sesenta y ocho plazas",
+      "secretaría académica",
+      "entre las 09:10 y las 17:20",
+      "AV-570"
+    ],
+    "positive": [
+      "¿Qué capacidad tiene el auditorio Mirador?",
+      "¿En qué oficina se obtiene la llave?",
+      "¿Cuál es el horario de uso?",
+      "¿A qué inventario corresponde el micrófono?"
+    ],
+    "negative": [
+      "¿Qué capacidad tiene el auditorio Horizonte?",
+      "¿En qué oficina se reserva el auditorio?",
+      "¿Cuál es el horario de limpieza?",
+      "¿A qué inventario corresponde el proyector?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Control de equipos térmicos",
+    "facts": [
+      "El sensor de la cámara Delta se calibra cada cuatro meses.",
+      "La desviación máxima aceptable es de 0,8 grados.",
+      "El patrón de calibración se llama termómetro Roca.",
+      "El responsable de validar el informe es Metrología."
+    ],
+    "answers": [
+      "cuatro meses",
+      "0,8 grados",
+      "termómetro Roca",
+      "Metrología"
+    ],
+    "positive": [
+      "¿Cada cuánto se calibra el sensor de Delta?",
+      "¿Cuál es la desviación máxima admitida?",
+      "¿Qué instrumento se usa como patrón?",
+      "¿Qué área valida el informe?"
+    ],
+    "negative": [
+      "¿Cada cuánto se calibra el sensor de Sigma?",
+      "¿Cuál es la temperatura máxima de la cámara?",
+      "¿Qué instrumento se utiliza para medir humedad?",
+      "¿Qué área compra el sensor?"
+    ]
+  },
+  {
+    "split": "prueba",
+    "title": "Clasificación de encomiendas",
+    "facts": [
+      "Las encomiendas prioritarias llevan una etiqueta violeta.",
+      "El máximo admitido por caja es de 18 kilogramos.",
+      "Los despachos del sector A salen los viernes.",
+      "La guía se archiva en el repositorio DE-77."
+    ],
+    "answers": [
+      "etiqueta violeta",
+      "18 kilogramos",
+      "viernes",
+      "DE-77"
+    ],
+    "positive": [
+      "¿Cómo se identifican las encomiendas prioritarias?",
+      "¿Cuál es el peso máximo de una caja?",
+      "¿Qué día salen los envíos del sector A?",
+      "¿Dónde se archiva la guía de despacho?"
+    ],
+    "negative": [
+      "¿Cómo se identifican las encomiendas frágiles?",
+      "¿Cuál es el volumen máximo de una caja?",
+      "¿Qué día salen los envíos del sector B?",
+      "¿Dónde se archiva el recibo de entrega?"
+    ]
+  }
+]
