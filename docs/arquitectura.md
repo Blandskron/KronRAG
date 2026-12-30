@@ -486,11 +486,16 @@ La [segunda comparación independiente](evaluacion.md#segunda-comparación-de-oc
 confirma que ningún candidato cumple ambas condiciones: Docling con preset EasyOCR
 tiene CER global 4,9195 %, pero forma 15/16, y su CER de tablas es 5,4047 %.
 Tesseract con geometría recupera 8/8 cuadrículas, no las otras ocho tablas.
-El preset Tesseract de Docling se verificó con 40 llamadas CLI spa, pero pierde
-la forma en nueve tablas. Se probará estructura flexible por alineación y OCR
-por regiones en un tercer corpus independiente; se mantienen los umbrales y
-la revisión de licencias. T3-14, T3-07 y T3-15 siguen abiertas; no se añade peso
-a la imagen base.
+La [tercera prueba](evaluacion.md#resultado-del-tercer-patrón-ocr-30-12-2026)
+reduce CER de tablas a 1,0095 % con OCR por regiones pero solo conserva 10/16
+formas y falla en columnas. Docling EasyOCR conserva 14/16 formas, CER de
+las tablas 9,7651 %. No se cambia el extractor; separar detección de layout
+y estructura de la lectura de cada región en un cuarto patrón independiente.
+No elegir modelo o redistribuir pesos sin comprobar las licencias concretas.
+El preset Tesseract de Docling se verificó con 40 llamadas CLI spa en cada
+comparación; pierde la forma en nueve tablas de la segunda y seis de la
+tercera. Se mantienen los umbrales. T3-14, T3-07 y T3-15 siguen abiertas;
+no se añade peso a la imagen base.
 
 ### ADR-39
 
